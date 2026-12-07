@@ -1,0 +1,53 @@
+# Contributing to Whorl
+
+Read [PRD.md](PRD.md) and [CLAUDE.md](CLAUDE.md) first. Work one build-plan step per pull request, on a
+`feat/<slug>` or `fix/<slug>` branch, and don't start a phase before the previous phase's gate passes.
+
+You need `bash`, `git`, `jq`, [`bats-core`](https://github.com/bats-core/bats-core), `shellcheck`, Python 3.11+ with
+`pytest`, Node 22, and Claude Code.
+
+## Checks
+
+```bash
+assets/src/validate-strict.sh .     # claude plugin validate --strict; fails on any warning but the root CLAUDE.md one
+shellcheck hooks/*.sh engine/whorl assets/src/*.sh
+pytest engine/                      # once engine/ exists (Phase 0, step 2)
+bats -r tests/
+```
+
+CI runs them on every pull request and every push to `main`: shellcheck, pytest and bats on Linux and on macOS
+(system bash 3.2), and strict validation on Linux. `.claude/hooks/verify-completion.sh` runs the same fast checks
+before Claude may call a task done.
+
+`.gitattributes` keeps every text file LF on every platform, because `shellcheck` and `claude plugin validate` reject
+CRLF.
+
+## Rules
+
+- **Every rule ships with fixtures.** A rule `WH###` comes with `fire` and `nofire` files under
+  `engine/rules/fixtures/WH###/`.
+- **Deterministic output.** The same commit gives byte-identical `graph.json` and `findings.json`.
+- **No top-level `bin/`.** The CLI lives in `engine/`, and skills call it by path.
+- **`prototype/` is locked.** It is the v4.28 UI reference: port from it, never edit it.
+
+## Releasing
+
+**A change to a skill, an agent, a hook, or the engine gets a changelog fragment,** `changelog.d/<slug>.md`, where
+`<slug>` is the task's slug. Its format, as in Claude-Quorum:
+
+```markdown
+### Added
+
+- **A short bold summary.** One or two sentences on what changed for the user.
+
+### Changed
+
+### Fixed
+```
+
+Leave out a heading you have no note for. Only `### Added`, `### Changed` and `### Fixed`; no text above the first
+heading; each heading once, with at least one note under it.
+
+**A task never edits `CHANGELOG.md` or `version` in `.claude-plugin/plugin.json`.** Two unmerged tasks that both did
+would conflict on the same lines. A release gathers the fragments into a new `## <version> (<date>)` section of
+`CHANGELOG.md`, sets the version, and deletes the fragments, keeping `changelog.d/README.md`.

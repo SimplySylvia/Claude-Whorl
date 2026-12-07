@@ -12,8 +12,8 @@ check() {
   if ! bash -c "$2"; then failed="$failed $1"; fi
 }
 
-check typecheck 'claude plugin validate --strict .'
-check lint '{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; }'
+check typecheck 'assets/src/validate-strict.sh .'
+check lint '{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; } && shellcheck assets/src/*.sh'
 check test '{ [ ! -d engine ] || pytest engine/; } && bats -r tests/'
 
 if [ -n "$failed" ]; then

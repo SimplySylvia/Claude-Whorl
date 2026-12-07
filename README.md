@@ -2,8 +2,9 @@
 
 A Claude Code plugin that maps an app's logic loops as an interactive, zoomable map (System, Flow, Function, Loop) and flags bad logic with deterministic rules. Two agents (Auditor, Fixer) and a set of skills explain, triage and fix findings.
 
-Status: planning. Nothing is built yet.
+Status: Phase 0. The plugin skeleton is in place (manifests, agents and skills as stubs, CI); nothing runs yet.
 
 - [PRD.md](PRD.md): product requirements and the phased build plan (start here).
 - [CLAUDE.md](CLAUDE.md): rules for Claude Code working in this repo.
+- [CONTRIBUTING.md](CONTRIBUTING.md): checks, rules and changelog fragments.
 - [prototype/whorl-demo-v4.html](prototype/whorl-demo-v4.html): the locked v4.28 UI prototype, the design reference for the final build. Open it in a browser. Do not edit it.

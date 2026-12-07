@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: shellcheck + pytest + bats (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        # macOS runs the hooks under its system bash 3.2, the oldest bash Whorl supports.
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y bats shellcheck jq
+      - name: Install tools (macOS)
+        if: runner.os == 'macOS'
+        run: brew install bats-core shellcheck jq
+      - name: Install pytest
+        run: python -m pip install pytest
+      - name: shellcheck
+        run: |
+          files=$(ls hooks/*.sh engine/whorl assets/src/*.sh 2>/dev/null || true)
+          shellcheck $files
+      - name: pytest
+        # engine/ arrives with PRD Phase 0, step 2; until then there is nothing to collect.
+        run: if [ -d engine ]; then pytest engine/; else echo "no engine/ yet"; fi
+      - name: bats
+        run: bats -r tests/
+
+  validate:
+    name: claude plugin validate --strict
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code
+      - name: Validate plugin and marketplace
+        run: assets/src/validate-strict.sh .

@@ -1,0 +1,14 @@
+{
+  "name": "whorl",
+  "description": "Marketplace for the Whorl Claude Code plugin.",
+  "owner": {
+    "name": "Sylvia Hart"
+  },
+  "plugins": [
+    {
+      "name": "whorl",
+      "source": "./",
+      "description": "Zoomable map of an app's logic loops with deterministic bad-logic findings, plus agents that triage and fix them with receipts."
+    }
+  ]
+}

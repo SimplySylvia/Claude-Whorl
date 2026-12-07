@@ -1,0 +1,65 @@
+{
+  "name": "whorl",
+  "version": "0.0.0",
+  "description": "Maps an app's logic loops as a zoomable map (System, Flow, Function, Loop) and flags bad logic with deterministic rules. Scripts own the facts and agents own the words: every finding has a path and a cause mark, and two agents triage and fix findings with receipts.",
+  "author": {
+    "name": "Sylvia Hart"
+  },
+  "license": "MIT",
+  "homepage": "https://github.com/SimplySylvia/Claude-Whorl",
+  "repository": "https://github.com/SimplySylvia/Claude-Whorl",
+  "keywords": [
+    "static-analysis",
+    "logic-loops",
+    "code-map",
+    "findings",
+    "visualization"
+  ],
+  "userConfig": {
+    "open_viewer": {
+      "type": "string",
+      "title": "Open the viewer",
+      "description": "Open the viewer after /whorl:map: never, ask, or always.",
+      "default": "ask",
+      "options": [
+        "never",
+        "ask",
+        "always"
+      ]
+    },
+    "auto_refresh": {
+      "type": "boolean",
+      "title": "Keep the map fresh",
+      "description": "Re-check each edited file after Write or Edit and report new High or Medium findings.",
+      "default": true
+    },
+    "agent_depth": {
+      "type": "string",
+      "title": "Agent depth",
+      "description": "scripts: deterministic findings only, no agents. full: the Auditor triages and explains findings.",
+      "default": "full",
+      "options": [
+        "scripts",
+        "full"
+      ]
+    },
+    "auditor_model": {
+      "type": "string",
+      "title": "Auditor model",
+      "description": "Model for the Auditor agent: inherit, or a model name or ID Claude Code accepts.",
+      "default": "opus"
+    },
+    "fixer_model": {
+      "type": "string",
+      "title": "Fixer model",
+      "description": "Model for the Fixer agent: inherit, or a model name or ID Claude Code accepts.",
+      "default": "opus"
+    },
+    "label_model": {
+      "type": "string",
+      "title": "Label model",
+      "description": "Model for friendly flow and system labels (label-clusters).",
+      "default": "haiku"
+    }
+  }
+}
