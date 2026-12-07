@@ -42,3 +42,11 @@ setup() { cd "$BATS_TEST_DIRNAME/../.." || exit 1; }
   [ "$(printf '%s\n' "$output" | grep -c .)" -eq 1 ]
   git diff --quiet HEAD -- prototype/
 }
+
+@test "the plugin icon is a square PNG of 512 to 2048 px" {
+  f=.claude-plugin/icon.png
+  [ "$(head -c 8 "$f" | od -An -tx1 | tr -d ' \n')" = 89504e470d0a1a0a ]
+  w=$(od -An -tu1 -j16 -N4 "$f" | awk '{ print $1*16777216 + $2*65536 + $3*256 + $4 }')
+  h=$(od -An -tu1 -j20 -N4 "$f" | awk '{ print $1*16777216 + $2*65536 + $3*256 + $4 }')
+  [ "$w" -eq "$h" ] && [ "$w" -ge 512 ] && [ "$w" -le 2048 ]
+}
