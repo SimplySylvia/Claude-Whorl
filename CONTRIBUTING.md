@@ -4,22 +4,33 @@ Read [PRD.md](PRD.md) and [CLAUDE.md](CLAUDE.md) first. Work one build-plan step
 `feat/<slug>` or `fix/<slug>` branch, and don't start a phase before the previous phase's gate passes.
 
 You need `bash`, `git`, `jq`, [`bats-core`](https://github.com/bats-core/bats-core), `shellcheck`, Python 3.11+ with
-`pytest`, Node 22, and Claude Code.
+`pytest` and `jsonschema`, Node 22, and Claude Code.
 
 ## Checks
 
 ```bash
 assets/src/validate-strict.sh .     # claude plugin validate --strict; fails on any warning but the root CLAUDE.md one
 shellcheck hooks/*.sh engine/whorl assets/src/*.sh
-pytest engine/                      # once engine/ exists (Phase 0, step 2)
+pytest engine/
 bats -r tests/
+node --test tests/viewer/*.test.mjs
+npm --prefix viewer run check       # viewer/dist/index.html is what viewer/src/ builds
+npm --prefix tests/viewer test      # Playwright, on the built viewer
+```
+
+The last two need `npm --prefix viewer ci && npm --prefix tests/viewer ci` once. After a change under `viewer/src/`, run
+`npm --prefix viewer run build` and commit `viewer/dist/index.html` with it. To look at the viewer on the sample map:
+
+```bash
+node viewer/build.mjs --with fixtures/shopfront /tmp/whorl.html
 ```
 
 CI runs them on Linux, on every pull request and every push to `main`, and runs bats a second time under bash 3.2, the
 version macOS ships. macOS itself is checked before a release, when `CHANGELOG.md` changes, because GitHub's macOS
 runners are slow to start. For a change that leans on `sed`, `date` or another tool that differs there, run it by hand:
-`gh workflow run macos.yml --ref <branch>`. `.claude/hooks/verify-completion.sh` runs the same fast checks
-before Claude may call a task done.
+`gh workflow run macos.yml --ref <branch>`.
+
+`.claude/hooks/verify-completion.sh` runs the same fast checks before Claude may call a task done.
 
 `.gitattributes` keeps every text file LF on every platform, because `shellcheck` and `claude plugin validate` reject
 CRLF.
@@ -28,6 +39,8 @@ CRLF.
 
 - **Every rule ships with fixtures.** A rule `WH###` comes with `fire` and `nofire` files under
   `engine/rules/fixtures/WH###/`.
+- **The Shopfront data is generated.** `fixtures/shopfront/from-demo.mjs` writes both files from the demo's sample data.
+  Change the script, not the JSON.
 - **Deterministic output.** The same commit gives byte-identical `graph.json` and `findings.json`.
 - **No top-level `bin/`.** The CLI lives in `engine/`, and skills call it by path.
 - **`prototype/` is locked.** It is the v4.28 reference for how the viewer behaves: port from it, never edit it. The look comes

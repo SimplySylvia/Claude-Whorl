@@ -1,0 +1,5012 @@
+{
+ "schema_version": 1,
+ "graph_rev": "shopfront-1",
+ "app": {
+  "name": "Shopfront",
+  "commit": "a1b2c3d",
+  "branch": "feature/retry-payments",
+  "base": "main"
+ },
+ "graphs": [
+  {
+   "id": "system",
+   "title": "Shopfront",
+   "layer": "L0",
+   "kind": "system",
+   "regions": [
+    {
+     "id": "edge",
+     "title": "Client edge",
+     "nodes": [
+      "system#web",
+      "system#api"
+     ],
+     "tint": "slate",
+     "source": "module folders web/ + api/"
+    },
+    {
+     "id": "pipe",
+     "title": "Order pipeline",
+     "nodes": [
+      "system#pay",
+      "system#q",
+      "system#ow"
+     ],
+     "tint": "plum",
+     "source": "label-clusters (Haiku)"
+    },
+    {
+     "id": "cat",
+     "title": "Catalog sync",
+     "nodes": [
+      "system#cron",
+      "system#sup"
+     ],
+     "tint": "teal",
+     "source": "module folder catalog/"
+    }
+   ]
+  },
+  {
+   "id": "f-checkout",
+   "title": "POST /checkout",
+   "layer": "L1",
+   "kind": "flow",
+   "seed": "routes/checkout.ts:12",
+   "regions": [
+    {
+     "id": "vp",
+     "title": "Validate and price",
+     "nodes": [
+      "f-checkout#val",
+      "f-checkout#price"
+     ],
+     "tint": "blue",
+     "source": "// #region cart checks · checkout.ts:14"
+    },
+    {
+     "id": "cr",
+     "title": "Charge with retry",
+     "nodes": [
+      "f-checkout#charge",
+      "f-checkout#err"
+     ],
+     "tint": "violet",
+     "source": "label-clusters (Haiku)"
+    },
+    {
+     "id": "rs",
+     "title": "Respond",
+     "nodes": [
+      "f-checkout#emit",
+      "f-checkout#reply"
+     ],
+     "tint": "slate",
+     "source": "// #region respond · checkout.ts:34"
+    }
+   ]
+  },
+  {
+   "id": "f-order",
+   "title": "Consumer order.created",
+   "layer": "L1",
+   "kind": "flow",
+   "seed": "order-worker/consumer.ts:8",
+   "regions": [
+    {
+     "id": "op",
+     "title": "On paid",
+     "nodes": [
+      "f-order#paid",
+      "f-order#receipt",
+      "f-order#notify"
+     ],
+     "tint": "teal",
+     "source": "label-clusters (Haiku)"
+    },
+    {
+     "id": "rq",
+     "title": "Requeue on decline",
+     "nodes": [
+      "f-order#rq",
+      "f-order#dec"
+     ],
+     "tint": "plum",
+     "source": "// requeue declined orders · consumer.ts:40"
+    }
+   ]
+  },
+  {
+   "id": "f-cart",
+   "title": "CartPage render",
+   "layer": "L1",
+   "kind": "flow",
+   "seed": "web/CartPage.tsx:14",
+   "regions": [
+    {
+     "id": "pl",
+     "title": "Price polling",
+     "nodes": [
+      "f-cart#poll",
+      "f-cart#get"
+     ],
+     "tint": "blue",
+     "source": "// poll prices every 5 s · CartPage.tsx:30"
+    },
+    {
+     "id": "rl",
+     "title": "Render loop",
+     "nodes": [
+      "f-cart#eff",
+      "f-cart#disc",
+      "f-cart#set"
+     ],
+     "tint": "violet",
+     "source": "label-clusters (Haiku)"
+    }
+   ]
+  },
+  {
+   "id": "f-token",
+   "title": "Fetch interceptor",
+   "layer": "L1",
+   "kind": "flow",
+   "seed": "web/api.ts:5",
+   "regions": [
+    {
+     "id": "rf",
+     "title": "Refresh path",
+     "nodes": [
+      "f-token#re",
+      "f-token#ref",
+      "f-token#out"
+     ],
+     "tint": "teal",
+     "source": "// #region refresh · api.ts:9"
+    }
+   ]
+  },
+  {
+   "id": "f-issue",
+   "title": "POST /token",
+   "layer": "L1",
+   "kind": "flow",
+   "seed": "auth/token.ts:9"
+  },
+  {
+   "id": "f-sync",
+   "title": "cron catalog sync",
+   "layer": "L1",
+   "kind": "flow",
+   "seed": "catalog/sync.ts:4"
+  },
+  {
+   "id": "st-order",
+   "title": "Order.status",
+   "layer": "L1",
+   "kind": "states",
+   "seed": "orders/model.ts:3 (12 assignment sites)"
+  },
+  {
+   "id": "fn-chargeCard",
+   "title": "chargeCard()",
+   "layer": "L2",
+   "kind": "function",
+   "file": "payments/charge.ts",
+   "start_line": 84,
+   "regions": [
+    {
+     "id": "sb",
+     "title": "Stripe call and backoff",
+     "nodes": [
+      "fn-chargeCard#sdk",
+      "fn-chargeCard#log",
+      "fn-chargeCard#sleep"
+     ],
+     "tint": "plum",
+     "source": "label-clusters (Haiku)"
+    }
+   ]
+  },
+  {
+   "id": "fn-priceCart",
+   "title": "priceCart()",
+   "layer": "L2",
+   "kind": "function",
+   "file": "cart/price.ts",
+   "start_line": 6
+  },
+  {
+   "id": "fn-pullLoop",
+   "title": "pullLoop()",
+   "layer": "L2",
+   "kind": "function",
+   "file": "order-worker/loop.ts",
+   "start_line": 1
+  },
+  {
+   "id": "fn-buildReceipt",
+   "title": "buildReceipt()",
+   "layer": "L2",
+   "kind": "function",
+   "file": "order-worker/receipt.ts",
+   "start_line": 1
+  },
+  {
+   "id": "fn-cartEffect",
+   "title": "CartPage()",
+   "layer": "L2",
+   "kind": "function",
+   "file": "web/CartPage.tsx",
+   "start_line": 14
+  },
+  {
+   "id": "fn-syncCatalog",
+   "title": "syncCatalog()",
+   "layer": "L2",
+   "kind": "function",
+   "file": "catalog/sync.ts",
+   "start_line": 4
+  },
+  {
+   "id": "lp-charge",
+   "title": "while (true) · charge.ts:88",
+   "layer": "L3",
+   "kind": "loop",
+   "file": "payments/charge.ts",
+   "code_of": "fn-chargeCard",
+   "regions": [
+    {
+     "id": "rb",
+     "title": "Retry body",
+     "nodes": [
+      "lp-charge#try",
+      "lp-charge#cat",
+      "lp-charge#slp"
+     ],
+     "tint": "violet",
+     "source": "label-clusters (Haiku)"
+    }
+   ]
+  },
+  {
+   "id": "lp-pull",
+   "title": "while (true) · loop.ts:2",
+   "layer": "L3",
+   "kind": "loop",
+   "file": "order-worker/loop.ts",
+   "code_of": "fn-pullLoop",
+   "regions": [
+    {
+     "id": "hj",
+     "title": "Handle one job",
+     "nodes": [
+      "lp-pull#cat",
+      "lp-pull#handle"
+     ],
+     "tint": "blue",
+     "source": "try … catch · loop.ts:5"
+    }
+   ]
+  },
+  {
+   "id": "lp-receipt",
+   "title": "for item of items · receipt.ts:3",
+   "layer": "L3",
+   "kind": "loop",
+   "file": "order-worker/receipt.ts",
+   "code_of": "fn-buildReceipt"
+  },
+  {
+   "id": "lp-sync",
+   "title": "do … while (cursor) · sync.ts:6",
+   "layer": "L3",
+   "kind": "loop",
+   "file": "catalog/sync.ts",
+   "code_of": "fn-syncCatalog"
+  },
+  {
+   "id": "st-cart",
+   "title": "CartPage view state",
+   "layer": "L1",
+   "kind": "states",
+   "seed": "web/CartPage.tsx:16 (useState + useEffect)"
+  },
+  {
+   "id": "st-session",
+   "title": "Session token",
+   "layer": "L1",
+   "kind": "states",
+   "seed": "web/api.ts:3 · flags token, isRefreshing, loggedOut"
+  },
+  {
+   "id": "sm-index",
+   "title": "State machines",
+   "layer": "L0",
+   "kind": "states-index",
+   "seed": "3 machines (score 5 or more) · 1 possible (3 to 4)"
+  },
+  {
+   "id": "db-map",
+   "title": "Postgres · shopfront",
+   "layer": "L0",
+   "kind": "data",
+   "seed": "schema rev 2026-12-04 · 214 query signatures",
+   "regions": [
+    {
+     "id": "ct",
+     "title": "Checkout tables",
+     "nodes": [
+      "db-map#t-carts",
+      "db-map#t-orders",
+      "db-map#t-payments"
+     ],
+     "tint": "teal",
+     "source": "foreign keys carts → orders → payments"
+    }
+   ]
+  }
+ ],
+ "nodes": [
+  {
+   "id": "system#web",
+   "kind": "service",
+   "label": "Web app",
+   "sub": "React SPA",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "opens": [
+    "f-cart",
+    "f-token"
+   ],
+   "repo": {
+    "name": "shopfront",
+    "path": "apps/web",
+    "manifest": "package.json"
+   },
+   "tech": {
+    "language": "ts",
+    "stack": [
+     "React 18",
+     "TypeScript 5",
+     "Vite 5",
+     "TanStack Query 5"
+    ],
+    "runs_on": "Browser · CDN"
+   },
+   "icon": "browser",
+   "logo": "react"
+  },
+  {
+   "id": "system#api",
+   "kind": "service",
+   "label": "API gateway",
+   "sub": "Express",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "f-checkout"
+   ],
+   "repo": {
+    "name": "shopfront",
+    "path": "apps/api",
+    "manifest": "package.json"
+   },
+   "tech": {
+    "language": "node",
+    "stack": [
+     "Node 20",
+     "Express 4",
+     "TypeScript 5",
+     "zod 3"
+    ],
+    "runs_on": "ECS · 6 tasks"
+   },
+   "icon": "gate",
+   "logo": "express"
+  },
+  {
+   "id": "system#auth",
+   "kind": "service",
+   "label": "Auth service",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "opens": [
+    "f-issue"
+   ],
+   "repo": {
+    "name": "auth-service",
+    "path": ".",
+    "manifest": "go.mod"
+   },
+   "tech": {
+    "language": "go",
+    "stack": [
+     "Go 1.22",
+     "chi",
+     "JWT RS256",
+     "Redis sessions"
+    ],
+    "runs_on": "ECS · 2 tasks"
+   },
+   "icon": "key",
+   "logo": "go"
+  },
+  {
+   "id": "system#cart",
+   "kind": "service",
+   "label": "Cart service",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "opens": [
+    "f-checkout"
+   ],
+   "repo": {
+    "name": "shopfront",
+    "path": "services/cart",
+    "manifest": "package.json"
+   },
+   "tech": {
+    "language": "node",
+    "stack": [
+     "Node 20",
+     "Fastify 4",
+     "Prisma 5.9"
+    ],
+    "runs_on": "ECS · 4 tasks"
+   },
+   "icon": "cart",
+   "logo": "fastify"
+  },
+  {
+   "id": "system#pay",
+   "kind": "service",
+   "label": "Payment service",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "opens": [
+    "f-checkout"
+   ],
+   "repo": {
+    "name": "shopfront",
+    "path": "services/payments",
+    "manifest": "package.json"
+   },
+   "tech": {
+    "language": "node",
+    "stack": [
+     "Node 20",
+     "NestJS 10",
+     "stripe-node 14",
+     "BullMQ 5"
+    ],
+    "runs_on": "ECS · 3 tasks"
+   },
+   "icon": "card",
+   "logo": "nestjs"
+  },
+  {
+   "id": "system#stripe",
+   "kind": "external",
+   "label": "Stripe",
+   "sub": "external API",
+   "pos": {
+    "x": 3,
+    "y": 3
+   },
+   "tech": {
+    "language": "ext",
+    "stack": [
+     "REST API",
+     "Payments 2024-06",
+     "Webhooks"
+    ],
+    "runs_on": "SaaS · external"
+   },
+   "icon": "card",
+   "logo": "stripe"
+  },
+  {
+   "id": "system#q",
+   "kind": "queue",
+   "label": "Job queue",
+   "sub": "order.created",
+   "pos": {
+    "x": 3,
+    "y": 2
+   },
+   "repo": {
+    "name": "infra",
+    "path": "redis/queues.tf",
+    "manifest": "main.tf"
+   },
+   "tech": {
+    "language": "redis",
+    "stack": [
+     "BullMQ 5",
+     "Redis 7"
+    ],
+    "runs_on": "ElastiCache"
+   },
+   "icon": "queue",
+   "logo": "redis"
+  },
+  {
+   "id": "system#ow",
+   "kind": "service",
+   "label": "Order worker",
+   "pos": {
+    "x": 4,
+    "y": 2
+   },
+   "opens": [
+    "f-order"
+   ],
+   "repo": {
+    "name": "shopfront",
+    "path": "workers/order",
+    "manifest": "package.json"
+   },
+   "tech": {
+    "language": "node",
+    "stack": [
+     "Node 20",
+     "BullMQ 5 worker",
+     "Prisma 5.14"
+    ],
+    "runs_on": "ECS · 2 tasks"
+   },
+   "icon": "cog",
+   "logo": "nodedotjs"
+  },
+  {
+   "id": "system#db",
+   "kind": "db",
+   "label": "Postgres",
+   "pos": {
+    "x": 4,
+    "y": 1
+   },
+   "repo": {
+    "name": "shopfront",
+    "path": "prisma/",
+    "manifest": "schema.prisma"
+   },
+   "tech": {
+    "language": "pg",
+    "stack": [
+     "PostgreSQL 15",
+     "Prisma migrate",
+     "pgBouncer"
+    ],
+    "runs_on": "RDS · db.r6g.large"
+   },
+   "icon": "db",
+   "logo": "postgresql"
+  },
+  {
+   "id": "system#nw",
+   "kind": "service",
+   "label": "Notify worker",
+   "pos": {
+    "x": 5,
+    "y": 2
+   },
+   "repo": {
+    "name": "notify-worker",
+    "path": ".",
+    "manifest": "pyproject.toml"
+   },
+   "tech": {
+    "language": "py",
+    "stack": [
+     "Python 3.12",
+     "Celery 5",
+     "Jinja2"
+    ],
+    "runs_on": "ECS · 1 task"
+   },
+   "icon": "bell",
+   "logo": "python"
+  },
+  {
+   "id": "system#cron",
+   "kind": "service",
+   "label": "Catalog sync",
+   "sub": "cron 02:00",
+   "pos": {
+    "x": 0,
+    "y": 3
+   },
+   "opens": [
+    "f-sync"
+   ],
+   "repo": {
+    "name": "ops-jobs",
+    "path": "jobs/supplier-sync",
+    "manifest": "package.json"
+   },
+   "tech": {
+    "language": "node",
+    "stack": [
+     "Node 18",
+     "node-cron",
+     "axios 0.27"
+    ],
+    "runs_on": "ECS scheduled"
+   },
+   "icon": "clock",
+   "logo": "nodedotjs"
+  },
+  {
+   "id": "system#sup",
+   "kind": "external",
+   "label": "Supplier API",
+   "sub": "external API",
+   "pos": {
+    "x": 1,
+    "y": 3
+   },
+   "tech": {
+    "language": "ext",
+    "stack": [
+     "REST · XML",
+     "OAuth 2"
+    ],
+    "runs_on": "Partner · external"
+   },
+   "icon": "box"
+  },
+  {
+   "id": "system#redis",
+   "kind": "db",
+   "label": "Redis",
+   "sub": "session + price cache",
+   "pos": {
+    "x": 3,
+    "y": 0
+   },
+   "repo": {
+    "name": "infra",
+    "path": "redis/main.tf",
+    "manifest": "main.tf"
+   },
+   "tech": {
+    "language": "redis",
+    "stack": [
+     "Redis 7",
+     "ioredis 5"
+    ],
+    "runs_on": "ElastiCache"
+   },
+   "icon": "bolt",
+   "logo": "redis"
+  },
+  {
+   "id": "system#tax",
+   "kind": "external",
+   "label": "Tax API",
+   "sub": "external API",
+   "pos": {
+    "x": 5,
+    "y": 1
+   },
+   "tech": {
+    "language": "ext",
+    "stack": [
+     "REST · JSON"
+    ],
+    "runs_on": "SaaS · external"
+   },
+   "icon": "pct"
+  },
+  {
+   "id": "system#sg",
+   "kind": "external",
+   "label": "SendGrid",
+   "sub": "email · external",
+   "pos": {
+    "x": 6,
+    "y": 2
+   },
+   "tech": {
+    "language": "ext",
+    "stack": [
+     "v3 Mail API",
+     "Dynamic templates"
+    ],
+    "runs_on": "SaaS · external"
+   },
+   "icon": "mail"
+  },
+  {
+   "id": "system#s3",
+   "kind": "external",
+   "label": "S3",
+   "sub": "receipts bucket",
+   "pos": {
+    "x": 5,
+    "y": 3
+   },
+   "tech": {
+    "language": "ext",
+    "stack": [
+     "S3",
+     "aws-sdk v3"
+    ],
+    "runs_on": "AWS · us-east-1"
+   },
+   "icon": "bucket"
+  },
+  {
+   "id": "system#risk",
+   "kind": "external",
+   "label": "risk-svc",
+   "sub": "seen in traces only",
+   "pos": {
+    "x": 2,
+    "y": 3
+   },
+   "source": "trace",
+   "repo": {
+    "name": "risk-scoring",
+    "path": "(no access)",
+    "manifest": "seen in traces only"
+   },
+   "tech": {
+    "language": "py",
+    "stack": [
+     "Python 3.12",
+     "FastAPI"
+    ],
+    "runs_on": "seen in traces only"
+   },
+   "icon": "gauge",
+   "logo": "fastapi"
+  },
+  {
+   "id": "f-checkout#entry",
+   "kind": "step",
+   "label": "POST /checkout",
+   "sub": "checkout.ts:12",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "tags": [
+    "entry"
+   ],
+   "module": "routes/"
+  },
+  {
+   "id": "f-checkout#val",
+   "kind": "step",
+   "label": "Validate cart",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "module": "cart/"
+  },
+  {
+   "id": "f-checkout#price",
+   "kind": "step",
+   "label": "Price cart",
+   "sub": "priceCart()",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "opens": [
+    "fn-priceCart"
+   ],
+   "module": "cart/"
+  },
+  {
+   "id": "f-checkout#charge",
+   "kind": "step",
+   "label": "Charge card",
+   "sub": "chargeCard()",
+   "pos": {
+    "x": 3,
+    "y": 1
+   },
+   "opens": [
+    "fn-chargeCard"
+   ],
+   "module": "payments/"
+  },
+  {
+   "id": "f-checkout#err",
+   "kind": "step",
+   "label": "Stripe error?",
+   "pos": {
+    "x": 3,
+    "y": 2
+   },
+   "module": "payments/"
+  },
+  {
+   "id": "f-checkout#emit",
+   "kind": "step",
+   "label": "Emit order.created",
+   "pos": {
+    "x": 4,
+    "y": 1
+   },
+   "tags": [
+    "emit"
+   ],
+   "module": "payments/"
+  },
+  {
+   "id": "f-checkout#reply",
+   "kind": "step",
+   "label": "Reply 202",
+   "pos": {
+    "x": 5,
+    "y": 1
+   },
+   "module": "routes/"
+  },
+  {
+   "id": "f-order#pull",
+   "kind": "step",
+   "label": "Pull job",
+   "sub": "pullLoop()",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "opens": [
+    "fn-pullLoop"
+   ],
+   "module": "order-worker/"
+  },
+  {
+   "id": "f-order#handle",
+   "kind": "step",
+   "label": "Handle order",
+   "sub": "handleOrder()",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "module": "order-worker/"
+  },
+  {
+   "id": "f-order#cap",
+   "kind": "step",
+   "label": "Capture payment",
+   "sub": "POST /captures",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "tags": [
+    "io"
+   ],
+   "module": "payments/"
+  },
+  {
+   "id": "f-order#paid",
+   "kind": "state",
+   "label": "status = PAID",
+   "pos": {
+    "x": 3,
+    "y": 0
+   },
+   "module": "orders/"
+  },
+  {
+   "id": "f-order#receipt",
+   "kind": "step",
+   "label": "Build receipt",
+   "sub": "buildReceipt()",
+   "pos": {
+    "x": 4,
+    "y": 0
+   },
+   "opens": [
+    "fn-buildReceipt"
+   ],
+   "module": "order-worker/"
+  },
+  {
+   "id": "f-order#notify",
+   "kind": "step",
+   "label": "Emit order.paid",
+   "pos": {
+    "x": 5,
+    "y": 0
+   },
+   "tags": [
+    "emit"
+   ],
+   "module": "order-worker/"
+  },
+  {
+   "id": "f-order#dec",
+   "kind": "step",
+   "label": "Declined",
+   "pos": {
+    "x": 3,
+    "y": 2
+   },
+   "module": "order-worker/"
+  },
+  {
+   "id": "f-order#rq",
+   "kind": "step",
+   "label": "Publish order.created",
+   "sub": "same payload",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "tags": [
+    "emit"
+   ],
+   "module": "order-worker/"
+  },
+  {
+   "id": "f-cart#render",
+   "kind": "step",
+   "label": "Render CartPage",
+   "sub": "CartPage.tsx:14",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "tags": [
+    "entry"
+   ],
+   "module": "web/"
+  },
+  {
+   "id": "f-cart#eff",
+   "kind": "step",
+   "label": "useEffect [prices]",
+   "sub": "CartPage.tsx:22",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "fn-cartEffect"
+   ],
+   "module": "web/"
+  },
+  {
+   "id": "f-cart#disc",
+   "kind": "step",
+   "label": "applyDiscounts()",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "module": "cart-utils/"
+  },
+  {
+   "id": "f-cart#set",
+   "kind": "state",
+   "label": "setPrices()",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "module": "web/"
+  },
+  {
+   "id": "f-cart#poll",
+   "kind": "step",
+   "label": "setInterval 5 s",
+   "sub": "CartPage.tsx:31",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "tags": [
+    "timer"
+   ],
+   "module": "web/"
+  },
+  {
+   "id": "f-cart#get",
+   "kind": "step",
+   "label": "GET /prices",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "tags": [
+    "io"
+   ],
+   "module": "web/"
+  },
+  {
+   "id": "f-token#send",
+   "kind": "step",
+   "label": "Send request",
+   "sub": "fetch()",
+   "pos": {
+    "x": 0,
+    "y": 1
+   }
+  },
+  {
+   "id": "f-token#got",
+   "kind": "step",
+   "label": "Response 401?",
+   "pos": {
+    "x": 1,
+    "y": 1
+   }
+  },
+  {
+   "id": "f-token#ok",
+   "kind": "step",
+   "label": "Return response",
+   "pos": {
+    "x": 2,
+    "y": 0
+   }
+  },
+  {
+   "id": "f-token#ref",
+   "kind": "step",
+   "label": "Refresh token",
+   "sub": "POST /token",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "f-token#re",
+   "kind": "step",
+   "label": "Resend once",
+   "pos": {
+    "x": 1,
+    "y": 2
+   }
+  },
+  {
+   "id": "f-token#out",
+   "kind": "step",
+   "label": "Log out",
+   "pos": {
+    "x": 3,
+    "y": 2
+   }
+  },
+  {
+   "id": "f-token#to",
+   "kind": "step",
+   "label": "Timeout 8 s?",
+   "pos": {
+    "x": 1,
+    "y": 0
+   }
+  },
+  {
+   "id": "f-issue#req",
+   "kind": "step",
+   "label": "POST /token",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "tags": [
+    "entry"
+   ]
+  },
+  {
+   "id": "f-issue#lock",
+   "kind": "step",
+   "label": "Lock session row",
+   "sub": "FOR UPDATE NOWAIT",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "f-issue#wait",
+   "kind": "step",
+   "label": "Back off 50–400 ms",
+   "sub": "jittered",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "tags": [
+    "wait"
+   ]
+  },
+  {
+   "id": "f-issue#fail",
+   "kind": "step",
+   "label": "Reply 503",
+   "pos": {
+    "x": 2,
+    "y": 2
+   }
+  },
+  {
+   "id": "f-issue#sign",
+   "kind": "step",
+   "label": "Sign token",
+   "pos": {
+    "x": 2,
+    "y": 1
+   }
+  },
+  {
+   "id": "f-issue#reply",
+   "kind": "step",
+   "label": "Reply 200",
+   "pos": {
+    "x": 3,
+    "y": 1
+   }
+  },
+  {
+   "id": "f-sync#start",
+   "kind": "step",
+   "label": "cron 02:00",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "tags": [
+    "entry"
+   ],
+   "module": "catalog/"
+  },
+  {
+   "id": "f-sync#sync",
+   "kind": "step",
+   "label": "syncCatalog()",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "fn-syncCatalog"
+   ],
+   "module": "catalog/"
+  },
+  {
+   "id": "f-sync#page",
+   "kind": "step",
+   "label": "Fetch page",
+   "sub": "supplier.list()",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "tags": [
+    "io"
+   ],
+   "module": "catalog/"
+  },
+  {
+   "id": "f-sync#ups",
+   "kind": "step",
+   "label": "Upsert products",
+   "pos": {
+    "x": 3,
+    "y": 1
+   },
+   "tags": [
+    "io"
+   ],
+   "module": "db/"
+  },
+  {
+   "id": "f-sync#done",
+   "kind": "step",
+   "label": "Log summary",
+   "pos": {
+    "x": 4,
+    "y": 0
+   },
+   "module": "catalog/"
+  },
+  {
+   "id": "st-order#PENDING",
+   "kind": "state",
+   "label": "PENDING",
+   "pos": {
+    "x": 0,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-order#CHARGING",
+   "kind": "state",
+   "label": "CHARGING",
+   "pos": {
+    "x": 1,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-order#PAID",
+   "kind": "state",
+   "label": "PAID",
+   "pos": {
+    "x": 2,
+    "y": 0
+   }
+  },
+  {
+   "id": "st-order#FULFILLED",
+   "kind": "state",
+   "label": "FULFILLED",
+   "sub": "terminal",
+   "pos": {
+    "x": 3,
+    "y": 0
+   }
+  },
+  {
+   "id": "st-order#DECLINED",
+   "kind": "state",
+   "label": "DECLINED",
+   "pos": {
+    "x": 1,
+    "y": 2
+   }
+  },
+  {
+   "id": "st-order#REFUND",
+   "kind": "state",
+   "label": "REFUND_PENDING",
+   "pos": {
+    "x": 3,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-order#CANCELED",
+   "kind": "state",
+   "label": "CANCELED",
+   "sub": "not in the type",
+   "pos": {
+    "x": 0,
+    "y": 2
+   }
+  },
+  {
+   "id": "st-order#CANCELLED",
+   "kind": "state",
+   "label": "CANCELLED",
+   "sub": "never written",
+   "pos": {
+    "x": 2,
+    "y": 2
+   }
+  },
+  {
+   "id": "fn-chargeCard#fn",
+   "kind": "function",
+   "label": "chargeCard(order)",
+   "sub": "charge.ts:84",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "lines": [
+    84,
+    85,
+    87
+   ],
+   "module": "payments/"
+  },
+  {
+   "id": "fn-chargeCard#loop",
+   "kind": "loop-head",
+   "label": "while (true)",
+   "sub": "retry · L88",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "lp-charge"
+   ],
+   "lines": [
+    88
+   ],
+   "module": "payments/"
+  },
+  {
+   "id": "fn-chargeCard#sdk",
+   "kind": "step",
+   "label": "stripe.charges.create",
+   "sub": "SDK retries: 2",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "lines": [
+    90,
+    91,
+    92
+   ],
+   "tags": [
+    "io"
+   ],
+   "module": "stripe-node"
+  },
+  {
+   "id": "fn-chargeCard#log",
+   "kind": "step",
+   "label": "log.warn",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    95
+   ],
+   "module": "lib/log"
+  },
+  {
+   "id": "fn-chargeCard#sleep",
+   "kind": "step",
+   "label": "sleep(500)",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "lines": [
+    96
+   ],
+   "tags": [
+    "wait"
+   ],
+   "module": "lib/time"
+  },
+  {
+   "id": "fn-priceCart#fn",
+   "kind": "function",
+   "label": "priceCart(cart)",
+   "sub": "price.ts:6",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "lines": [
+    6,
+    7
+   ]
+  },
+  {
+   "id": "fn-priceCart#loop",
+   "kind": "loop-head",
+   "label": "for item of items",
+   "sub": "L8",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "lines": [
+    8
+   ]
+  },
+  {
+   "id": "fn-priceCart#get",
+   "kind": "step",
+   "label": "pricing.get(sku)",
+   "sub": "batched client",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    9
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-priceCart#push",
+   "kind": "step",
+   "label": "lines.push()",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "lines": [
+    10
+   ]
+  },
+  {
+   "id": "fn-pullLoop#fn",
+   "kind": "function",
+   "label": "pullLoop(queue)",
+   "sub": "loop.ts:1",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "lines": [
+    1
+   ]
+  },
+  {
+   "id": "fn-pullLoop#loop",
+   "kind": "loop-head",
+   "label": "while (true)",
+   "sub": "L2",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "lp-pull"
+   ],
+   "lines": [
+    2
+   ]
+  },
+  {
+   "id": "fn-pullLoop#pull",
+   "kind": "step",
+   "label": "queue.pull({wait:0})",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "lines": [
+    3
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-pullLoop#handle",
+   "kind": "step",
+   "label": "handleOrder(job)",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    6
+   ]
+  },
+  {
+   "id": "fn-pullLoop#ack",
+   "kind": "step",
+   "label": "queue.ack / nack",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "lines": [
+    7,
+    10
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-buildReceipt#fn",
+   "kind": "function",
+   "label": "buildReceipt(order)",
+   "sub": "receipt.ts:1",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "lines": [
+    1,
+    2
+   ]
+  },
+  {
+   "id": "fn-buildReceipt#loop",
+   "kind": "loop-head",
+   "label": "for item of items",
+   "sub": "L3",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "lp-receipt"
+   ],
+   "lines": [
+    3
+   ]
+  },
+  {
+   "id": "fn-buildReceipt#find",
+   "kind": "step",
+   "label": "db.products.find",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "lines": [
+    4
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-buildReceipt#tax",
+   "kind": "step",
+   "label": "taxApi.rate",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    5
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-buildReceipt#out",
+   "kind": "step",
+   "label": "renderReceipt()",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "lines": [
+    8
+   ]
+  },
+  {
+   "id": "fn-cartEffect#comp",
+   "kind": "function",
+   "label": "CartPage",
+   "sub": "CartPage.tsx:14",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "lines": [
+    14,
+    15
+   ]
+  },
+  {
+   "id": "fn-cartEffect#eff",
+   "kind": "loop-head",
+   "label": "useEffect [prices]",
+   "sub": "L21",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "lines": [
+    21,
+    23
+   ]
+  },
+  {
+   "id": "fn-cartEffect#set",
+   "kind": "state",
+   "label": "setPrices()",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    22
+   ]
+  },
+  {
+   "id": "fn-cartEffect#eff2",
+   "kind": "step",
+   "label": "useEffect []",
+   "sub": "L29",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "lines": [
+    29,
+    33
+   ]
+  },
+  {
+   "id": "fn-cartEffect#timer",
+   "kind": "step",
+   "label": "setInterval 5 s",
+   "sub": "L30",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "lines": [
+    30,
+    32
+   ],
+   "tags": [
+    "timer"
+   ]
+  },
+  {
+   "id": "fn-cartEffect#get",
+   "kind": "step",
+   "label": "api.get(\"/prices\")",
+   "pos": {
+    "x": 3,
+    "y": 0
+   },
+   "lines": [
+    31
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-syncCatalog#fn",
+   "kind": "function",
+   "label": "syncCatalog()",
+   "sub": "sync.ts:4",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "lines": [
+    4,
+    5
+   ]
+  },
+  {
+   "id": "fn-syncCatalog#loop",
+   "kind": "loop-head",
+   "label": "do … while (cursor)",
+   "sub": "L6",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "lp-sync"
+   ],
+   "lines": [
+    6,
+    10
+   ]
+  },
+  {
+   "id": "fn-syncCatalog#list",
+   "kind": "step",
+   "label": "supplier.list()",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "lines": [
+    7
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-syncCatalog#ups",
+   "kind": "step",
+   "label": "upsertMany()",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    8
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "fn-syncCatalog#log",
+   "kind": "step",
+   "label": "log.info",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "lines": [
+    11
+   ]
+  },
+  {
+   "id": "lp-charge#in",
+   "kind": "block",
+   "label": "enter",
+   "sub": "from L87",
+   "pos": {
+    "x": 0,
+    "y": 0
+   },
+   "lines": [
+    87
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "lp-charge#head",
+   "kind": "loop-head",
+   "label": "while (true)",
+   "sub": "L88",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "lines": [
+    88
+   ]
+  },
+  {
+   "id": "lp-charge#try",
+   "kind": "block",
+   "label": "stripe.charges.create",
+   "sub": "L90–92",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "lines": [
+    90,
+    91,
+    92
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-charge#ret",
+   "kind": "block",
+   "label": "return charge",
+   "sub": "L90 · only exit",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    90
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "lp-charge#cat",
+   "kind": "block",
+   "label": "catch: attempt++, log",
+   "sub": "L93–95",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "lines": [
+    93,
+    94,
+    95
+   ]
+  },
+  {
+   "id": "lp-charge#slp",
+   "kind": "block",
+   "label": "sleep(500)",
+   "sub": "L96",
+   "pos": {
+    "x": 0,
+    "y": 2
+   },
+   "lines": [
+    96
+   ],
+   "tags": [
+    "wait"
+   ]
+  },
+  {
+   "id": "lp-pull#in",
+   "kind": "block",
+   "label": "enter",
+   "pos": {
+    "x": 0,
+    "y": 0
+   },
+   "lines": [
+    1
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "lp-pull#head",
+   "kind": "loop-head",
+   "label": "while (true)",
+   "sub": "L2",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "lines": [
+    2
+   ]
+  },
+  {
+   "id": "lp-pull#pull",
+   "kind": "block",
+   "label": "queue.pull({wait:0})",
+   "sub": "L3",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "lines": [
+    3
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-pull#chk",
+   "kind": "block",
+   "label": "if (!job)",
+   "sub": "L4",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "lines": [
+    4
+   ]
+  },
+  {
+   "id": "lp-pull#handle",
+   "kind": "block",
+   "label": "handleOrder + ack",
+   "sub": "L6–7",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "lines": [
+    6,
+    7
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-pull#cat",
+   "kind": "block",
+   "label": "catch → nack",
+   "sub": "L8–10",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    8,
+    9,
+    10
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-receipt#in",
+   "kind": "block",
+   "label": "enter",
+   "pos": {
+    "x": 0,
+    "y": 0
+   },
+   "lines": [
+    2
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "lp-receipt#head",
+   "kind": "loop-head",
+   "label": "for item of items",
+   "sub": "L3",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "lines": [
+    3
+   ]
+  },
+  {
+   "id": "lp-receipt#find",
+   "kind": "block",
+   "label": "await db.products.find",
+   "sub": "L4",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "lines": [
+    4
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-receipt#tax",
+   "kind": "block",
+   "label": "await taxApi.rate",
+   "sub": "L5",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "lines": [
+    5
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-receipt#push",
+   "kind": "block",
+   "label": "lines.push()",
+   "sub": "L6",
+   "pos": {
+    "x": 0,
+    "y": 2
+   },
+   "lines": [
+    6
+   ]
+  },
+  {
+   "id": "lp-receipt#out",
+   "kind": "block",
+   "label": "exit: renderReceipt",
+   "sub": "L8",
+   "pos": {
+    "x": 2,
+    "y": 0
+   },
+   "lines": [
+    8
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "lp-sync#in",
+   "kind": "block",
+   "label": "enter",
+   "pos": {
+    "x": 0,
+    "y": 0
+   },
+   "lines": [
+    5
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "lp-sync#head",
+   "kind": "loop-head",
+   "label": "do",
+   "sub": "L6",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "lines": [
+    6
+   ]
+  },
+  {
+   "id": "lp-sync#list",
+   "kind": "block",
+   "label": "supplier.list({cursor})",
+   "sub": "L7",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "lines": [
+    7
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-sync#ups",
+   "kind": "block",
+   "label": "upsertMany()",
+   "sub": "L8",
+   "pos": {
+    "x": 1,
+    "y": 2
+   },
+   "lines": [
+    8
+   ],
+   "tags": [
+    "io"
+   ]
+  },
+  {
+   "id": "lp-sync#asg",
+   "kind": "block",
+   "label": "cursor = nextCursor",
+   "sub": "L9",
+   "pos": {
+    "x": 2,
+    "y": 2
+   },
+   "lines": [
+    9
+   ]
+  },
+  {
+   "id": "lp-sync#cond",
+   "kind": "block",
+   "label": "while (cursor)",
+   "sub": "L10",
+   "pos": {
+    "x": 2,
+    "y": 1
+   },
+   "lines": [
+    10
+   ]
+  },
+  {
+   "id": "lp-sync#out",
+   "kind": "block",
+   "label": "exit: log.info",
+   "sub": "L11",
+   "pos": {
+    "x": 3,
+    "y": 1
+   },
+   "lines": [
+    11
+   ],
+   "tags": [
+    "exit"
+   ]
+  },
+  {
+   "id": "st-cart#idle",
+   "kind": "state",
+   "label": "idle",
+   "sub": "first render",
+   "pos": {
+    "x": 0,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-cart#loading",
+   "kind": "state",
+   "label": "loading",
+   "pos": {
+    "x": 1,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-cart#ready",
+   "kind": "state",
+   "label": "ready",
+   "pos": {
+    "x": 2,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-cart#error",
+   "kind": "state",
+   "label": "error",
+   "pos": {
+    "x": 1,
+    "y": 2
+   }
+  },
+  {
+   "id": "st-session#valid",
+   "kind": "state",
+   "label": "valid",
+   "pos": {
+    "x": 0,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-session#expired",
+   "kind": "state",
+   "label": "expired",
+   "sub": "got 401",
+   "pos": {
+    "x": 1,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-session#refreshing",
+   "kind": "state",
+   "label": "refreshing",
+   "pos": {
+    "x": 2,
+    "y": 1
+   }
+  },
+  {
+   "id": "st-session#out",
+   "kind": "state",
+   "label": "logged out",
+   "sub": "terminal",
+   "pos": {
+    "x": 3,
+    "y": 2
+   }
+  },
+  {
+   "id": "st-session#imp",
+   "kind": "state",
+   "label": "refreshing + out",
+   "sub": "impossible, reachable",
+   "pos": {
+    "x": 3,
+    "y": 0
+   }
+  },
+  {
+   "id": "sm-index#m-session",
+   "kind": "state",
+   "label": "Session token",
+   "sub": "flag cluster · score 5",
+   "pos": {
+    "x": 0,
+    "y": 0
+   },
+   "opens": [
+    "st-session"
+   ]
+  },
+  {
+   "id": "sm-index#m-cart",
+   "kind": "state",
+   "label": "CartPage view",
+   "sub": "useState · score 7",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "opens": [
+    "st-cart"
+   ]
+  },
+  {
+   "id": "sm-index#m-order",
+   "kind": "state",
+   "label": "Order.status",
+   "sub": "type + SQL · score 11",
+   "pos": {
+    "x": 1,
+    "y": 1
+   },
+   "opens": [
+    "st-order"
+   ]
+  },
+  {
+   "id": "sm-index#m-pi",
+   "kind": "external",
+   "label": "Stripe PaymentIntent",
+   "sub": "external · from Stripe docs",
+   "pos": {
+    "x": 2,
+    "y": 1
+   }
+  },
+  {
+   "id": "sm-index#m-ship",
+   "kind": "state",
+   "label": "Shipment.step",
+   "sub": "possible · score 4",
+   "pos": {
+    "x": 1,
+    "y": 0
+   },
+   "tags": [
+    "possible"
+   ]
+  },
+  {
+   "id": "db-map#c-val",
+   "kind": "function",
+   "label": "Validate cart",
+   "sub": "cart/validate.ts:9",
+   "pos": {
+    "x": 0,
+    "y": 0
+   },
+   "same_as": "f-checkout#val"
+  },
+  {
+   "id": "db-map#c-charge",
+   "kind": "function",
+   "label": "chargeCard()",
+   "sub": "payments/charge.ts:86",
+   "pos": {
+    "x": 0,
+    "y": 1
+   },
+   "same_as": "f-checkout#charge"
+  },
+  {
+   "id": "db-map#c-paid",
+   "kind": "function",
+   "label": "handleOrder()",
+   "sub": "handle.ts:31",
+   "pos": {
+    "x": 0,
+    "y": 2
+   },
+   "same_as": "f-order#paid"
+  },
+  {
+   "id": "db-map#c-receipt",
+   "kind": "function",
+   "label": "buildReceipt()",
+   "sub": "receipt.ts:4",
+   "pos": {
+    "x": 0,
+    "y": 3
+   },
+   "same_as": "lp-receipt#find"
+  },
+  {
+   "id": "db-map#c-sync",
+   "kind": "function",
+   "label": "syncCatalog()",
+   "sub": "catalog/sync.ts:8",
+   "pos": {
+    "x": 0,
+    "y": 4
+   },
+   "same_as": "lp-sync#ups"
+  },
+  {
+   "id": "db-map#c-token",
+   "kind": "function",
+   "label": "POST /token",
+   "sub": "auth/token.ts:14",
+   "pos": {
+    "x": 0,
+    "y": 5
+   },
+   "same_as": "f-issue#lock"
+  },
+  {
+   "id": "db-map#t-carts",
+   "kind": "table",
+   "label": "carts",
+   "sub": "1.2M rows · idx id, user_id",
+   "pos": {
+    "x": 2,
+    "y": 0
+   }
+  },
+  {
+   "id": "db-map#t-orders",
+   "kind": "table",
+   "label": "orders",
+   "sub": "4.8M rows · status column",
+   "pos": {
+    "x": 2,
+    "y": 1.5
+   }
+  },
+  {
+   "id": "db-map#t-payments",
+   "kind": "table",
+   "label": "payments",
+   "sub": "5.1M rows",
+   "pos": {
+    "x": 3,
+    "y": 1
+   }
+  },
+  {
+   "id": "db-map#t-products",
+   "kind": "table",
+   "label": "products",
+   "sub": "38k rows · idx id, sku",
+   "pos": {
+    "x": 2,
+    "y": 3.5
+   }
+  },
+  {
+   "id": "db-map#t-sessions",
+   "kind": "table",
+   "label": "sessions",
+   "sub": "210k rows · row locks",
+   "pos": {
+    "x": 2,
+    "y": 5
+   }
+  }
+ ],
+ "edges": [
+  {
+   "from": "system#web",
+   "to": "system#api",
+   "kind": "http_call",
+   "source": "static",
+   "label": "HTTPS"
+  },
+  {
+   "from": "system#api",
+   "to": "system#auth",
+   "kind": "next",
+   "source": "static",
+   "label": "verify"
+  },
+  {
+   "from": "system#api",
+   "to": "system#cart",
+   "kind": "call",
+   "source": "static"
+  },
+  {
+   "from": "system#api",
+   "to": "system#pay",
+   "kind": "next",
+   "source": "static",
+   "label": "checkout"
+  },
+  {
+   "from": "system#pay",
+   "to": "system#stripe",
+   "kind": "http_call",
+   "source": "static",
+   "label": "charge"
+  },
+  {
+   "from": "system#pay",
+   "to": "system#q",
+   "kind": "emits",
+   "source": "static",
+   "label": "emits order.created"
+  },
+  {
+   "from": "system#q",
+   "to": "system#ow",
+   "kind": "subscribes",
+   "source": "static",
+   "label": "deliver"
+  },
+  {
+   "from": "system#ow",
+   "to": "system#q",
+   "kind": "emits",
+   "source": "static",
+   "label": "re-publish"
+  },
+  {
+   "from": "system#ow",
+   "to": "system#db",
+   "kind": "writes",
+   "source": "static"
+  },
+  {
+   "from": "system#cart",
+   "to": "system#db",
+   "kind": "reads",
+   "source": "static"
+  },
+  {
+   "from": "system#ow",
+   "to": "system#nw",
+   "kind": "emits",
+   "source": "static",
+   "label": "order.paid"
+  },
+  {
+   "from": "system#cron",
+   "to": "system#sup",
+   "kind": "http_call",
+   "source": "static",
+   "label": "list products"
+  },
+  {
+   "from": "system#cart",
+   "to": "system#redis",
+   "kind": "reads",
+   "source": "static"
+  },
+  {
+   "from": "system#ow",
+   "to": "system#tax",
+   "kind": "http_call",
+   "source": "static",
+   "label": "rate per item"
+  },
+  {
+   "from": "system#nw",
+   "to": "system#sg",
+   "kind": "http_call",
+   "source": "static",
+   "label": "send"
+  },
+  {
+   "from": "system#ow",
+   "to": "system#s3",
+   "kind": "http_call",
+   "source": "static",
+   "label": "put receipt"
+  },
+  {
+   "from": "system#pay",
+   "to": "system#risk",
+   "kind": "http_call",
+   "source": "trace",
+   "label": "score"
+  },
+  {
+   "from": "f-checkout#entry",
+   "to": "f-checkout#val",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-checkout#val",
+   "to": "f-checkout#price",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-checkout#price",
+   "to": "f-checkout#charge",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-checkout#charge",
+   "to": "f-checkout#emit",
+   "kind": "next",
+   "source": "static",
+   "label": "ok"
+  },
+  {
+   "from": "f-checkout#charge",
+   "to": "f-checkout#err",
+   "kind": "next",
+   "source": "static",
+   "label": "throws"
+  },
+  {
+   "from": "f-checkout#err",
+   "to": "f-checkout#charge",
+   "kind": "retry",
+   "source": "static",
+   "label": "retry · 500 ms"
+  },
+  {
+   "from": "f-checkout#emit",
+   "to": "f-checkout#reply",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-order#pull",
+   "to": "f-order#handle",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-order#handle",
+   "to": "f-order#cap",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-order#cap",
+   "to": "f-order#paid",
+   "kind": "next",
+   "source": "static",
+   "label": "approved"
+  },
+  {
+   "from": "f-order#paid",
+   "to": "f-order#receipt",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-order#receipt",
+   "to": "f-order#notify",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-order#cap",
+   "to": "f-order#dec",
+   "kind": "next",
+   "source": "static",
+   "label": "declined"
+  },
+  {
+   "from": "f-order#dec",
+   "to": "f-order#rq",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-order#rq",
+   "to": "f-order#pull",
+   "kind": "async_call",
+   "source": "static",
+   "label": "via queue"
+  },
+  {
+   "from": "f-cart#render",
+   "to": "f-cart#eff",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-cart#eff",
+   "to": "f-cart#disc",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-cart#disc",
+   "to": "f-cart#set",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-cart#set",
+   "to": "f-cart#eff",
+   "kind": "effect",
+   "source": "static",
+   "label": "prices changed"
+  },
+  {
+   "from": "f-cart#render",
+   "to": "f-cart#poll",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-cart#poll",
+   "to": "f-cart#get",
+   "kind": "async_call",
+   "source": "static",
+   "label": "every 5 s"
+  },
+  {
+   "from": "f-cart#get",
+   "to": "f-cart#set",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-token#send",
+   "to": "f-token#got",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-token#got",
+   "to": "f-token#ok",
+   "kind": "next",
+   "source": "static",
+   "label": "no"
+  },
+  {
+   "from": "f-token#got",
+   "to": "f-token#ref",
+   "kind": "next",
+   "source": "static",
+   "label": "yes"
+  },
+  {
+   "from": "f-token#ref",
+   "to": "f-token#re",
+   "kind": "next",
+   "source": "static",
+   "label": "new token"
+  },
+  {
+   "from": "f-token#re",
+   "to": "f-token#send",
+   "kind": "retry",
+   "source": "static",
+   "label": "retry",
+   "max": 1
+  },
+  {
+   "from": "f-token#ref",
+   "to": "f-token#out",
+   "kind": "next",
+   "source": "static",
+   "label": "fails"
+  },
+  {
+   "from": "f-token#send",
+   "to": "f-token#to",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-token#to",
+   "to": "f-token#send",
+   "kind": "retry",
+   "source": "static",
+   "label": "retry ×3",
+   "max": 3
+  },
+  {
+   "from": "f-issue#req",
+   "to": "f-issue#lock",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-issue#lock",
+   "to": "f-issue#wait",
+   "kind": "next",
+   "source": "static",
+   "label": "row busy"
+  },
+  {
+   "from": "f-issue#wait",
+   "to": "f-issue#lock",
+   "kind": "retry",
+   "source": "static",
+   "label": "try again",
+   "max": 3
+  },
+  {
+   "from": "f-issue#wait",
+   "to": "f-issue#fail",
+   "kind": "next",
+   "source": "static",
+   "label": "after 3"
+  },
+  {
+   "from": "f-issue#lock",
+   "to": "f-issue#sign",
+   "kind": "next",
+   "source": "static",
+   "label": "locked"
+  },
+  {
+   "from": "f-issue#sign",
+   "to": "f-issue#reply",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-sync#start",
+   "to": "f-sync#sync",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-sync#sync",
+   "to": "f-sync#page",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-sync#page",
+   "to": "f-sync#ups",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "f-sync#ups",
+   "to": "f-sync#page",
+   "kind": "back",
+   "source": "static",
+   "label": "next cursor"
+  },
+  {
+   "from": "f-sync#ups",
+   "to": "f-sync#done",
+   "kind": "next",
+   "source": "static",
+   "label": "no cursor"
+  },
+  {
+   "from": "st-order#PENDING",
+   "to": "st-order#CHARGING",
+   "kind": "transition",
+   "source": "static",
+   "label": "chargeCard()"
+  },
+  {
+   "from": "st-order#CHARGING",
+   "to": "st-order#PAID",
+   "kind": "transition",
+   "source": "static",
+   "label": "handleOrder() · any state"
+  },
+  {
+   "from": "st-order#PAID",
+   "to": "st-order#FULFILLED",
+   "kind": "transition",
+   "source": "static",
+   "label": "fulfil()"
+  },
+  {
+   "from": "st-order#CHARGING",
+   "to": "st-order#DECLINED",
+   "kind": "transition",
+   "source": "static",
+   "label": "handleOrder()"
+  },
+  {
+   "from": "st-order#DECLINED",
+   "to": "st-order#PENDING",
+   "kind": "transition",
+   "source": "static",
+   "label": "requeue()",
+   "returns": true
+  },
+  {
+   "from": "st-order#PAID",
+   "to": "st-order#REFUND",
+   "kind": "transition",
+   "source": "static",
+   "label": "requestRefund()"
+  },
+  {
+   "from": "st-order#FULFILLED",
+   "to": "st-order#PAID",
+   "kind": "transition",
+   "source": "trace",
+   "label": "handleOrder() · 37× in prod",
+   "returns": true
+  },
+  {
+   "from": "st-order#PENDING",
+   "to": "st-order#CANCELED",
+   "kind": "transition",
+   "source": "static",
+   "label": "cancelOrder()"
+  },
+  {
+   "from": "fn-chargeCard#fn",
+   "to": "fn-chargeCard#loop",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-chargeCard#loop",
+   "to": "fn-chargeCard#sdk",
+   "kind": "next",
+   "source": "static",
+   "label": "try"
+  },
+  {
+   "from": "fn-chargeCard#loop",
+   "to": "fn-chargeCard#log",
+   "kind": "next",
+   "source": "static",
+   "label": "catch"
+  },
+  {
+   "from": "fn-chargeCard#loop",
+   "to": "fn-chargeCard#sleep",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-priceCart#fn",
+   "to": "fn-priceCart#loop",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-priceCart#loop",
+   "to": "fn-priceCart#get",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-priceCart#loop",
+   "to": "fn-priceCart#push",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-pullLoop#fn",
+   "to": "fn-pullLoop#loop",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-pullLoop#loop",
+   "to": "fn-pullLoop#pull",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-pullLoop#loop",
+   "to": "fn-pullLoop#handle",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-pullLoop#loop",
+   "to": "fn-pullLoop#ack",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-buildReceipt#fn",
+   "to": "fn-buildReceipt#loop",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-buildReceipt#loop",
+   "to": "fn-buildReceipt#find",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-buildReceipt#loop",
+   "to": "fn-buildReceipt#tax",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-buildReceipt#fn",
+   "to": "fn-buildReceipt#out",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-cartEffect#comp",
+   "to": "fn-cartEffect#eff",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-cartEffect#eff",
+   "to": "fn-cartEffect#set",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-cartEffect#set",
+   "to": "fn-cartEffect#eff",
+   "kind": "effect",
+   "source": "static",
+   "label": "prices changed"
+  },
+  {
+   "from": "fn-cartEffect#comp",
+   "to": "fn-cartEffect#eff2",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-cartEffect#eff2",
+   "to": "fn-cartEffect#timer",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-cartEffect#timer",
+   "to": "fn-cartEffect#get",
+   "kind": "async_call",
+   "source": "static",
+   "label": "every 5 s"
+  },
+  {
+   "from": "fn-cartEffect#get",
+   "to": "fn-cartEffect#set",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-syncCatalog#fn",
+   "to": "fn-syncCatalog#loop",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-syncCatalog#loop",
+   "to": "fn-syncCatalog#list",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-syncCatalog#loop",
+   "to": "fn-syncCatalog#ups",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "fn-syncCatalog#fn",
+   "to": "fn-syncCatalog#log",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-charge#in",
+   "to": "lp-charge#head",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-charge#head",
+   "to": "lp-charge#try",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-charge#try",
+   "to": "lp-charge#ret",
+   "kind": "next",
+   "source": "static",
+   "label": "ok"
+  },
+  {
+   "from": "lp-charge#try",
+   "to": "lp-charge#cat",
+   "kind": "next",
+   "source": "static",
+   "label": "throws"
+  },
+  {
+   "from": "lp-charge#cat",
+   "to": "lp-charge#slp",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-charge#slp",
+   "to": "lp-charge#head",
+   "kind": "back",
+   "source": "static",
+   "label": "back-edge"
+  },
+  {
+   "from": "lp-pull#in",
+   "to": "lp-pull#head",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-pull#head",
+   "to": "lp-pull#pull",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-pull#pull",
+   "to": "lp-pull#chk",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-pull#chk",
+   "to": "lp-pull#head",
+   "kind": "continue",
+   "source": "static",
+   "label": "continue"
+  },
+  {
+   "from": "lp-pull#chk",
+   "to": "lp-pull#handle",
+   "kind": "next",
+   "source": "static",
+   "label": "has job"
+  },
+  {
+   "from": "lp-pull#handle",
+   "to": "lp-pull#head",
+   "kind": "back",
+   "source": "static",
+   "label": "next"
+  },
+  {
+   "from": "lp-pull#handle",
+   "to": "lp-pull#cat",
+   "kind": "next",
+   "source": "static",
+   "label": "throws"
+  },
+  {
+   "from": "lp-pull#cat",
+   "to": "lp-pull#head",
+   "kind": "back",
+   "source": "static"
+  },
+  {
+   "from": "lp-receipt#in",
+   "to": "lp-receipt#head",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-receipt#head",
+   "to": "lp-receipt#find",
+   "kind": "next",
+   "source": "static",
+   "label": "next item"
+  },
+  {
+   "from": "lp-receipt#find",
+   "to": "lp-receipt#tax",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-receipt#tax",
+   "to": "lp-receipt#push",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-receipt#push",
+   "to": "lp-receipt#head",
+   "kind": "back",
+   "source": "static"
+  },
+  {
+   "from": "lp-receipt#head",
+   "to": "lp-receipt#out",
+   "kind": "next",
+   "source": "static",
+   "label": "done"
+  },
+  {
+   "from": "lp-sync#in",
+   "to": "lp-sync#head",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-sync#head",
+   "to": "lp-sync#list",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-sync#list",
+   "to": "lp-sync#ups",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-sync#ups",
+   "to": "lp-sync#asg",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-sync#asg",
+   "to": "lp-sync#cond",
+   "kind": "next",
+   "source": "static"
+  },
+  {
+   "from": "lp-sync#cond",
+   "to": "lp-sync#head",
+   "kind": "back",
+   "source": "static",
+   "label": "cursor set"
+  },
+  {
+   "from": "lp-sync#cond",
+   "to": "lp-sync#out",
+   "kind": "next",
+   "source": "static",
+   "label": "undefined"
+  },
+  {
+   "from": "st-cart#idle",
+   "to": "st-cart#loading",
+   "kind": "transition",
+   "source": "static",
+   "label": "useEffect (mount)"
+  },
+  {
+   "from": "st-cart#loading",
+   "to": "st-cart#ready",
+   "kind": "transition",
+   "source": "static",
+   "label": "setPrices()"
+  },
+  {
+   "from": "st-cart#ready",
+   "to": "st-cart#loading",
+   "kind": "transition",
+   "source": "static",
+   "label": "useEffect (prices changed)",
+   "returns": true
+  },
+  {
+   "from": "st-cart#loading",
+   "to": "st-cart#error",
+   "kind": "transition",
+   "source": "static",
+   "label": "setError()"
+  },
+  {
+   "from": "st-cart#error",
+   "to": "st-cart#loading",
+   "kind": "transition",
+   "source": "static",
+   "label": "retry()",
+   "returns": true
+  },
+  {
+   "from": "st-session#valid",
+   "to": "st-session#expired",
+   "kind": "transition",
+   "source": "static",
+   "label": "request() · 401"
+  },
+  {
+   "from": "st-session#expired",
+   "to": "st-session#refreshing",
+   "kind": "transition",
+   "source": "static",
+   "label": "refresh()"
+  },
+  {
+   "from": "st-session#refreshing",
+   "to": "st-session#valid",
+   "kind": "transition",
+   "source": "static",
+   "label": "refresh() ok",
+   "returns": true
+  },
+  {
+   "from": "st-session#refreshing",
+   "to": "st-session#out",
+   "kind": "transition",
+   "source": "static",
+   "label": "logout()"
+  },
+  {
+   "from": "st-session#refreshing",
+   "to": "st-session#imp",
+   "kind": "transition",
+   "source": "static",
+   "label": "logout() mid-refresh"
+  },
+  {
+   "from": "sm-index#m-session",
+   "to": "sm-index#m-cart",
+   "kind": "next",
+   "source": "static",
+   "label": "gates fetch"
+  },
+  {
+   "from": "sm-index#m-cart",
+   "to": "sm-index#m-order",
+   "kind": "next",
+   "source": "static",
+   "label": "checkout from ready"
+  },
+  {
+   "from": "sm-index#m-order",
+   "to": "sm-index#m-pi",
+   "kind": "http_call",
+   "source": "static",
+   "label": "CHARGING waits on"
+  },
+  {
+   "from": "db-map#c-val",
+   "to": "db-map#t-carts",
+   "kind": "reads",
+   "source": "static",
+   "label": "SELECT · 220/s"
+  },
+  {
+   "from": "db-map#c-charge",
+   "to": "db-map#t-orders",
+   "kind": "writes",
+   "source": "static",
+   "label": "UPDATE status"
+  },
+  {
+   "from": "db-map#c-charge",
+   "to": "db-map#t-payments",
+   "kind": "writes",
+   "source": "static",
+   "label": "INSERT"
+  },
+  {
+   "from": "db-map#c-paid",
+   "to": "db-map#t-orders",
+   "kind": "writes",
+   "source": "static",
+   "label": "UPDATE status"
+  },
+  {
+   "from": "db-map#c-receipt",
+   "to": "db-map#t-products",
+   "kind": "reads",
+   "source": "static",
+   "label": "SELECT ×41 per order"
+  },
+  {
+   "from": "db-map#c-sync",
+   "to": "db-map#t-products",
+   "kind": "writes",
+   "source": "static",
+   "label": "INSERT … ON CONFLICT"
+  },
+  {
+   "from": "db-map#c-token",
+   "to": "db-map#t-sessions",
+   "kind": "reads",
+   "source": "static",
+   "label": "SELECT … FOR UPDATE NOWAIT"
+  }
+ ],
+ "loops": [
+  {
+   "id": "lp-charge",
+   "kind": "retry",
+   "async": "async",
+   "implemented_by": "fn-chargeCard",
+   "witnesses": {
+    "L3": [
+     "lp-charge#head",
+     "lp-charge#try",
+     "lp-charge#cat",
+     "lp-charge#slp"
+    ]
+   },
+   "exits": [
+    "lp-charge#ret"
+   ]
+  },
+  {
+   "id": "lp-pull",
+   "kind": "main",
+   "async": "async",
+   "implemented_by": "fn-pullLoop",
+   "witnesses": {
+    "L3": [
+     "lp-pull#head",
+     "lp-pull#pull",
+     "lp-pull#chk",
+     "lp-pull#handle",
+     "lp-pull#cat"
+    ]
+   },
+   "exits": []
+  },
+  {
+   "id": "lp-receipt",
+   "kind": "iteration",
+   "async": "async",
+   "implemented_by": "fn-buildReceipt",
+   "witnesses": {
+    "L3": [
+     "lp-receipt#head",
+     "lp-receipt#find",
+     "lp-receipt#tax",
+     "lp-receipt#push"
+    ]
+   },
+   "exits": [
+    "lp-receipt#out"
+   ]
+  },
+  {
+   "id": "lp-sync",
+   "kind": "pagination",
+   "async": "async",
+   "implemented_by": "fn-syncCatalog",
+   "witnesses": {
+    "L3": [
+     "lp-sync#head",
+     "lp-sync#list",
+     "lp-sync#ups",
+     "lp-sync#asg",
+     "lp-sync#cond"
+    ]
+   },
+   "exits": [
+    "lp-sync#out"
+   ]
+  }
+ ],
+ "machines": [
+  {
+   "id": "st-order",
+   "carrier": "Order.status",
+   "score": 11,
+   "score_why": "union type +3 · 7 literals written +2 · 9 comparisons +2 · SQL status column +2 · switch +2",
+   "initial": "PENDING",
+   "services": [
+    "system#pay",
+    "system#ow"
+   ],
+   "states": [
+    {
+     "name": "PENDING"
+    },
+    {
+     "name": "CHARGING"
+    },
+    {
+     "name": "PAID"
+    },
+    {
+     "name": "FULFILLED",
+     "terminal": true
+    },
+    {
+     "name": "DECLINED"
+    },
+    {
+     "name": "REFUND"
+    },
+    {
+     "name": "CANCELED",
+     "unknown": true,
+     "writer": "cancelOrder() · admin/cancel.ts:22"
+    },
+    {
+     "name": "CANCELLED",
+     "dead": true
+    }
+   ],
+   "transitions": [
+    {
+     "from": "PENDING",
+     "to": "CHARGING",
+     "writer": "chargeCard()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "CHARGING",
+     "to": "PAID",
+     "writer": "handleOrder() · any state",
+     "guarded": false,
+     "seen_in": "static"
+    },
+    {
+     "from": "PAID",
+     "to": "FULFILLED",
+     "writer": "fulfil()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "CHARGING",
+     "to": "DECLINED",
+     "writer": "handleOrder()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "DECLINED",
+     "to": "PENDING",
+     "writer": "requeue()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "PAID",
+     "to": "REFUND",
+     "writer": "requestRefund()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "FULFILLED",
+     "to": "PAID",
+     "writer": "handleOrder() · 37× in prod",
+     "guarded": false,
+     "seen_in": "trace"
+    },
+    {
+     "from": "PENDING",
+     "to": "CANCELED",
+     "writer": "cancelOrder()",
+     "guarded": false,
+     "seen_in": "static"
+    }
+   ],
+   "writers": [
+    {
+     "node": "f-checkout#charge",
+     "from": "PENDING",
+     "to": "CHARGING",
+     "at": "charge.ts:86 · UPDATE … WHERE status = PENDING"
+    },
+    {
+     "node": "f-order#paid",
+     "from": "*",
+     "to": "PAID",
+     "at": "handle.ts:31 · UPDATE … (no state check)"
+    },
+    {
+     "node": "f-order#dec",
+     "from": "CHARGING",
+     "to": "DECLINED",
+     "at": "handle.ts:40"
+    },
+    {
+     "node": "f-order#rq",
+     "from": "DECLINED",
+     "to": "PENDING",
+     "at": "handle.ts:44 · requeue"
+    },
+    {
+     "node": "lp-pull#handle",
+     "from": "*",
+     "to": "PAID",
+     "at": "order-worker/handle.ts:31",
+     "inline": true
+    }
+   ],
+   "functions": [
+    {
+     "graph": "fn-chargeCard",
+     "summary": "writes CHARGING · reads PENDING (1 of 8 states)",
+     "short": "◆ writes CHARGING · reads 1 of 8"
+    },
+    {
+     "graph": "fn-pullLoop",
+     "summary": "writes PAID · reads none (0 of 8 states)",
+     "short": "◆ writes PAID · reads none",
+     "unguarded": true
+    }
+   ]
+  },
+  {
+   "id": "st-cart",
+   "carrier": "CartPage view state",
+   "score": 7,
+   "score_why": "useState literal union +3 · 4 literals written +2 · 3 comparisons +2",
+   "initial": "idle",
+   "services": [
+    "system#web"
+   ],
+   "states": [
+    {
+     "name": "idle"
+    },
+    {
+     "name": "loading"
+    },
+    {
+     "name": "ready"
+    },
+    {
+     "name": "error"
+    }
+   ],
+   "transitions": [
+    {
+     "from": "idle",
+     "to": "loading",
+     "writer": "useEffect (mount)",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "loading",
+     "to": "ready",
+     "writer": "setPrices()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "ready",
+     "to": "loading",
+     "writer": "useEffect (prices changed)",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "loading",
+     "to": "error",
+     "writer": "setError()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "error",
+     "to": "loading",
+     "writer": "retry()",
+     "guarded": true,
+     "seen_in": "static"
+    }
+   ],
+   "writers": [
+    {
+     "node": "f-cart#set",
+     "from": "idle | ready",
+     "to": "loading",
+     "at": "CartPage.tsx:22 · setPrices"
+    },
+    {
+     "node": "f-cart#get",
+     "from": "loading",
+     "to": "ready",
+     "at": "CartPage.tsx:33"
+    }
+   ],
+   "functions": [
+    {
+     "graph": "fn-cartEffect",
+     "summary": "writes loading · reads ready (1 of 4 states)",
+     "short": "◆ writes loading · reads 1 of 4"
+    }
+   ]
+  },
+  {
+   "id": "st-session",
+   "carrier": "Session token",
+   "score": 5,
+   "score_why": "3 boolean flags read together +3 · 2 literals compared +2 (no status type: a flag cluster)",
+   "initial": "valid",
+   "services": [
+    "system#web"
+   ],
+   "states": [
+    {
+     "name": "valid"
+    },
+    {
+     "name": "expired"
+    },
+    {
+     "name": "refreshing"
+    },
+    {
+     "name": "out",
+     "terminal": true
+    },
+    {
+     "name": "imp",
+     "unknown": true,
+     "writer": "logout() while refresh() is in flight · api.ts:15"
+    }
+   ],
+   "transitions": [
+    {
+     "from": "valid",
+     "to": "expired",
+     "writer": "request() · 401",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "expired",
+     "to": "refreshing",
+     "writer": "refresh()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "refreshing",
+     "to": "valid",
+     "writer": "refresh() ok",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "refreshing",
+     "to": "out",
+     "writer": "logout()",
+     "guarded": true,
+     "seen_in": "static"
+    },
+    {
+     "from": "refreshing",
+     "to": "imp",
+     "writer": "logout() mid-refresh",
+     "guarded": false,
+     "seen_in": "static"
+    }
+   ],
+   "writers": [
+    {
+     "node": "f-token#got",
+     "from": "valid",
+     "to": "expired",
+     "at": "api.ts:9"
+    },
+    {
+     "node": "f-token#ref",
+     "from": "expired",
+     "to": "refreshing",
+     "at": "api.ts:12"
+    },
+    {
+     "node": "f-token#out",
+     "from": "refreshing",
+     "to": "out",
+     "at": "api.ts:15"
+    }
+   ],
+   "flags": {
+    "names": [
+     "token",
+     "isRefreshing",
+     "loggedOut"
+    ],
+    "rows": [
+     [
+      "set",
+      "no",
+      "no",
+      "valid"
+     ],
+     [
+      "null",
+      "no",
+      "no",
+      "expired"
+     ],
+     [
+      "null",
+      "yes",
+      "no",
+      "refreshing"
+     ],
+     [
+      "null",
+      "no",
+      "yes",
+      "logged out"
+     ],
+     [
+      "set",
+      "yes",
+      "no",
+      "unnamed (refresh races a 200)"
+     ],
+     [
+      "null",
+      "yes",
+      "yes",
+      "impossible: WH031"
+     ],
+     [
+      "set",
+      "no",
+      "yes",
+      "impossible"
+     ],
+     [
+      "set",
+      "yes",
+      "yes",
+      "impossible"
+     ]
+    ]
+   }
+  }
+ ],
+ "sources": {
+  "payments/charge.ts": {
+   "start_line": 84,
+   "lines": [
+    "export async function chargeCard(order: Order) {",
+    "  const key = `charge-${order.id}`;",
+    "  // retry until Stripe accepts the charge",
+    "  let attempt = 0;",
+    "  while (true) {",
+    "    try {",
+    "      return await stripe.charges.create(",
+    "        { amount: order.total, source: order.token },",
+    "        { idempotencyKey: key });",
+    "    } catch (err) {",
+    "      attempt++;",
+    "      log.warn(\"charge failed\", { attempt, err });",
+    "      await sleep(500);",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "cart/price.ts": {
+   "start_line": 6,
+   "lines": [
+    "export async function priceCart(cart: Cart) {",
+    "  const lines = [];",
+    "  for (const item of cart.items) {",
+    "    const p = await pricing.get(item.sku);",
+    "    lines.push({ ...item, price: p.amount });",
+    "  }",
+    "  return lines;",
+    "}"
+   ]
+  },
+  "order-worker/loop.ts": {
+   "start_line": 1,
+   "lines": [
+    "export async function pullLoop(queue: Queue) {",
+    "  while (true) {",
+    "    const job = await queue.pull({ wait: 0 });",
+    "    if (!job) continue;",
+    "    try {",
+    "      await handleOrder(job);",
+    "      await queue.ack(job);",
+    "    } catch (err) {",
+    "      log.error(\"order failed\", err);",
+    "      await queue.nack(job);",
+    "    }",
+    "  }",
+    "}"
+   ]
+  },
+  "order-worker/receipt.ts": {
+   "start_line": 1,
+   "lines": [
+    "export async function buildReceipt(order: Order) {",
+    "  const lines = [];",
+    "  for (const item of order.items) {",
+    "    const product = await db.products.find(item.productId);",
+    "    const tax = await taxApi.rate(product.category);",
+    "    lines.push(formatLine(item, product, tax));",
+    "  }",
+    "  return renderReceipt(order, lines);",
+    "}"
+   ]
+  },
+  "web/CartPage.tsx": {
+   "start_line": 14,
+   "lines": [
+    "export function CartPage({ cart }: Props) {",
+    "  const [prices, setPrices] = useState(cart.prices);",
+    "  const total = sum(prices);",
+    "",
+    "  // keep discounts applied whenever prices change",
+    "  // (added in #212)",
+    "",
+    "  useEffect(() => {",
+    "    setPrices(applyDiscounts(prices));",
+    "  }, [prices]);",
+    "",
+    "  // refresh prices while the cart is open",
+    "  // (added in #198)",
+    "",
+    "",
+    "  useEffect(() => {",
+    "    setInterval(async () => {",
+    "      setPrices(await api.get(\"/prices\"));",
+    "    }, 5000);",
+    "  }, []);",
+    "",
+    "  return <CartView prices={prices} total={total} />;",
+    "}"
+   ]
+  },
+  "catalog/sync.ts": {
+   "start_line": 4,
+   "lines": [
+    "export async function syncCatalog() {",
+    "  let cursor: string | undefined;",
+    "  do {",
+    "    const page = await supplier.list({ cursor, limit: 100 });",
+    "    await db.products.upsertMany(page.items);",
+    "    cursor = page.nextCursor;",
+    "  } while (cursor);",
+    "  log.info(\"catalog synced\");",
+    "}"
+   ]
+  },
+  "web/api.ts": {
+   "start_line": 1,
+   "lines": [
+    "export async function apiFetch(url: string, init?: RequestInit) {",
+    "  for (let i = 0; i < 3; i++) {",
+    "    try {",
+    "      return await fetchWithTimeout(url, init, 8000);",
+    "    } catch (e) {",
+    "      if (!(e instanceof TimeoutError)) throw e;",
+    "    }",
+    "  }",
+    "  throw new TimeoutError(url);",
+    "}"
+   ]
+  },
+  "order-worker/consumer.ts": {
+   "start_line": 8,
+   "lines": [
+    "queue.subscribe(\"order.created\", handleOrder);",
+    "",
+    "export async function handleOrder(job: Job<Order>) {",
+    "  const capture = await payments.capture(job.data.paymentId);",
+    "  if (capture.status === \"approved\") {",
+    "    await orders.setStatus(job.data.id, \"PAID\");",
+    "    const receipt = await buildReceipt(job.data);",
+    "    await queue.publish(\"order.paid\", { ...job.data, receipt });",
+    "    return;",
+    "  }",
+    "  // declined: try again later",
+    "  await queue.publish(\"order.created\", job.data);",
+    "}"
+   ]
+  },
+  "orders/refunds.ts": {
+   "start_line": 15,
+   "lines": [
+    "export async function requestRefund(order: Order) {",
+    "  await stripe.refunds.create({ charge: order.chargeId });",
+    "  await orders.setStatus(order.id, \"REFUND_PENDING\");",
+    "}"
+   ]
+  },
+  "payments/charge.ts@main": {
+   "start_line": 88,
+   "lines": [
+    "  while (true) {",
+    "    try {",
+    "      return await stripe.charges.create(order.charge, { idempotencyKey: key });",
+    "    } catch {",
+    "      // ignore and retry",
+    "    }",
+    "  }"
+   ]
+  }
+ },
+ "changed": [
+  "system#web",
+  "system#api",
+  "system#pay",
+  "f-checkout#entry",
+  "f-checkout#charge",
+  "f-checkout#err",
+  "f-token#send",
+  "f-token#to",
+  "fn-chargeCard#fn",
+  "fn-chargeCard#loop",
+  "fn-chargeCard#sdk",
+  "fn-chargeCard#log",
+  "fn-chargeCard#sleep",
+  "lp-charge#in",
+  "lp-charge#head",
+  "lp-charge#try",
+  "lp-charge#ret",
+  "lp-charge#cat",
+  "lp-charge#slp"
+ ],
+ "runtime": {
+  "source": "Datadog · env:prod",
+  "window": "24 h",
+  "metrics": [
+   {
+    "node": "system#web",
+    "p95_ms": 410,
+    "calls_per_s": 85,
+    "error_pct": 0.4
+   },
+   {
+    "node": "system#api",
+    "p95_ms": 9800,
+    "calls_per_s": 120,
+    "error_pct": 2.1,
+    "budget_ms": 1000
+   },
+   {
+    "node": "system#auth",
+    "p95_ms": 60,
+    "calls_per_s": 40,
+    "error_pct": 0.8
+   },
+   {
+    "node": "system#cart",
+    "p95_ms": 180,
+    "calls_per_s": 220,
+    "error_pct": 0.1,
+    "budget_ms": 100
+   },
+   {
+    "node": "system#pay",
+    "p95_ms": 31200,
+    "calls_per_s": 6,
+    "error_pct": 7.9,
+    "budget_ms": 3000
+   },
+   {
+    "node": "system#stripe",
+    "p95_ms": 820,
+    "calls_per_s": 9.4,
+    "error_pct": 8.2
+   },
+   {
+    "node": "system#q",
+    "p95_ms": 4000,
+    "calls_per_s": 6.6,
+    "error_pct": 0,
+    "note": "consumer lag"
+   },
+   {
+    "node": "system#ow",
+    "p95_ms": 2400,
+    "calls_per_s": 6.6,
+    "error_pct": 3.1,
+    "budget_ms": 1500
+   },
+   {
+    "node": "system#db",
+    "p95_ms": 42,
+    "calls_per_s": 640,
+    "error_pct": 0
+   },
+   {
+    "node": "system#nw",
+    "p95_ms": 300,
+    "calls_per_s": 5,
+    "error_pct": 0.2
+   },
+   {
+    "node": "system#cron",
+    "p95_ms": 2460000,
+    "calls_per_s": 0,
+    "error_pct": 0,
+    "note": "41 min nightly"
+   },
+   {
+    "node": "system#sup",
+    "p95_ms": 1900,
+    "calls_per_s": 2,
+    "error_pct": 1.4
+   },
+   {
+    "node": "system#redis",
+    "p95_ms": 2,
+    "calls_per_s": 900,
+    "error_pct": 0
+   },
+   {
+    "node": "system#tax",
+    "p95_ms": 95,
+    "calls_per_s": 150,
+    "error_pct": 0.3
+   },
+   {
+    "node": "system#sg",
+    "p95_ms": 210,
+    "calls_per_s": 5,
+    "error_pct": 0.1
+   },
+   {
+    "node": "system#s3",
+    "p95_ms": 60,
+    "calls_per_s": 6,
+    "error_pct": 0
+   },
+   {
+    "node": "system#risk",
+    "p95_ms": 640,
+    "calls_per_s": 6,
+    "error_pct": 0.2,
+    "budget_ms": 300
+   },
+   {
+    "node": "f-checkout#entry",
+    "p95_ms": 31200,
+    "calls_per_s": 6,
+    "error_pct": 7.9,
+    "budget_ms": 3000
+   },
+   {
+    "node": "f-checkout#val",
+    "p95_ms": 170,
+    "calls_per_s": 6,
+    "error_pct": 0,
+    "budget_ms": 50
+   },
+   {
+    "node": "f-checkout#price",
+    "p95_ms": 40,
+    "calls_per_s": 6,
+    "error_pct": 0
+   },
+   {
+    "node": "f-checkout#charge",
+    "p95_ms": 30900,
+    "calls_per_s": 6,
+    "error_pct": 7.9,
+    "budget_ms": 2000
+   },
+   {
+    "node": "f-checkout#err",
+    "p95_ms": 0,
+    "calls_per_s": 0.5,
+    "error_pct": 100,
+    "note": "18,204 per day"
+   },
+   {
+    "node": "f-checkout#emit",
+    "p95_ms": 4,
+    "calls_per_s": 5.5,
+    "error_pct": 0
+   },
+   {
+    "node": "f-checkout#reply",
+    "p95_ms": 2,
+    "calls_per_s": 5.5,
+    "error_pct": 0
+   },
+   {
+    "node": "f-order#pull",
+    "p95_ms": 5,
+    "calls_per_s": 6.6,
+    "error_pct": 0
+   },
+   {
+    "node": "f-order#handle",
+    "p95_ms": 2400,
+    "calls_per_s": 6.6,
+    "error_pct": 3.1,
+    "budget_ms": 1500
+   },
+   {
+    "node": "f-order#cap",
+    "p95_ms": 600,
+    "calls_per_s": 6.6,
+    "error_pct": 9.1
+   },
+   {
+    "node": "f-order#paid",
+    "p95_ms": 3,
+    "calls_per_s": 6,
+    "error_pct": 0
+   },
+   {
+    "node": "f-order#receipt",
+    "p95_ms": 1700,
+    "calls_per_s": 6,
+    "error_pct": 0,
+    "budget_ms": 300
+   },
+   {
+    "node": "f-order#notify",
+    "p95_ms": 3,
+    "calls_per_s": 6,
+    "error_pct": 0
+   },
+   {
+    "node": "f-order#dec",
+    "p95_ms": 2,
+    "calls_per_s": 0.6,
+    "error_pct": 0
+   },
+   {
+    "node": "f-order#rq",
+    "p95_ms": 3,
+    "calls_per_s": 0.6,
+    "error_pct": 0,
+    "note": "2,310 per day"
+   },
+   {
+    "node": "f-cart#eff",
+    "p95_ms": 1,
+    "calls_per_s": 60,
+    "error_pct": 0,
+    "note": "RUM: 60 runs/s per open tab"
+   },
+   {
+    "node": "f-cart#get",
+    "p95_ms": 120,
+    "calls_per_s": 85,
+    "error_pct": 0.2
+   },
+   {
+    "node": "f-issue#lock",
+    "p95_ms": 38,
+    "calls_per_s": 40,
+    "error_pct": 3.1,
+    "note": "3.1% lock waits"
+   },
+   {
+    "node": "lp-charge#try",
+    "p95_ms": 780,
+    "calls_per_s": 9.4,
+    "error_pct": 8.2,
+    "note": "5.7 calls per trace (max 61)"
+   },
+   {
+    "node": "lp-charge#cat",
+    "p95_ms": 0,
+    "calls_per_s": 3.6,
+    "error_pct": 0,
+    "note": "log \"charge failed\" ×18,204"
+   },
+   {
+    "node": "lp-charge#slp",
+    "p95_ms": 500,
+    "calls_per_s": 3.6,
+    "error_pct": 0
+   },
+   {
+    "node": "lp-receipt#find",
+    "p95_ms": 12,
+    "calls_per_s": 246,
+    "error_pct": 0,
+    "note": "41 per trace"
+   },
+   {
+    "node": "lp-receipt#tax",
+    "p95_ms": 95,
+    "calls_per_s": 246,
+    "error_pct": 0.3,
+    "note": "41 per trace"
+   },
+   {
+    "node": "fn-buildReceipt#loop",
+    "p95_ms": 1650,
+    "calls_per_s": 6,
+    "error_pct": 0,
+    "budget_ms": 300
+   }
+  ],
+  "edges": [
+   {
+    "from": "system#web",
+    "to": "system#api",
+    "calls_per_s": 120
+   },
+   {
+    "from": "system#api",
+    "to": "system#pay",
+    "calls_per_s": 6
+   },
+   {
+    "from": "system#api",
+    "to": "system#cart",
+    "calls_per_s": 220
+   },
+   {
+    "from": "system#api",
+    "to": "system#auth",
+    "calls_per_s": 40
+   },
+   {
+    "from": "system#pay",
+    "to": "system#stripe",
+    "calls_per_s": 9.4
+   },
+   {
+    "from": "system#pay",
+    "to": "system#risk",
+    "calls_per_s": 6
+   },
+   {
+    "from": "system#cart",
+    "to": "system#db",
+    "calls_per_s": 220
+   },
+   {
+    "from": "system#cart",
+    "to": "system#redis",
+    "calls_per_s": 900
+   },
+   {
+    "from": "system#ow",
+    "to": "system#db",
+    "calls_per_s": 300
+   },
+   {
+    "from": "system#ow",
+    "to": "system#tax",
+    "calls_per_s": 150
+   },
+   {
+    "from": "system#pay",
+    "to": "system#q",
+    "calls_per_s": 5.5
+   },
+   {
+    "from": "system#q",
+    "to": "system#ow",
+    "calls_per_s": 6.6
+   },
+   {
+    "from": "system#ow",
+    "to": "system#q",
+    "calls_per_s": 0.6
+   },
+   {
+    "from": "f-checkout#charge",
+    "to": "f-checkout#err",
+    "calls_per_s": 0.5
+   },
+   {
+    "from": "f-checkout#err",
+    "to": "f-checkout#charge",
+    "calls_per_s": 3.6
+   },
+   {
+    "from": "lp-charge#try",
+    "to": "lp-charge#cat",
+    "calls_per_s": 3.6
+   },
+   {
+    "from": "lp-charge#slp",
+    "to": "lp-charge#head",
+    "calls_per_s": 3.6
+   },
+   {
+    "from": "lp-receipt#push",
+    "to": "lp-receipt#head",
+    "calls_per_s": 240
+   }
+  ],
+  "log_patterns": [
+   {
+    "node": "lp-charge#cat",
+    "level": "warn",
+    "count": 18204,
+    "pattern": "charge failed {card_declined}"
+   },
+   {
+    "node": "lp-charge#cat",
+    "level": "warn",
+    "count": 2210,
+    "pattern": "charge failed {rate_limit}"
+   },
+   {
+    "node": "f-checkout#charge",
+    "level": "warn",
+    "count": 18204,
+    "pattern": "charge failed"
+   },
+   {
+    "node": "f-checkout#charge",
+    "level": "error",
+    "count": 96,
+    "pattern": "request aborted by client"
+   },
+   {
+    "node": "f-order#rq",
+    "level": "info",
+    "count": 2310,
+    "pattern": "republish order.created after decline"
+   },
+   {
+    "node": "f-order#paid",
+    "level": "info",
+    "count": 37,
+    "pattern": "order paid (after fulfilled)"
+   },
+   {
+    "node": "system#pay",
+    "level": "warn",
+    "count": 20414,
+    "pattern": "charge failed"
+   },
+   {
+    "node": "system#pay",
+    "level": "error",
+    "count": 96,
+    "pattern": "request aborted by client"
+   },
+   {
+    "node": "f-issue#lock",
+    "level": "warn",
+    "count": 1240,
+    "pattern": "session row busy"
+   }
+  ],
+  "traces": [
+   {
+    "id": "a3f9c2e1",
+    "title": "POST /checkout · card declined",
+    "when": "prod · 2026-12-05 09:14 UTC",
+    "total_ms": 31240,
+    "spans": [
+     {
+      "service": "api",
+      "name": "POST /checkout",
+      "start_ms": 0,
+      "duration_ms": 31240,
+      "node": "f-checkout#entry",
+      "error": false,
+      "depth": 0
+     },
+     {
+      "service": "cart",
+      "name": "validate cart",
+      "start_ms": 2,
+      "duration_ms": 170,
+      "node": "f-checkout#val",
+      "error": false,
+      "depth": 1
+     },
+     {
+      "service": "postgres",
+      "name": "SELECT carts (Seq Scan)",
+      "start_ms": 6,
+      "duration_ms": 162,
+      "node": "db-map#c-val",
+      "error": false,
+      "depth": 2
+     },
+     {
+      "service": "cart",
+      "name": "price cart",
+      "start_ms": 175,
+      "duration_ms": 40,
+      "node": "f-checkout#price",
+      "error": false,
+      "depth": 1
+     },
+     {
+      "service": "payments",
+      "name": "chargeCard",
+      "start_ms": 220,
+      "duration_ms": 31020,
+      "node": "f-checkout#charge",
+      "error": true,
+      "depth": 1
+     },
+     {
+      "service": "risk-svc",
+      "name": "POST /score",
+      "start_ms": 224,
+      "duration_ms": 640,
+      "node": "system#risk",
+      "error": false,
+      "depth": 2
+     },
+     {
+      "service": "stripe",
+      "name": "charges.create #1",
+      "start_ms": 870,
+      "duration_ms": 780,
+      "node": "lp-charge#try",
+      "error": true,
+      "depth": 2
+     },
+     {
+      "service": "payments",
+      "name": "sleep 500",
+      "start_ms": 1650,
+      "duration_ms": 500,
+      "node": "lp-charge#slp",
+      "error": false,
+      "depth": 2
+     },
+     {
+      "service": "stripe",
+      "name": "charges.create #2",
+      "start_ms": 2150,
+      "duration_ms": 780,
+      "node": "lp-charge#try",
+      "error": true,
+      "depth": 2
+     },
+     {
+      "service": "payments",
+      "name": "sleep 500",
+      "start_ms": 2930,
+      "duration_ms": 500,
+      "node": "lp-charge#slp",
+      "error": false,
+      "depth": 2
+     },
+     {
+      "service": "stripe",
+      "name": "… 59 more attempts",
+      "start_ms": 3430,
+      "duration_ms": 27800,
+      "node": "lp-charge#try",
+      "error": true,
+      "depth": 2
+     },
+     {
+      "service": "web",
+      "name": "client gave up at 30 s, retries ×3",
+      "start_ms": 30000,
+      "duration_ms": 1240,
+      "node": "system#web",
+      "error": true,
+      "depth": 0
+     }
+    ]
+   }
+  ],
+  "db_queries": [
+   {
+    "from": "db-map#c-val",
+    "to": "db-map#t-carts",
+    "sql": "SELECT id, items, updated_at FROM carts WHERE session_id = $1",
+    "calls": "220/s",
+    "p95_ms": 180,
+    "plan": "Seq Scan on carts (rows 1.2M), Filter: session_id = $1",
+    "logic": "Reads the cart for every checkout and cart view.",
+    "finding": "wh-d201"
+   },
+   {
+    "from": "db-map#c-charge",
+    "to": "db-map#t-orders",
+    "sql": "UPDATE orders SET status = 'CHARGING' WHERE id = $1 AND status = 'PENDING'",
+    "calls": "6/s",
+    "p95_ms": 3,
+    "plan": "Index Scan using orders_pkey",
+    "logic": "Order.status PENDING → CHARGING, guarded by the WHERE clause.",
+    "writes_state": {
+     "machine": "st-order",
+     "to": "CHARGING"
+    }
+   },
+   {
+    "from": "db-map#c-charge",
+    "to": "db-map#t-payments",
+    "sql": "INSERT INTO payments (order_id, attempt, stripe_error) VALUES ($1, $2, $3)",
+    "calls": "9.4/s",
+    "p95_ms": 2,
+    "plan": "Insert",
+    "logic": "One row per Stripe attempt: 61 rows for the slowest order today."
+   },
+   {
+    "from": "db-map#c-paid",
+    "to": "db-map#t-orders",
+    "sql": "UPDATE orders SET status = 'PAID', paid_at = now() WHERE id = $1",
+    "calls": "6/s",
+    "p95_ms": 3,
+    "plan": "Index Scan using orders_pkey",
+    "logic": "Order.status any → PAID. No state in WHERE, so a FULFILLED order can go back to PAID.",
+    "finding": "wh-d202",
+    "writes_state": {
+     "machine": "st-order",
+     "to": "PAID"
+    }
+   },
+   {
+    "from": "db-map#c-receipt",
+    "to": "db-map#t-products",
+    "sql": "SELECT * FROM products WHERE id = $1",
+    "calls": "246/s · 41 per order",
+    "p95_ms": 12,
+    "plan": "Index Scan using products_pkey",
+    "logic": "Called once per order line inside the loop (N+1).",
+    "finding": "wh-c3e8"
+   },
+   {
+    "from": "db-map#c-sync",
+    "to": "db-map#t-products",
+    "sql": "INSERT INTO products (…) VALUES … ON CONFLICT (sku) DO UPDATE …",
+    "calls": "nightly · 500 rows per batch",
+    "p95_ms": 340,
+    "plan": "Insert on products, Conflict Arbiter Indexes: products_sku_key",
+    "logic": "Batched upsert. Fine."
+   },
+   {
+    "from": "db-map#c-token",
+    "to": "db-map#t-sessions",
+    "sql": "SELECT * FROM sessions WHERE id = $1 FOR UPDATE NOWAIT",
+    "calls": "40/s",
+    "p95_ms": 38,
+    "plan": "LockRows → Index Scan using sessions_pkey",
+    "logic": "Row lock per refresh; 3.1% fail with \"could not obtain lock\" and back off (handled)."
+   }
+  ],
+  "db_labels": [
+   {
+    "node": "f-checkout#val",
+    "text": "SELECT carts · seq scan",
+    "severity": "high"
+   },
+   {
+    "node": "f-checkout#charge",
+    "text": "UPDATE orders · INSERT payments"
+   },
+   {
+    "node": "f-order#paid",
+    "text": "UPDATE orders · no state check",
+    "severity": "high"
+   },
+   {
+    "node": "lp-receipt#find",
+    "text": "SELECT products ×41",
+    "severity": "med"
+   },
+   {
+    "node": "fn-buildReceipt#find",
+    "text": "SELECT products ×41",
+    "severity": "med"
+   },
+   {
+    "node": "lp-sync#ups",
+    "text": "upsert 500 / batch"
+   },
+   {
+    "node": "f-issue#lock",
+    "text": "FOR UPDATE NOWAIT"
+   }
+  ],
+  "db_schema": [
+   {
+    "table": "db-map#t-carts",
+    "columns": [
+     "id uuid pk",
+     "user_id uuid",
+     "session_id text",
+     "items jsonb",
+     "updated_at timestamptz"
+    ],
+    "indexes": [
+     "carts_pkey (id)",
+     "carts_user_id_idx (user_id)"
+    ],
+    "note": "No index on session_id, the column Validate cart filters on."
+   },
+   {
+    "table": "db-map#t-orders",
+    "columns": [
+     "id uuid pk",
+     "status text",
+     "total int",
+     "paid_at timestamptz",
+     "fulfilled_at timestamptz"
+    ],
+    "indexes": [
+     "orders_pkey (id)",
+     "orders_status_idx (status)"
+    ],
+    "note": "status is written by 3 query signatures. The plugin reads them as Order.status transitions.",
+    "machine": "st-order"
+   },
+   {
+    "table": "db-map#t-payments",
+    "columns": [
+     "id bigserial pk",
+     "order_id uuid fk",
+     "attempt int",
+     "stripe_error text"
+    ],
+    "indexes": [
+     "payments_pkey",
+     "payments_order_id_idx"
+    ]
+   },
+   {
+    "table": "db-map#t-products",
+    "columns": [
+     "id uuid pk",
+     "sku text unique",
+     "price int",
+     "category text"
+    ],
+    "indexes": [
+     "products_pkey (id)",
+     "products_sku_key (sku)"
+    ]
+   },
+   {
+    "table": "db-map#t-sessions",
+    "columns": [
+     "id uuid pk",
+     "user_id uuid",
+     "refresh_token text",
+     "expires_at timestamptz"
+    ],
+    "indexes": [
+     "sessions_pkey (id)"
+    ]
+   }
+  ]
+ },
+ "integrations": [
+  {
+   "id": "dd",
+   "name": "Datadog",
+   "what": "APM traces, logs, metrics, Database Monitoring",
+   "state": "connected",
+   "via": "Datadog MCP server, toolsets core + apm + dbm",
+   "scope": "env:prod · service:shopfront-* · last 24 h",
+   "last": "synced 4 min ago",
+   "counts": "1.2M spans · 3.4M log lines · 214 query signatures"
+  },
+  {
+   "id": "pg",
+   "name": "Postgres",
+   "what": "Schema, indexes, pg_stat_statements, EXPLAIN (read-only role)",
+   "state": "connected",
+   "via": "whorl ingest --pg $WHORL_PG_URL",
+   "last": "schema read 2026-12-04"
+  },
+  {
+   "id": "otel",
+   "name": "OpenTelemetry",
+   "what": "OTLP traces from a file or a collector, for teams without Datadog",
+   "state": "available",
+   "via": "whorl ingest --otlp traces.json"
+  },
+  {
+   "id": "sentry",
+   "name": "Sentry",
+   "what": "Errors and stack traces linked to boxes",
+   "state": "available",
+   "via": "Sentry MCP server"
+  },
+  {
+   "id": "stripe",
+   "name": "Stripe",
+   "what": "API request log and webhook events (PaymentIntent states)",
+   "state": "available",
+   "via": "Stripe MCP server"
+  },
+  {
+   "id": "pd",
+   "name": "PagerDuty",
+   "what": "Incidents linked to the findings they match",
+   "state": "available",
+   "via": "PagerDuty MCP server"
+  },
+  {
+   "id": "gh",
+   "name": "GitHub",
+   "what": "PR comments and CI gate",
+   "state": "connected",
+   "via": "gh, whorl ci"
+  }
+ ],
+ "playthroughs": [
+  {
+   "id": "declined",
+   "title": "Checkout, card declined",
+   "source": "Datadog trace a3f9c2e1 · prod · 09:14 UTC",
+   "machine": "st-order",
+   "steps": [
+    {
+     "node": "system#web",
+     "at_ms": 0,
+     "text": "The shopper taps Pay. The web app sends POST /checkout.",
+     "state": "PENDING"
+    },
+    {
+     "node": "system#api",
+     "from": "system#web",
+     "at_ms": 2,
+     "text": "The API gateway routes it to the checkout flow."
+    },
+    {
+     "node": "f-checkout#entry",
+     "at_ms": 2,
+     "text": "The POST /checkout handler starts."
+    },
+    {
+     "node": "f-checkout#val",
+     "from": "f-checkout#entry",
+     "at_ms": 172,
+     "text": "Validate cart takes 170 ms: a sequential scan on carts (WH025).",
+     "slow": true
+    },
+    {
+     "node": "f-checkout#price",
+     "from": "f-checkout#val",
+     "at_ms": 215,
+     "text": "Price cart: 40 ms."
+    },
+    {
+     "node": "f-checkout#charge",
+     "from": "f-checkout#price",
+     "at_ms": 220,
+     "text": "Charge card. Order.status goes PENDING → CHARGING.",
+     "state": "CHARGING"
+    },
+    {
+     "node": "lp-charge#head",
+     "from": "lp-charge#in",
+     "at_ms": 864,
+     "text": "risk-svc scores the order (640 ms, seen only in traces), then the retry loop starts."
+    },
+    {
+     "node": "lp-charge#try",
+     "from": "lp-charge#head",
+     "at_ms": 1650,
+     "text": "stripe.charges.create fails: card_declined (780 ms).",
+     "error": true
+    },
+    {
+     "node": "lp-charge#cat",
+     "from": "lp-charge#try",
+     "at_ms": 1651,
+     "text": "catch: attempt becomes 1, logs \"charge failed\"."
+    },
+    {
+     "node": "lp-charge#slp",
+     "from": "lp-charge#cat",
+     "at_ms": 2150,
+     "text": "sleep(500)."
+    },
+    {
+     "node": "lp-charge#head",
+     "from": "lp-charge#slp",
+     "at_ms": 2150,
+     "text": "Back to while (true). Nothing ever reads attempt."
+    },
+    {
+     "node": "lp-charge#try",
+     "from": "lp-charge#head",
+     "at_ms": 2930,
+     "text": "Attempt 2: declined again. A declined card never succeeds on retry.",
+     "error": true
+    },
+    {
+     "node": "lp-charge#head",
+     "from": "lp-charge#slp",
+     "at_ms": 30000,
+     "text": "59 more attempts in this trace. Datadog shows 61 Stripe spans.",
+     "error": true
+    },
+    {
+     "node": "f-checkout#charge",
+     "at_ms": 30000,
+     "text": "The web app gives up at 30 s and sends the request again, ×3, which starts three more loops (WH020).",
+     "error": true
+    },
+    {
+     "node": "system#web",
+     "from": "system#api",
+     "at_ms": 31240,
+     "text": "The shopper sees an error. The order is stuck in CHARGING.",
+     "error": true
+    }
+   ]
+  },
+  {
+   "id": "approved",
+   "title": "Checkout, card approved",
+   "source": "Datadog trace 77c0d4b2 · prod",
+   "machine": "st-order",
+   "starts_for": [
+    "lp-receipt",
+    "fn-buildReceipt"
+   ],
+   "steps": [
+    {
+     "node": "system#web",
+     "at_ms": 0,
+     "text": "The shopper taps Pay.",
+     "state": "PENDING"
+    },
+    {
+     "node": "f-checkout#val",
+     "from": "f-checkout#entry",
+     "at_ms": 172,
+     "text": "Validate cart: 170 ms (seq scan).",
+     "slow": true
+    },
+    {
+     "node": "f-checkout#charge",
+     "from": "f-checkout#price",
+     "at_ms": 220,
+     "text": "Order.status PENDING → CHARGING.",
+     "state": "CHARGING"
+    },
+    {
+     "node": "lp-charge#try",
+     "from": "lp-charge#head",
+     "at_ms": 1610,
+     "text": "Stripe approves on the first call (750 ms)."
+    },
+    {
+     "node": "lp-charge#ret",
+     "from": "lp-charge#try",
+     "at_ms": 1611,
+     "text": "return charge: the loop exits."
+    },
+    {
+     "node": "f-checkout#emit",
+     "from": "f-checkout#charge",
+     "at_ms": 1615,
+     "text": "Emit order.created."
+    },
+    {
+     "node": "f-checkout#reply",
+     "from": "f-checkout#emit",
+     "at_ms": 1617,
+     "text": "Reply 202 in 1.6 s."
+    },
+    {
+     "node": "system#ow",
+     "from": "system#q",
+     "at_ms": 5600,
+     "text": "The order worker picks it up 4 s later (consumer lag)."
+    },
+    {
+     "node": "f-order#cap",
+     "from": "f-order#handle",
+     "at_ms": 6200,
+     "text": "Capture payment: approved."
+    },
+    {
+     "node": "f-order#paid",
+     "from": "f-order#cap",
+     "at_ms": 6203,
+     "text": "Order.status CHARGING → PAID. The UPDATE has no state check (WH027).",
+     "state": "PAID"
+    },
+    {
+     "node": "lp-receipt#find",
+     "from": "lp-receipt#head",
+     "at_ms": 6215,
+     "text": "Build receipt: one products query per line, 41 queries (WH015).",
+     "slow": true
+    },
+    {
+     "node": "lp-receipt#tax",
+     "from": "lp-receipt#find",
+     "at_ms": 7900,
+     "text": "…and 41 Tax API calls. 1.7 s in all.",
+     "slow": true
+    },
+    {
+     "node": "f-order#notify",
+     "from": "f-order#receipt",
+     "at_ms": 7905,
+     "text": "Emit order.paid. Notify worker sends the email through SendGrid.",
+     "state": "FULFILLED"
+    }
+   ]
+  },
+  {
+   "id": "replay",
+   "title": "order.created replayed after a decline",
+   "source": "Datadog logs, order 5b1e… · prod",
+   "machine": "st-order",
+   "starts_for": [
+    "f-order",
+    "lp-pull",
+    "fn-pullLoop"
+   ],
+   "steps": [
+    {
+     "node": "f-order#pull",
+     "at_ms": 0,
+     "text": "Pull job: order.created for order 5b1e.",
+     "state": "CHARGING"
+    },
+    {
+     "node": "f-order#handle",
+     "from": "f-order#pull",
+     "at_ms": 4,
+     "text": "Handle order."
+    },
+    {
+     "node": "f-order#cap",
+     "from": "f-order#handle",
+     "at_ms": 600,
+     "text": "Capture payment: declined.",
+     "error": true
+    },
+    {
+     "node": "f-order#dec",
+     "from": "f-order#cap",
+     "at_ms": 602,
+     "text": "Order.status CHARGING → DECLINED.",
+     "state": "DECLINED"
+    },
+    {
+     "node": "f-order#rq",
+     "from": "f-order#dec",
+     "at_ms": 605,
+     "text": "Publish order.created again with the same payload. Order.status → PENDING.",
+     "state": "PENDING"
+    },
+    {
+     "node": "f-order#pull",
+     "from": "f-order#rq",
+     "at_ms": 4600,
+     "text": "4 s later the same order comes back. This order went round 63 times (WH019).",
+     "error": true
+    }
+   ]
+  },
+  {
+   "id": "cart",
+   "title": "CartPage render loop",
+   "source": "Datadog RUM session 1c9a… · Chrome",
+   "machine": "st-cart",
+   "starts_for": [
+    "f-cart",
+    "fn-cartEffect",
+    "st-cart"
+   ],
+   "steps": [
+    {
+     "node": "f-cart#render",
+     "at_ms": 0,
+     "text": "CartPage renders.",
+     "state": "idle"
+    },
+    {
+     "node": "f-cart#eff",
+     "from": "f-cart#render",
+     "at_ms": 2,
+     "text": "useEffect runs because prices is new.",
+     "state": "loading"
+    },
+    {
+     "node": "f-cart#disc",
+     "from": "f-cart#eff",
+     "at_ms": 3,
+     "text": "applyDiscounts() builds a new array."
+    },
+    {
+     "node": "f-cart#set",
+     "from": "f-cart#disc",
+     "at_ms": 4,
+     "text": "setPrices(newArray): the value always changes.",
+     "state": "ready"
+    },
+    {
+     "node": "f-cart#eff",
+     "from": "f-cart#set",
+     "at_ms": 20,
+     "text": "…so the effect runs again on the next render (WH018). RUM counts about 60 a second.",
+     "state": "loading",
+     "error": true
+    }
+   ]
+  }
+ ]
+}

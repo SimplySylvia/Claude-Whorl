@@ -273,7 +273,7 @@ whorl/
 │   └── band/                  # optional hooks module (TS): status band "map: 12 files stale"
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
-│   ├── whorl/                 # scan, facts, join, platform, layout, rules, state, history, watch, cite, draw, serve, ingest, export
+│   ├── whorl_core/            # the package: validate, scan, facts, join, platform, layout, rules, state, history, watch, cite, draw, serve, ingest, export
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
@@ -282,7 +282,8 @@ whorl/
 │   │   └── design/            # tokens.json and components.css, copied from the design system
 │   ├── build.mjs              # bundles one self-contained index.html
 │   └── dist/index.html        # committed build output, copied into .whorl/view/
-├── fixtures/shopfront/        # sample TypeScript app that reproduces the demo's findings
+├── fixtures/shopfront/        # the demo's sample map as graph.json and findings.json, and the script that writes them; the
+│                              #   TypeScript app that reproduces its findings joins it in Phase 1
 ├── tests/                     # pytest (engine), bats (hooks), Playwright (viewer)
 ├── evals/                     # case.yaml + prompt.md + graders/ + scaffold.sh, run.sh
 ├── guides/  assets/           # docs; diagrams in light and dark SVG
@@ -297,7 +298,7 @@ whorl/
 | `whorl` CLI | `map`, `check --delta`, `watch`, `history`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
 | Graph store | `.whorl/graph.db`, re-indexed by file hash; exports `graph.json` and `findings.json` for the viewer | SQLite |
 | MCP server | `whorl serve` over stdio, declared in `.mcp.json` | MCP Python SDK |
-| Viewer | Static single-file HTML that loads `graph.json` and `findings.json`; no server needed | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
+| Viewer | Static single-file HTML, no server needed. It reads the map from `data.js` beside it, which carries `graph.json` and `findings.json`, because a page opened from disk may not fetch files | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
 | Hooks | Keep the map fresh, report deltas, check agent citations, save agent reports | bash + jq, like Quorum |
 | Agent | Auditor (triage, explain) | Claude Code subagent |
 | Skills | User commands and Claude-run guidance | `SKILL.md` + `steps.md` |
@@ -335,8 +336,11 @@ whorl/
 
 ### Data model
 
-- **Node**: `id` (stable hash of kind + qualified name), `layer` (platform, L0 to L3), `kind` (resource, service, external, queue, db, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `parents[]`, `pos {x,y}`, `tags` (io, wait, effect, entry), `module`, `repo`, `tech[]`.
-- **Edge**: `from`, `to`, `kind` (call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
+`engine/schema/graph.schema.json` and `findings.schema.json` are the exact form; `whorl validate` checks both files, and that every id in them leads somewhere. This is the outline:
+
+- **Graph**: one picture. `id`, `title`, `layer`, `kind` (platform, system, flow, function, loop, states, states-index, data), `seed?`, `file?`, `start_line?`, `code_of?`, `regions[]`. A box's id is `<graph id>#<id in that graph>`.
+- **Node**: `id` (its last part is a stable hash of kind + qualified name), `kind` (resource, service, external, queue, db, table, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `opens[]` (the graphs one layer down; a graph's parents are the boxes that open it), `pos {x,y}`, `tags` (entry, exit, emit, effect, io, timer, wait, possible), `module`, `repo`, `tech[]`.
+- **Edge**: `from`, `to`, `kind` (next, call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, effect, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
 - **Loop**: `id`, `kind`, `witnesses {L0..L3}`, `exits[]`, `async` (sync, async, mixed), `implemented_by`, `realizes`.
 - **Finding**: `id` (fingerprint), `rule`, `loop`, `path[]`, `why[]`, `assumptions[]`, `confidence`, `base_severity`, `severity`, `status`, `dismiss {reason, note, by}`, `triage {fp_reason?, explanation, agent, graph_rev}`, `marks[] {file, line, col_start, col_end, kind, step?, note}`, `runtime?`.
 - **Machine**: `id`, `carrier`, `score`, `states[] {name, initial, terminal, dead, unknown}`, `transitions[] {from, to, writer, guarded, seen_in}`, `flags?`.
@@ -492,7 +496,7 @@ Goal: an installable plugin that opens the viewer on the Shopfront fixture, load
 4. Port the viewer into `viewer/src/` along the prototype's section banners; add `build.mjs` (esbuild) to emit one self-contained `dist/index.html`; replace `const G=` with a loader. Keep the prototype's styles for this step, so a screenshot diff against v4.28 proves the port changed nothing.
 5. Port the prototype's inspection checks to Playwright (`tests/viewer/`) and the per-render blink detector, plus a behaviour test for every shortcut, gesture and navigation rule under Viewer requirements.
 6. Replace the styles with the design system's (see Look), one area per commit: tokens, map drawing, floating bars, inspector, dialogs, phone. The behaviour tests from step 5 must still pass.
-7. `/whorl:open` copies `dist/index.html` and the JSON files into `.whorl/view/` and opens it.
+7. `/whorl:open` copies `dist/index.html` into `.whorl/view/`, writes the map beside it as `data.js`, and opens it.
 
 Gate:
 
@@ -689,8 +693,8 @@ Read PRD.md before any change. The look comes from the Exocortex design system a
 
 ## Checks
 claude plugin validate --strict .
-pytest engine/ && bats -r tests/ && shellcheck hooks/*.sh engine/whorl
-npm --prefix viewer run build && npx playwright test tests/viewer
+pytest engine/ && bats -r tests/ && node --test tests/viewer/*.test.mjs && shellcheck hooks/*.sh engine/whorl
+npm --prefix viewer run build && npm --prefix tests/viewer test
 ```
 
 The `prototype/` folder (the v4.28 HTML and `notes/`) ships beside this PRD and goes into the repo unchanged, so Claude Code can read the reference.

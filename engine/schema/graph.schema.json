@@ -1,0 +1,441 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SimplySylvia/Claude-Whorl/engine/schema/graph.schema.json",
+  "title": "Whorl graph.json",
+  "description": "One commit's map: every picture, box and wire, plus the state machines, code excerpts and production numbers the viewer draws. Written by scripts only.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "graph_rev", "app", "graphs", "nodes", "edges", "loops", "machines", "sources"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "graph_rev": { "type": "string", "minLength": 1, "description": "Names this exact map. findings.json must carry the same one." },
+    "app": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "commit": { "type": "string" },
+        "branch": { "type": "string" },
+        "base": { "type": "string", "description": "The branch this one is compared with." }
+      }
+    },
+    "graphs": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/graph" } },
+    "nodes": { "type": "array", "items": { "$ref": "#/$defs/node" } },
+    "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+    "loops": { "type": "array", "items": { "$ref": "#/$defs/loop" } },
+    "machines": { "type": "array", "items": { "$ref": "#/$defs/machine" } },
+    "sources": {
+      "type": "object",
+      "description": "Code excerpts by repo path. A path ending in @<branch> is that file on another branch.",
+      "additionalProperties": { "$ref": "#/$defs/source" }
+    },
+    "changed": { "type": "array", "items": { "$ref": "#/$defs/nodeId" }, "description": "Boxes this branch touches, in or beneath them." },
+    "runtime": { "$ref": "#/$defs/runtime" },
+    "integrations": { "type": "array", "items": { "$ref": "#/$defs/integration" } },
+    "playthroughs": { "type": "array", "items": { "$ref": "#/$defs/playthrough" } }
+  },
+  "$defs": {
+    "graphId": { "type": "string", "pattern": "^[^#\\s]+$" },
+    "nodeId": { "type": "string", "pattern": "^[^#\\s]+#[^#\\s]+$", "description": "<graph id>#<id inside that graph>" },
+    "line": { "type": "integer", "minimum": 1 },
+    "count": { "type": "number", "minimum": 0 },
+    "position": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["x", "y"],
+      "properties": { "x": { "type": "number" }, "y": { "type": "number" } }
+    },
+    "graph": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "layer", "kind"],
+      "properties": {
+        "id": { "$ref": "#/$defs/graphId" },
+        "title": { "type": "string", "minLength": 1 },
+        "layer": { "enum": ["platform", "L0", "L1", "L2", "L3"] },
+        "kind": { "enum": ["platform", "system", "flow", "function", "loop", "states", "states-index", "data"] },
+        "seed": { "type": "string", "description": "Where this picture starts, as people read it: routes/checkout.ts:12." },
+        "file": { "type": "string" },
+        "start_line": { "$ref": "#/$defs/line" },
+        "code_of": { "$ref": "#/$defs/graphId", "description": "The function graph whose code this loop is part of." },
+        "regions": { "type": "array", "items": { "$ref": "#/$defs/region" } }
+      }
+    },
+    "region": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "nodes", "source"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "title": { "type": "string", "minLength": 1 },
+        "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nodeId" } },
+        "tint": { "enum": ["slate", "plum", "teal", "blue", "violet"] },
+        "source": { "type": "string", "description": "What named it: a #region, a module folder or label-clusters." }
+      }
+    },
+    "node": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "label", "pos"],
+      "properties": {
+        "id": { "$ref": "#/$defs/nodeId" },
+        "kind": { "enum": ["resource", "service", "external", "queue", "db", "table", "flow", "step", "function", "block", "loop-head", "state"] },
+        "label": { "type": "string", "minLength": 1 },
+        "sub": { "type": "string" },
+        "llm_label": { "type": "string" },
+        "llm_summary": { "type": "string" },
+        "pos": { "$ref": "#/$defs/position" },
+        "opens": { "type": "array", "items": { "$ref": "#/$defs/graphId" }, "description": "The graphs one layer down. A graph's parents are the boxes that open it." },
+        "file": { "type": "string" },
+        "lines": { "type": "array", "items": { "$ref": "#/$defs/line" } },
+        "tags": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": { "enum": ["entry", "exit", "emit", "effect", "io", "timer", "wait", "possible"] }
+        },
+        "source": { "enum": ["static", "trace"], "description": "trace: seen only in production, with no code in the repos given." },
+        "module": { "type": "string" },
+        "repo": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "path", "manifest"],
+          "properties": { "name": { "type": "string" }, "path": { "type": "string" }, "manifest": { "type": "string" } }
+        },
+        "tech": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["language", "stack", "runs_on"],
+          "properties": {
+            "language": { "type": "string" },
+            "stack": { "type": "array", "items": { "type": "string" } },
+            "runs_on": { "type": "string" }
+          }
+        },
+        "icon": { "type": "string" },
+        "logo": { "type": "string" },
+        "same_as": { "$ref": "#/$defs/nodeId", "description": "The same code on another picture." }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["from", "to", "kind", "source"],
+      "properties": {
+        "from": { "$ref": "#/$defs/nodeId" },
+        "to": { "$ref": "#/$defs/nodeId" },
+        "kind": {
+          "enum": ["next", "call", "async_call", "http_call", "emits", "subscribes", "reads", "writes", "throws", "retry", "continue", "back", "effect", "transition"]
+        },
+        "source": { "enum": ["static", "trace"] },
+        "label": { "type": "string" },
+        "returns": { "type": "boolean", "description": "A transition that leads back to an earlier state." },
+        "topic": { "type": "string" },
+        "max": { "type": "integer", "minimum": 0, "description": "The most times this wire can be taken. Absent: no cap was found." },
+        "backoff": { "type": "string" },
+        "jitter": { "type": "boolean" },
+        "timeout_ms": { "$ref": "#/$defs/count" },
+        "count": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "loop": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "kind", "witnesses", "exits", "async"],
+      "properties": {
+        "id": { "type": "string", "minLength": 1 },
+        "kind": { "enum": ["retry", "poll", "iteration", "pagination", "render", "event", "recursion", "main", "other"] },
+        "witnesses": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "platform": { "$ref": "#/$defs/witness" },
+            "L0": { "$ref": "#/$defs/witness" },
+            "L1": { "$ref": "#/$defs/witness" },
+            "L2": { "$ref": "#/$defs/witness" },
+            "L3": { "$ref": "#/$defs/witness" }
+          }
+        },
+        "exits": { "type": "array", "items": { "$ref": "#/$defs/nodeId" } },
+        "async": { "enum": ["sync", "async", "mixed"] },
+        "implemented_by": { "type": "string" },
+        "realizes": { "type": "string" }
+      }
+    },
+    "witness": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nodeId" } },
+    "machine": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "carrier", "score", "initial", "states", "transitions"],
+      "properties": {
+        "id": { "$ref": "#/$defs/graphId", "description": "Also the id of the graph that draws it." },
+        "carrier": { "type": "string", "minLength": 1 },
+        "score": { "type": "integer", "minimum": 0 },
+        "score_why": { "type": "string" },
+        "initial": { "type": "string", "minLength": 1 },
+        "services": { "type": "array", "items": { "$ref": "#/$defs/nodeId" } },
+        "states": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string", "minLength": 1 },
+              "terminal": { "const": true },
+              "dead": { "const": true, "description": "Declared, never written." },
+              "unknown": { "const": true, "description": "Written, never declared, or a combination nothing names." },
+              "writer": { "type": "string" }
+            }
+          }
+        },
+        "transitions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "guarded"],
+            "properties": {
+              "from": { "type": "string" },
+              "to": { "type": "string" },
+              "writer": { "type": "string" },
+              "guarded": { "type": "boolean" },
+              "seen_in": { "enum": ["static", "trace"] }
+            }
+          }
+        },
+        "writers": {
+          "type": "array",
+          "description": "Boxes on other pictures that write this machine.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node", "to", "at"],
+            "properties": {
+              "node": { "$ref": "#/$defs/nodeId" },
+              "from": { "type": "string", "description": "* is any state." },
+              "to": { "type": "string" },
+              "at": { "type": "string" },
+              "inline": { "const": true, "description": "Draw the transition inside the box." }
+            }
+          }
+        },
+        "functions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["graph", "summary", "short"],
+            "properties": {
+              "graph": { "$ref": "#/$defs/graphId" },
+              "summary": { "type": "string" },
+              "short": { "type": "string" },
+              "unguarded": { "const": true }
+            }
+          }
+        },
+        "flags": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["names", "rows"],
+          "properties": {
+            "names": { "type": "array", "items": { "type": "string" } },
+            "rows": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } }
+          }
+        }
+      }
+    },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_line", "lines"],
+      "properties": {
+        "start_line": { "$ref": "#/$defs/line" },
+        "lines": { "type": "array", "minItems": 1, "items": { "type": "string" } }
+      }
+    },
+    "runtime": {
+      "type": "object",
+      "description": "Aggregates only. Never a payload, a header or a row.",
+      "additionalProperties": false,
+      "required": ["source", "window"],
+      "properties": {
+        "source": { "type": "string" },
+        "window": { "type": "string" },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node", "p95_ms", "calls_per_s", "error_pct"],
+            "properties": {
+              "node": { "$ref": "#/$defs/nodeId" },
+              "p95_ms": { "$ref": "#/$defs/count" },
+              "calls_per_s": { "$ref": "#/$defs/count" },
+              "error_pct": { "type": "number", "minimum": 0, "maximum": 100 },
+              "budget_ms": { "$ref": "#/$defs/count" },
+              "note": { "type": "string" }
+            }
+          }
+        },
+        "edges": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "calls_per_s"],
+            "properties": {
+              "from": { "$ref": "#/$defs/nodeId" },
+              "to": { "$ref": "#/$defs/nodeId" },
+              "calls_per_s": { "$ref": "#/$defs/count" }
+            }
+          }
+        },
+        "log_patterns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node", "level", "count", "pattern"],
+            "properties": {
+              "node": { "$ref": "#/$defs/nodeId" },
+              "level": { "enum": ["debug", "info", "warn", "error"] },
+              "count": { "type": "integer", "minimum": 0 },
+              "pattern": { "type": "string" }
+            }
+          }
+        },
+        "traces": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "title", "when", "total_ms", "spans"],
+            "properties": {
+              "id": { "type": "string" },
+              "title": { "type": "string" },
+              "when": { "type": "string" },
+              "total_ms": { "$ref": "#/$defs/count" },
+              "spans": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": ["service", "name", "start_ms", "duration_ms", "node", "error", "depth"],
+                  "properties": {
+                    "service": { "type": "string" },
+                    "name": { "type": "string" },
+                    "start_ms": { "$ref": "#/$defs/count" },
+                    "duration_ms": { "$ref": "#/$defs/count" },
+                    "node": { "$ref": "#/$defs/nodeId" },
+                    "error": { "type": "boolean" },
+                    "depth": { "type": "integer", "minimum": 0 }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "db_queries": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["from", "to", "sql", "calls", "p95_ms", "plan", "logic"],
+            "properties": {
+              "from": { "$ref": "#/$defs/nodeId" },
+              "to": { "$ref": "#/$defs/nodeId" },
+              "sql": { "type": "string" },
+              "calls": { "type": "string" },
+              "p95_ms": { "$ref": "#/$defs/count" },
+              "plan": { "type": "string" },
+              "logic": { "type": "string" },
+              "finding": { "type": "string" },
+              "writes_state": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["machine", "to"],
+                "properties": { "machine": { "$ref": "#/$defs/graphId" }, "to": { "type": "string" } }
+              }
+            }
+          }
+        },
+        "db_labels": {
+          "type": "array",
+          "description": "The short query text shown on a code box.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node", "text"],
+            "properties": {
+              "node": { "$ref": "#/$defs/nodeId" },
+              "text": { "type": "string" },
+              "severity": { "enum": ["high", "med"] }
+            }
+          }
+        },
+        "db_schema": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["table", "columns", "indexes"],
+            "properties": {
+              "table": { "$ref": "#/$defs/nodeId" },
+              "columns": { "type": "array", "items": { "type": "string" } },
+              "indexes": { "type": "array", "items": { "type": "string" } },
+              "note": { "type": "string" },
+              "machine": { "$ref": "#/$defs/graphId" }
+            }
+          }
+        }
+      }
+    },
+    "integration": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "what", "state", "via"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "what": { "type": "string" },
+        "state": { "enum": ["connected", "available"] },
+        "via": { "type": "string" },
+        "scope": { "type": "string" },
+        "last": { "type": "string" },
+        "counts": { "type": "string" }
+      }
+    },
+    "playthrough": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "title", "source", "steps"],
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "source": { "type": "string" },
+        "machine": { "$ref": "#/$defs/graphId" },
+        "starts_for": { "type": "array", "items": { "$ref": "#/$defs/graphId" }, "description": "Graphs that offer this one first. The first playthrough is the default for the rest." },
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node", "at_ms", "text"],
+            "properties": {
+              "node": { "$ref": "#/$defs/nodeId" },
+              "from": { "$ref": "#/$defs/nodeId" },
+              "at_ms": { "$ref": "#/$defs/count" },
+              "text": { "type": "string" },
+              "state": { "type": "string" },
+              "slow": { "const": true },
+              "error": { "const": true }
+            }
+          }
+        }
+      }
+    }
+  }
+}

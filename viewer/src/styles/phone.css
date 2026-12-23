@@ -1,0 +1,75 @@
+/* ---------- phone: .m is set from the app's own width, so the phone preview uses the same rules ---------- */
+.app.m{--sh:120px}
+.app.m .dsk{display:none!important}
+.app.m .mob{display:inline-flex!important}
+.app.m .tl{left:8px;right:8px;max-width:none;top:calc(8px + var(--sat));padding:var(--tl-pad-m);--hud-in:var(--tl-in-m)}
+.app.m .brand,.app.m .vsep,.app.m .crumbs{display:none}
+.app.m .ttl{flex:1;justify-content:flex-start;flex-direction:column;align-items:flex-start;gap:0;line-height:1.15;min-height:44px;padding:3px 8px;overflow:hidden}
+.app.m .ttl b{font:600 15.5px var(--font-sans);max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.app.m .ttl small{font-size:12px;color:var(--text-secondary)}
+.app.m #bUp{font-size:26px;min-width:44px;min-height:44px}
+.app.m #bUp:disabled{opacity:.3}
+.app.m .tr{top:calc(11px + var(--sat));right:11px;background:none;border:0;box-shadow:none;padding:0}
+.app.m .tr .hb{min-width:44px;min-height:44px;font-size:19px}
+.app.m .srch .lbl,.app.m .srch kbd{display:none}
+.app.m .diffc{display:none}
+.app.m .cnote{top:calc(66px + var(--sat));left:10px;right:10px}
+.app.m .banner{display:none}
+.app.m .tag{font-size:12px}
+.app.m .lp{display:none}
+.app.m .bl{display:none}
+.app.m .rp{left:0;right:0;bottom:0;top:auto;width:auto;height:var(--sh);border-radius:var(--radius-lg) var(--radius-lg) 0 0;border-bottom:0;padding-bottom:var(--sab);z-index:25;box-shadow:var(--shadow-lv4);transition:height .28s cubic-bezier(.2,.8,.2,1)}
+.app.m .rp.dragging{transition:none}
+.app.m .grab{display:flex;justify-content:center;padding:8px 0 4px;cursor:grab;touch-action:none}
+.app.m .grab span{width:38px;height:5px;border-radius:var(--radius-xs);background:var(--border)}
+.app.m .peekline{display:flex;gap:10px;align-items:center;padding:0 16px 4px;font-size:13.5px;color:var(--text-secondary);touch-action:none;min-height:26px}
+.app.m .peekline b{color:var(--text-primary)}
+.app.m .peekline .c{color:var(--text-danger)}.app.m .peekline .w{color:var(--text-warning)}
+.app.m .itabs{touch-action:none;padding:0 8px;justify-content:space-around}
+.app.m .itabs button{flex:1;justify-content:center;min-height:44px;font-size:14px}
+.app.m.snap-peek .ibody{overflow:hidden}
+.app.m .pane{padding:12px 16px 40px}
+.app.m #pCode{padding:0}
+.app.m #pLayers{padding:12px 6px 40px}
+.app.m #pLayers .levels{margin:0 8px 10px}
+.app.m #pCons{padding:0}
+.app.m .drawer{position:static;display:flex!important;height:auto;border:0;border-radius:0;box-shadow:none;background:none}
+.app.m .drawer .tog{display:none}
+.app.m .dbody{overflow:visible}
+.app.m .tbar{bottom:calc(var(--sh) + 12px);transition:bottom .28s cubic-bezier(.2,.8,.2,1),opacity .2s;max-width:calc(100% - 20px);overflow-x:auto;scrollbar-width:none}
+.app.m:not(.snap-peek) .tbar{opacity:0;pointer-events:none}
+.app.m .tool{min-height:44px;min-width:44px}
+.app.m .seltb{max-width:calc(100% - 16px);overflow-x:auto;scrollbar-width:none}
+.app.m .seltb button{min-height:40px}
+.app.m .ctx{left:8px!important;right:8px;top:auto!important;bottom:calc(8px + var(--sab));border-radius:var(--ctx-r-m);padding:var(--ctx-pad-m)}
+.app.m .ctx button{min-height:48px;font-size:15.5px;border-radius:var(--ctx-in-m)}
+.app.m .menu kbd{display:none}
+.app.m .appm{left:auto;right:8px;top:calc(62px + var(--sat))}
+.app.m .pal{padding:calc(10px + var(--sat)) 8px 8px;align-items:stretch;background:var(--backdrop)}
+.app.m .palbox{max-height:none}
+.app.m .toast{bottom:calc(var(--sh) + 70px)}
+.app.m .stack button{min-height:40px}
+.app.m .find{min-height:52px}
+.app.m .go,.app.m .go2{min-height:44px}
+.app.m .chip{min-height:36px}
+.app.m .outline [role=treeitem] .ol{min-height:40px}
+/* phone preview on a desktop screen */
+body.phone{background:var(--surface-sunken)}
+body.phone .stage{display:flex;align-items:center;justify-content:center;gap:48px;padding:16px}
+body.phone .app{position:relative;inset:auto;width:390px;height:min(844px,calc(100dvh - 32px));border-radius:var(--radius-lg);border:11px solid var(--brand-ground);box-shadow:var(--shadow-lv4);--sat:44px;--sab:22px;flex:none}
+body.phone .sbar{display:flex;position:absolute;z-index:60;top:0;left:0;right:0;height:44px;align-items:center;justify-content:space-between;padding:0 28px 0 34px;font:600 15px var(--font-sans);pointer-events:none}
+body.phone .sbar .isl{width:118px;height:33px;border-radius:var(--radius-lg);background:var(--brand-ground);margin-top:2px}
+body.phone .app::after{content:"";position:absolute;z-index:61;left:50%;bottom:7px;width:130px;height:5px;border-radius:var(--radius-xs);background:var(--text-primary);opacity:.7;transform:translateX(-50%);pointer-events:none}
+body.phone .pcap{display:block;max-width:300px}
+body.phone .pcap[hidden]{display:none}
+body.phone .pcap ul{padding-left:18px}
+@media(max-width:860px){body.phone .pcap{display:none}}
+@media(prefers-reduced-motion:reduce){.app.m .rp,.app.m .tbar{transition:none}}
+
+/* readability + touch audit (v4.2): phone targets at least 40 px tall, list rows 36 px */
+.app.m .vseg button{min-height:40px}
+.app.m #tag button{min-height:38px}
+.app.m .steps button{min-height:36px}
+.app.m .wfr{min-height:36px}
+.app.m details>summary{min-height:40px;display:flex;align-items:center}
+.app.m .back{min-height:44px}

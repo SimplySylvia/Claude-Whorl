@@ -1,0 +1,17 @@
+#!/bin/sh
+# The whorl CLI. Skills and hooks call it by path: "${CLAUDE_PLUGIN_ROOT}/engine/whorl" <command>.
+# POSIX sh, so it runs on macOS, Linux and Git Bash. The code is the whorl_core package beside this file.
+set -eu
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+
+for py in "${WHORL_PYTHON:-}" python3 python; do
+  [ -n "$py" ] || continue
+  if "$py" -c 'import sys; sys.exit(sys.version_info < (3, 11))' >/dev/null 2>&1; then
+    # -P keeps the user's working directory off the import path, so a file there can't stand in for a module.
+    PYTHONPATH="$here" exec "$py" -P -m whorl_core "$@"
+  fi
+done
+
+echo "whorl: needs Python 3.11 or newer on PATH (or set WHORL_PYTHON to one)." >&2
+exit 127

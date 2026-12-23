@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="theme-color" content="#0a0b0f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<title>Whorl</title>
+<!-- styles -->
+</head>
+
+<body>
+<div class="stage" id="stage">
+<div class="pcap" id="pcap" hidden>
+  <h2>Phone preview</h2>
+  <p class="note">390 × 844, the same app at phone width. With a mouse: drag to pan, scroll wheel to zoom, double-click to go down a layer, hold the mouse button for the context menu, and drag the sheet's handle.</p>
+  <ul class="note"><li>Pinch zooms. Keep pinching on a box to enter it.</li><li>The back gesture goes up one layer.</li><li>Findings, Code, Layers and Console live in the bottom sheet.</li></ul>
+  <button class="go" id="bPhoneX">Exit phone preview</button>
+</div>
+<div class="app" id="app">
+  <div class="sbar" aria-hidden="true"><span>9:41</span><span class="isl"></span><span>5G ▮</span></div>
+  <div id="topband" aria-hidden="true"></div><div id="botband" aria-hidden="true"></div>
+  <div class="board" id="board" data-tool="select">
+    <svg id="svg" aria-label="Logic map of the current layer"><defs>
+      <filter id="hmf" x="-40%" y="-40%" width="180%" height="180%" color-interpolation-filters="sRGB"><feGaussianBlur stdDeviation="26"/><feColorMatrix type="matrix" values="0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0"/><feComponentTransfer><feFuncR type="table" tableValues=".95 .95 .96 .98 1 1"/><feFuncG type="table" tableValues=".7 .7 .62 .48 .36 .32"/><feFuncB type="table" tableValues=".2 .2 .22 .25 .27 .27"/><feFuncA type="table" tableValues="0 .2 .36 .48 .56 .62"/></feComponentTransfer></filter>
+      <linearGradient id="tint-ui" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-ui)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-ui)" stop-opacity="0"/></linearGradient><linearGradient id="tint-api" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-api)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-api)" stop-opacity="0"/></linearGradient><linearGradient id="tint-data" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-data)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-data)" stop-opacity="0"/></linearGradient><linearGradient id="tint-ci" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-ci)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-ci)" stop-opacity="0"/></linearGradient><linearGradient id="tint-docs" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-docs)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-docs)" stop-opacity="0"/></linearGradient><linearGradient id="tint-edge" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-edge)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-edge)" stop-opacity="0"/></linearGradient><linearGradient id="tint-ext" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="var(--kind-ext)" stop-opacity=".16"/><stop offset=".62" stop-color="var(--kind-ext)" stop-opacity="0"/></linearGradient>
+      <marker id="ar" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M3 1L8 5L3 9" fill="none" stroke="context-stroke" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    </defs><g id="world"></g><g id="fx"></g></svg>
+  </div>
+
+  <div class="hud tl" id="tl">
+    <button class="hb brand" id="bMenu" aria-haspopup="menu" aria-expanded="false" aria-controls="appm"><!-- mark --><span class="lname">Whorl</span><i data-ic="down" data-size="14"></i></button>
+    <button class="hb mob" id="bUp" aria-label="Up one layer"><i data-ic="back" data-size="22"></i></button>
+    <span class="vsep" aria-hidden="true"></span>
+    <nav class="crumbs" id="crumbs" aria-label="Zoom path"></nav>
+    <button class="hb mob ttl" id="bTitle" aria-label="Layers"></button>
+  </div>
+
+  <div class="hud tr" id="tr">
+    <button class="hb srch" id="bSearch" aria-label="Search and commands"><i data-ic="search"></i><span class="lbl">Search</span><kbd data-mod="K">⌘K</kbd></button>
+    <button class="hb dsk ddc" id="bDD" title="Integrations"><span class="dot" aria-hidden="true"></span>Datadog · prod</button>
+    <button class="hb diffc" id="bDiff" aria-pressed="false" title="Compare this branch with main"></button>
+    <button class="hb dsk" id="bInsp" aria-pressed="true" aria-label="Inspector panel" title="Inspector (I)"><i data-ic="panel" data-size="18"></i></button>
+    <button class="hb mob" id="bMore" aria-label="Menu" aria-haspopup="menu" aria-controls="appm"><i data-ic="dots" data-size="20"></i></button>
+  </div>
+
+  <div class="cnote" id="cnote">
+    <div id="vsegc"></div>
+    <div class="tag" id="tag"></div>
+    <div class="banner" id="banner" role="status"></div>
+    <div class="banner heatkey" id="heatkey" role="status" aria-label="Health heat map key"></div>
+    <div class="banner modkey" id="modkey" role="group" aria-label="Module key"></div>
+  </div>
+
+  <aside class="panel lp" id="lpanel" aria-label="Layers">
+    <div class="ph"><h2>Layers</h2><button class="hb sm" data-close="lp" aria-label="Close layers panel"><i data-ic="x"></i></button></div>
+    <div id="layersBox">
+      <div class="levels" id="levels" role="group" aria-label="Layer"></div>
+      <div class="outline" id="outline"></div>
+    </div>
+  </aside>
+
+  <aside class="panel rp" id="side" aria-label="Inspector">
+    <div class="grab" id="grab" aria-hidden="true"><span></span></div>
+    <div class="peekline" id="peek"></div>
+    <div class="itabs" id="itabs"></div>
+    <div class="ibody" id="ibody">
+      <div class="pane" id="pFind" role="tabpanel">
+        <div class="dh fh"><h2 style="flex:1">Findings</h2><label class="note"><input type="checkbox" id="noai"> Hide Claude text</label></div>
+        <div class="tally" id="tally"></div>
+        <div class="tabs" role="tablist" id="ftabs"></div>
+        <div class="chips" id="chips" aria-label="Filters"></div>
+        <div class="detail" id="detail"></div>
+        <div id="list"></div>
+        <details class="guess" id="guess">
+          <summary>Guesses in this demo</summary>
+          <ul class="note">
+            <li>Shopfront, its code and every finding are invented sample data, written by hand to look like what the scripts would extract.</li>
+            <li>Claude text, agent activity, token counts and timings are illustrative, not from a real run.</li>
+            <li>Severity weights, the 40-node cap and "keep zooming to enter" are first guesses to tune.</li>
+          </ul>
+        </details>
+      </div>
+      <div class="pane" id="pCode" role="tabpanel" hidden><div class="codep" id="codep"></div></div>
+      <div class="pane" id="pHealth" role="tabpanel" hidden></div>
+      <div class="pane" id="pStack" role="tabpanel" hidden></div>
+      <div class="pane" id="pLayers" role="tabpanel" hidden></div>
+      <div class="pane" id="pCons" role="tabpanel" hidden></div>
+    </div>
+  </aside>
+
+  <section class="panel drawer closed" id="drawer" aria-label="What Claude sees">
+    <div class="dtabs" role="tablist" id="dtabs"></div>
+    <div class="dbody" id="dbody"></div>
+  </section>
+
+  <div class="hud bl" id="nav">
+    <div class="pop2 mini" id="mini" role="group" tabindex="0" aria-label="Minimap"></div>
+    <div class="pop2 legend" id="legend" hidden></div>
+    <div class="pop2 wpop" id="wpop" role="dialog" aria-label="Wires" hidden></div>
+    <div class="menu cvmenu" id="cvmenu" role="menu" aria-label="Canvas background" hidden>
+      <div class="cvs" role="group" aria-label="Canvas pattern"><span>Canvas</span><div class="cvseg" id="cvPat">
+        <button role="menuitemradio" data-bg="dots" aria-label="Dots"><i class="sw p-dots"></i>Dots</button><button role="menuitemradio" data-bg="grid" aria-label="Grid"><i class="sw p-grid"></i>Grid</button><button role="menuitemradio" data-bg="plain" aria-label="Plain"><i class="sw p-plain"></i>Plain</button></div>
+        <div class="cvseg" id="cvCol" role="group" aria-label="Canvas colour">
+        <button role="menuitemradio" data-bgc="neutral" title="Neutral"><i class="sw c-neutral"></i>Neutral</button><button role="menuitemradio" data-bgc="paper" title="Paper"><i class="sw c-paper"></i>Paper</button><button role="menuitemradio" data-bgc="slate" title="Slate"><i class="sw c-slate"></i>Slate</button><button role="menuitemradio" data-bgc="blueprint" title="Blueprint"><i class="sw c-blueprint"></i>Blueprint</button></div></div>
+    </div>
+    <div class="menu" id="zmenu" role="menu" hidden>
+      <button role="menuitem" id="zin2">Zoom in<kbd data-mod="+">Ctrl +</kbd></button>
+      <button role="menuitem" id="zout2">Zoom out<kbd data-mod="−">Ctrl −</kbd></button>
+      <button role="menuitem" id="zfit">Zoom to fit<kbd>⇧1</kbd></button>
+      <button role="menuitem" id="zsel">Zoom to selection<kbd>⇧2</kbd></button>
+      <button role="menuitem" id="z100">Zoom to 100%<kbd>⇧0</kbd></button>
+      <hr>
+      
+      <button role="menuitemcheckbox" id="bWheel" aria-checked="false">Scroll wheel zooms</button>
+      <button role="menuitemcheckbox" id="bMiniT" aria-checked="true">Minimap<kbd>M</kbd></button>
+      <button role="menuitemcheckbox" id="bKey" aria-checked="false">Legend</button>
+    </div>
+    <div class="bar">
+      <button class="hb sm" id="zout" aria-label="Zoom out"><i data-ic="minus"></i></button>
+      <button class="hb sm pct" id="zpct" aria-haspopup="menu" aria-expanded="false" aria-controls="zmenu" aria-label="Zoom options"><span id="zpctv">100%</span><svg class="zchev" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 7.5l3-3 3 3"/></svg></button>
+      <button class="hb sm" id="zin" aria-label="Zoom in"><i data-ic="plus"></i></button>
+      <span class="vsep" aria-hidden="true"></span>
+      <button class="hb sm" id="bCanvas" aria-haspopup="menu" aria-expanded="false" aria-controls="cvmenu" aria-label="Canvas background" title="Canvas background: pattern and colour"><i data-ic="grid" data-size="18"></i></button>
+    </div>
+  </div>
+
+  <div class="hud tbar" id="tbar" role="toolbar" aria-label="Tools">
+    <button class="tool dsk" id="tSel" aria-pressed="true" title="Select (V)"><i data-ic="cursor" data-size="18"></i><span class="sr">Select</span></button>
+    <button class="tool dsk" id="tHand" aria-pressed="false" title="Hand, pan only (H, or hold Space)"><i data-ic="hand" data-size="18"></i><span class="sr">Hand</span></button>
+    <span class="tsep dsk" aria-hidden="true"></span>
+    <span class="lstep" role="group" aria-label="Layer"><button class="tool" id="bLUp" title="Up one layer (Esc)" aria-label="Up one layer"><i data-ic="up" data-size="18"></i></button><span class="lv" id="lvTxt" aria-live="polite">1/4</span><button class="tool" id="bLDn" title="Open the selected box, down one layer (Enter)" aria-label="Down one layer: open the selected box"><i data-ic="down" data-size="18"></i></button></span>
+    <span class="tsep" aria-hidden="true"></span>
+    <button class="tool wide" id="bOnly" aria-pressed="false" title="Fade everything without a finding beneath it (F)"><i data-ic="alert" data-size="18"></i><span class="txt">Findings</span></button>
+    <button class="tool wide" id="bHeat" aria-pressed="false" title="Health heat map: where systems work well and where they struggle (T)"><i data-ic="flame" data-size="18"></i><span class="txt">Heat</span></button>
+    <button class="tool wide" id="bMod" aria-pressed="false" title="Show modules (folders, or repos on the System layer)"><i data-ic="boxes" data-size="18"></i><span class="txt">Modules</span></button><button class="tool wide" id="bWires" aria-haspopup="dialog" aria-expanded="false" title="Show or hide kinds of wires (W)"><i data-ic="wire" data-size="18"></i><span class="txt">Wires</span></button>
+    <button class="tool wide" id="bPlay" title="Play through the logic, step by step (P)"><i data-ic="play" data-size="18"></i><span class="txt">Play</span></button>
+    <span class="tsep" aria-hidden="true"></span>
+    <button class="tool dsk" id="bLayers" aria-pressed="false" title="Layers panel (O)"><i data-ic="layers" data-size="18"></i><span class="sr">Layers</span></button>
+    <button class="tool dsk" id="bCons" aria-pressed="false" title="What Claude sees ( ` )"><i data-ic="eye" data-size="18"></i><span class="sr">What Claude sees</span></button>
+    <button class="tool mob" id="bFit" aria-label="Zoom to fit"><i data-ic="fit" data-size="18"></i></button>
+    <button class="tool dsk" id="bMer" title="Copy Mermaid for this layer"><i data-ic="copy" data-size="18"></i><span class="sr">Copy Mermaid</span></button>
+  </div>
+
+  <div class="seltb" id="seltb" role="toolbar" aria-label="Selected box" hidden></div>
+  <div class="menu ctx" id="ctx" role="menu" hidden></div>
+  <div class="menu appm" id="appm" role="menu" hidden>
+    <div class="mh"><b>Whorl</b><span class="repo" id="repo"></span></div>
+    <button role="menuitem" data-cmd="palette">Search and commands<kbd data-mod="K">⌘K</kbd></button>
+    <button role="menuitem" data-cmd="phone" class="dsk" id="bPhone">Phone preview</button>
+    <div class="cvs" role="group" aria-label="Theme"><span>Theme</span><div class="cvseg three">
+      <button role="menuitemradio" data-theme-set="dark">Dark</button><button role="menuitemradio" data-theme-set="light">Light</button><button role="menuitemradio" data-theme-set="system">System</button></div></div>
+    <button role="menuitem" id="bCanvasM">Canvas background…</button>
+    <button role="menuitem" id="bWiresM">Wires: show or hide kinds<kbd>W</kbd></button>
+    <button role="menuitem" id="bKeys">Keyboard shortcuts<kbd>?</kbd></button>
+    <button role="menuitem" id="bTour">Tour</button>
+    <button role="menuitem" data-cmd="bare" class="dsk">Hide interface<kbd data-mod="\">Ctrl \</kbd></button>
+    <hr>
+    <button role="menuitem" data-cmd="integ">Integrations…</button>
+    <button role="menuitem" data-cmd="mer">Copy Mermaid for this layer</button>
+    <button role="menuitem" data-cmd="about">About this demo</button>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+  <div class="pal" id="pal" hidden>
+    <div class="palbox" role="dialog" aria-modal="true" aria-label="Search and commands">
+      <div class="search" role="combobox" aria-expanded="false" aria-haspopup="listbox" aria-controls="results" id="sbox">
+        <i data-ic="search"></i>
+        <input id="q" type="search" placeholder="Search boxes, findings, files, or type a command" aria-label="Search boxes, findings and commands" aria-autocomplete="list" aria-controls="results" autocomplete="off">
+      </div>
+      <ul class="results" id="results" role="listbox"></ul>
+      <p class="palf note"><span><kbd>↑↓</kbd> move</span><span><kbd>Enter</kbd> go</span><span><kbd>Esc</kbd> close</span></p>
+    </div>
+  </div>
+</div>
+</div>
+<div class="sr" aria-live="polite" id="live"></div>
+<div class="dlg" id="dlg" role="dialog" aria-modal="true" aria-labelledby="dlgt"><div><h2 id="dlgt"></h2><div id="dlgb"></div><p><button class="go" id="dlgx">Close</button></p></div></div>
+<div class="tour" id="tour" role="dialog" aria-label="Tour" hidden></div>
+<!-- script -->
+</body>
+</html>

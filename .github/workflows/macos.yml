@@ -36,6 +36,6 @@ jobs:
           files=$(ls hooks/*.sh engine/whorl assets/src/*.sh 2>/dev/null || true)
           shellcheck $files
       - name: pytest
-        run: if [ -d engine ]; then pytest engine/; else echo "no engine/ yet"; fi
+        run: pytest engine/
       - name: bats
         run: bats -r tests/
