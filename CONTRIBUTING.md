@@ -28,7 +28,8 @@ CRLF.
   `engine/rules/fixtures/WH###/`.
 - **Deterministic output.** The same commit gives byte-identical `graph.json` and `findings.json`.
 - **No top-level `bin/`.** The CLI lives in `engine/`, and skills call it by path.
-- **`prototype/` is locked.** It is the v4.28 UI reference: port from it, never edit it.
+- **`prototype/` is locked.** It is the v4.28 reference for how the viewer behaves: port from it, never edit it. The look comes
+  from the design system (PRD.md, "Look").
 
 ## Releasing
 

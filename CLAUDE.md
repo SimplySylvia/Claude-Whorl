@@ -1,6 +1,6 @@
 # Whorl
 Claude Code plugin: zoomable map of an app's logic loops with deterministic bad-logic findings.
-Read PRD.md before any change. The UI reference for the final build is prototype/whorl-demo-v4.html (locked demo v4.28, DEMO_VER 'v4.28'): port, don't redesign. Never edit files in prototype/.
+Read PRD.md before any change. The UI has two references. Look: the Exocortex design system (https://claude.ai/artifact/Ft8DyczDQaPvmu9kB6TkTa) and the Whorl boards (https://claude.ai/artifact/6hqkkk8BBnS47zmnPdhQZ3). Behaviour: prototype/whorl-demo-v4.html (locked demo v4.28, DEMO_VER 'v4.28'); port it, don't reinvent it. Never edit files in prototype/. PRD.md, "Look", lists what changes from the demo.
 
 ## Rules
 - Scripts own facts, agents own words. No finding without path[] and a cause mark.

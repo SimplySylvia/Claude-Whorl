@@ -7,4 +7,4 @@ argument-hint: "[node or finding]"
 
 # /whorl:open
 
-**Not built yet.** PRD.md, build plan Phase 0, step 6. Until then, tell the user this command isn't available yet and stop.
+**Not built yet.** PRD.md, build plan Phase 0, step 7. Until then, tell the user this command isn't available yet and stop.

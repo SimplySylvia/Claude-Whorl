@@ -7,4 +7,4 @@ argument-hint: "[datadog|otel|postgres]"
 
 # /whorl:ingest
 
-**Not built yet.** PRD.md, build plan Phase 4, step 1. Until then, tell the user this command isn't available yet and stop.
+**Not built yet.** PRD.md, build plan Phase 5, step 1. Until then, tell the user this command isn't available yet and stop.

@@ -6,4 +6,4 @@ disable-model-invocation: true
 
 # /whorl:baseline
 
-**Not built yet.** PRD.md, build plan Phase 1, step 10. Until then, tell the user this command isn't available yet and stop.
+**Set aside for now** (PRD.md, "Set aside for later"); it has no build-plan step. Until then, tell the user this command isn't available yet and stop.

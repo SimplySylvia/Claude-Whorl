@@ -7,4 +7,4 @@ argument-hint: "<finding>"
 
 # /whorl:fix
 
-**Not built yet.** PRD.md, build plan Phase 3, step 3. Until then, tell the user this command isn't available yet and stop.
+**Not built yet.** PRD.md, build plan Phase 4, step 3. Until then, tell the user this command isn't available yet and stop.

@@ -1,12 +1,17 @@
 # Whorl: product requirements and build plan
 
-Version 1.0 · 7 December 2026 · Living copy: https://claude.ai/artifact/Lg7RWpDNKb8LMvzvtQQKX7
+Version 1.1 · 23 December 2026 · Living copy: https://claude.ai/artifact/Lg7RWpDNKb8LMvzvtQQKX7
 
 ## Overview
 
 Whorl is a Claude Code plugin that maps an app's logic as an interactive, zoomable map, from the whole system down to a single loop, and flags bad logic in those loops with evidence. Deterministic scripts build the map and find the problems; two agents and a set of skills explain, triage and fix them. This document is the build contract: the product requirements, then a phased plan that Claude Code can implement phase by phase.
 
-**Design source of truth.** The UI is locked to [Whorl demo v4.28](https://claude.ai/artifact/6Fdq9NJXdb5kMBTTnipmSW) (bundled with this PRD at `prototype/whorl-demo-v4.html`; keep it in the repo as the reference for the final build). Where this PRD and the demo disagree on look or interaction, the demo wins. Where they disagree on data, rules or behaviour, this PRD wins. Earlier decisions come from [Spec v0.2](https://claude.ai/artifact/4cpFCVwrJ342tePQGgqRfq), the [implicit state machine criteria](https://claude.ai/artifact/TnqvF6H5AjM5fcVYnk4XNH) and the [similar-tools research](https://claude.ai/artifact/FZoLkT7SZ4L1sTL3Cf3vDs). Plugin structure follows [Claude-Quorum](https://github.com/SimplySylvia/Claude-Quorum).
+**Design sources of truth.** Two references, each for its own half of the UI:
+
+- **How it looks:** the [Exocortex design system](https://claude.ai/artifact/Ft8DyczDQaPvmu9kB6TkTa) and the [Whorl mockup boards](https://claude.ai/artifact/6hqkkk8BBnS47zmnPdhQZ3) drawn with it. They set colour, type, borders, shadows, icons, severity marks and node style.
+- **How it behaves:** [Whorl demo v4.28](https://claude.ai/artifact/6Fdq9NJXdb5kMBTTnipmSW), in this repo at `prototype/whorl-demo-v4.html`. It sets layout, navigation, shortcuts, gestures, zoom rules, wire routing and motion timing. It stays locked: read it, never edit it.
+
+Where the demo and the boards disagree on look, the boards win. Where they disagree on interaction, the demo wins, unless this PRD says otherwise. On data, rules and phases, this PRD wins. Earlier decisions come from [Spec v0.2](https://claude.ai/artifact/4cpFCVwrJ342tePQGgqRfq), the [implicit state machine criteria](https://claude.ai/artifact/TnqvF6H5AjM5fcVYnk4XNH) and the [similar-tools research](https://claude.ai/artifact/FZoLkT7SZ4L1sTL3Cf3vDs). Plugin structure follows [Claude-Quorum](https://github.com/SimplySylvia/Claude-Quorum).
 
 ### The problem
 
@@ -14,22 +19,24 @@ The bugs that hurt most in production are loops: a retry with no cap, a queue th
 
 ### Goals
 
-- Show any repo's logic at four zoom layers (System, Flow, Function, Loop), with one identity per loop across layers.
+- Show any repo's logic at four zoom layers (System, Flow, Function, Loop), with one identity per loop across layers, and a fifth layer above them (Platform) for where it all runs.
 - Find bad logic with deterministic rules that cite file, line and an evidence path. No finding comes from a model alone.
 - Let Claude explain, triage and fix findings, with a verify receipt that proves the fix.
-- Keep the map fresh while Claude edits code, and run in CI with no model calls.
+- Keep the map fresh while Claude edits code.
+- Put a picture in a pull request's description when the change is hard to follow in words.
 - Add runtime truth (Datadog or OpenTelemetry) to confirm and rank findings, never to invent them.
 
 ### Non-goals (v1)
 
 - A general architecture-diagram or documentation tool.
 - Hosted service, accounts or telemetry. Everything runs locally; the viewer is a static file.
-- Languages beyond TypeScript/JavaScript (Phase 1) and Python (Phase 4).
+- Languages beyond TypeScript/JavaScript (Phase 1) and Python (Phase 6).
+- Reviewing pull requests or failing builds. That work is set aside; see "Set aside for later".
 - Auto-merging fixes. A person always accepts or rejects.
 
 ## Users and core stories
 
-The primary user is a developer working in Claude Code on a codebase they did not fully write. The secondary user is a reviewer or tech lead who sees Whorl's output in a pull request or CI.
+The primary user is a developer working in Claude Code on a codebase they did not fully write. The secondary user is a reviewer or tech lead who sees Whorl's pictures in a pull request.
 
 | Who | Story | Done when |
 | --- | --- | --- |
@@ -38,22 +45,26 @@ The primary user is a developer working in Claude Code on a codebase they did no
 | Developer, asking | I ask "why does checkout retry forever?" in plain words | Claude answers from the graph, citing node ids, with a small Mermaid slice and a viewer link |
 | Developer, fixing | I ask Claude to fix one finding and want proof it worked | `/whorl:fix <id>` produces a patch in a worktree plus a verify receipt: the target rule is gone, nothing new appeared, tests pass |
 | Developer, editing | While Claude edits code, I want to hear only when it makes a loop worse | The PostToolUse hook stays silent unless a new High or Medium finding appears |
-| Reviewer | I see only new loop problems in a PR, with a picture of the changed loop | `whorl ci` fails on new High findings; a sticky PR comment shows new, fixed and baselined counts plus a Mermaid slice |
+| Developer, opening a PR | Claude adds a picture to the description when my change is hard to follow in a diff | `pr-diagram` starts by itself, draws the changed part from the graph as a PNG, and places it after the words it explains; a small change gets no picture |
+| Reviewer | I can see what changed in a loop, a path or a deployment without holding both versions in my head | Before and after are two clearly separate halves, no name is cut off, and measured numbers are never mixed with estimates |
+| Developer or on-call engineer | I want to see where each service runs and whether the code fits it | The Platform layer places every service on its Terraform or similar resource, and names both lines when code and platform disagree |
 | On-call engineer | I want to see which loops are slow or failing in production | `/whorl:ingest` fills the Runtime view, heat map and "seen in production" blocks from Datadog or OTel |
-| Developer, legacy repo | I only want to see what is new, not 300 old findings | `/whorl:baseline` accepts current findings; later runs show "new since baseline" by default |
 
 ## Product scope
 
-Whorl has four zoom layers, four views and four lenses. Layers nest (every node has a parent above it); views change what the map measures; lenses are overlays you toggle on any layer.
+Whorl has five zoom layers, four views and four lenses. Platform arrives in Phase 3; until then the map has four layers and the layer stepper says so. Layers nest (every node has a parent above it); views change what the map measures; lenses are overlays you toggle on any layer.
 
 ### Zoom layers
 
 | Layer | A node is | An edge is | Loops you see |
 | --- | --- | --- | --- |
+| Platform | A deployed resource (service, worker, load balancer, database, queue, bucket), grouped by network and account | Traffic or access that both the code and the network rules allow | None of its own; findings from the layers below roll up to it |
 | L0 System | Deployable unit or external system (web app, worker, queue, database, Stripe) | calls, http, publishes/subscribes, reads/writes | Event loops through a queue, service ping-pong |
 | L1 Flow | One flow per entry point (route, job, consumer, CLI), named from the route string. Only notable steps: I/O, emits, branches on status, loop headers | Hand-offs, including async and event edges | Retry and poll loops, state cycles, effect loops |
 | L2 Function | A function or handler, each loop inside drawn as a ring | Calls (static, plus labelled unresolved dynamic calls) | Recursion, call cycles, loop rings |
 | L3 Loop | Basic blocks of one loop; everything else collapsed to enter and exit | Branch, back-edge, early exit, throw | for, while, retry and pagination loops |
+
+**Platform sits above L0.** It is stored as `platform`, so L0 to L3 keep their numbers in the schema and the rules. A service that can't be matched to a resource stays on the map with "where does this run?".
 
 **Zoom contract.** A node may have several parents (a helper shared by three flows); the breadcrumb follows the path taken and a "shared by 3 flows" chip switches. Edges roll up into weighted edges; findings roll up as the worst computed severity beneath a node. Async edges match only on constant topic or key strings; unresolved topics are labelled, never guessed, and a loop that closes only through an async edge is an event loop, drawn dashed. Node positions are computed once and kept across rebuilds.
 
@@ -61,8 +72,8 @@ Whorl has four zoom layers, four views and four lenses. Layers nest (every node 
 
 ### Views (tabs above the map, keys 1 to 4)
 
-- **Logic**: the four layers.
-- **Runtime**: the same map with p95, calls per second and error rate per box, traffic bands sized by call rate, an over-budget glow, and violet dashed services and arrows seen only in traces.
+- **Logic**: the zoom layers.
+- **Runtime**: the same map with p95, calls per second and error rate per box, traffic bands sized by call rate, an over-budget glow, and services and arrows seen only in traces, which say so in words.
 - **Data**: code that queries on the left, tables on the right; each arrow is a query signature with SQL, rate, p95 and plan. Database boxes are cylinders.
 - **States**: an index of detected state machines, each opening as its own map of states and transitions.
 
@@ -75,11 +86,43 @@ Whorl has four zoom layers, four views and four lenses. Layers nest (every node 
 
 ### Findings
 
-Every finding carries an evidence path (ordered nodes and edges with file:line), the facts that matched, its assumptions, a confidence (high, medium, low), and a stable fingerprint (rule + node id + normalized code hash, never line numbers). Severity is computed: `base impact × reach × confidence`. A high-impact, low-confidence hit shows as "Medium (unconfirmed)". Each finding also carries code marks written by the rule (`cause`, `effect`, `missing`, `guard`, `span`) that the Code tab draws as overlays. Status is one of open, baselined, dismissed (with reason) or fixed.
+Every finding carries an evidence path (ordered nodes and edges with file:line), the facts that matched, its assumptions, a confidence (high, medium, low), and a stable fingerprint (rule + node id + normalized code hash, never line numbers). Severity is computed: `base impact × reach × confidence`. A high-impact, low-confidence hit shows as "Medium (unconfirmed)". Each finding also carries code marks written by the rule (`cause`, `effect`, `missing`, `guard`, `span`) that the Code tab draws as overlays. Status is one of open, dismissed (with reason) or fixed; `baselined` is reserved.
 
 ### State machines
 
 Candidates (a variable, field or column) are scored from the signals in the [criteria doc](https://claude.ai/artifact/TnqvF6H5AjM5fcVYnk4XNH): for example a literal union type +3, two or more literals written +2, two or more literal comparisons +2. A score of 5 or more is a machine; 3 to 4 is a possible machine, drawn faint and never a finding on its own. Machines are found from literal assignments to a status field, React useState plus effects, and SQL that sets a status column. Clusters of booleans read together are scored as one candidate (flag soup). Vendor machines such as Stripe's PaymentIntent show as linked boxes from documented states.
+
+### Platform
+
+The Platform layer is read from files in the repo, never from a live account.
+
+- **First (Phase 3):** Terraform and OpenTofu `.tf` files, Docker Compose, plain Kubernetes YAML and Cloud Run `service.yaml`. AWS and Google Cloud are both supported from the start.
+- **Next:** Helm and Kustomize output, CloudFormation and AWS CDK output, Pulumi, Azure.
+- **Never opened:** Terraform state, `.tfvars` and `.env` files. Whorl never signs in to a cloud account and never runs `terraform apply`. It runs `terraform plan` only after asking.
+- **Matching:** a service is joined to its resource by image name, folder or port, and the match says which one it used.
+- **Checks:** fixed rules compare what the code needs with what the platform gives it (ports, health checks, settings, timeouts, eviction policy, CPU between requests). Every hit names a line on both sides. If the cause is a provider default that no file states, it names the default and links its documentation. A side that can't be read is "unknown", not "passed".
+
+### Pictures for pull requests
+
+The `pr-diagram` skill starts by itself while Claude writes a pull request description, and only when words would do the job badly: a loop's way out changed, a path or a status moved, services were newly joined, or a bug fix needs its cause shown. A person can also run it.
+
+- `whorl draw` makes the picture from the graph at the base and at the branch. No model draws or places anything.
+- Four kinds: before and after, a new path, a state change, and who talks to whom. Up to about 12 boxes; a bigger change is cut to the part that moved, with one step either side.
+- Before and after are two divided halves with their own headings. Boxes keep their places across the two. A file or function name is never cut off.
+- A bug-fix picture can carry three columns that never mix: measured in production, checked on this branch, and expected (marked as an estimate). A column with no data says so.
+- It has a solid background so it reads on light and dark pages, and alt text that says the same thing in words.
+- It is attached to the description and not committed. If the upload isn't possible, a Mermaid drawing of the same boxes goes in instead, and Claude says so in the chat.
+- On a public repo, production numbers are left out.
+
+### Set aside for later
+
+Decided on 23 December 2026: these are designed but not in the build plan. Don't build them until they are given a phase.
+
+- `/whorl:review-pr` and the sticky PR comment with new and fixed findings.
+- `whorl ci`, its fail-on setting, SARIF output and the example GitHub Actions workflow.
+- `/whorl:baseline` and `.whorl/baseline.json`.
+
+Their skill stubs stay in the repo and say they are set aside. Fingerprints stay in Phase 1, because fixes and hooks need them too.
 
 ### Runtime data
 
@@ -87,7 +130,7 @@ Runtime data comes from the official Datadog MCP server (core, APM and DBM tools
 
 ## Rules catalog
 
-Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog (LM012a is now WH012a), so every older doc maps one to one. WH026, WH028 and WH029 are unused and stay reserved. Syntax rules are ast-grep YAML with a must-fire and a must-not-fire fixture each; graph rules (cycles, roll-ups, cross-service, state) are Python. Any edge inferred from a dynamic string caps confidence at Low. Each rule ships a fixed "why this might be wrong" list that the viewer shows.
+The Platform rules get ids from WH042 up when Phase 3 starts. Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog (LM012a is now WH012a), so every older doc maps one to one. WH026, WH028 and WH029 are unused and stay reserved. Syntax rules are ast-grep YAML with a must-fire and a must-not-fire fixture each; graph rules (cycles, roll-ups, cross-service, state) are Python. Any edge inferred from a dynamic string caps confidence at Low. Each rule ships a fixed "why this might be wrong" list that the viewer shows.
 
 | ID | Rule | Layer | Base | Detection | Phase |
 | --- | --- | --- | --- | --- | --- |
@@ -103,7 +146,7 @@ Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog 
 | WH010 | Import cycle | Modules lens | Med | SCC in the module graph | 2 |
 | WH011 | God module | Modules lens | Low | Fan-in and fan-out above p95 | 2 |
 | WH012a/b | Retry with no cap / no backoff | L1 | High | Retry edge without `max` / without sleep | 1 |
-| WH013 | State with no path to a terminal state | States | Med | Reachable state with no path to terminal | 5 |
+| WH013 | State with no path to a terminal state | States | Med | Reachable state with no path to terminal | 6 |
 | WH014 | Service cycle | L0 | Med | SCC across L0 units | 2 |
 | WH015 | N+1 I/O in a loop | L3 | Med | Awaited query or fetch per item | 1 |
 | WH016 | Retry without jitter or timeout | L1 | Med | Retry edge missing `jitter` or `timeout` | 1 |
@@ -116,21 +159,21 @@ Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog 
 | WH022b | Sequential awaits that could be parallel | L3 | Info | Off by default | 1 |
 | WH022c | Unbounded `Promise.all` fan-out | L3 | Med | `Promise.all(items.map(io))` with no limiter | 1 |
 | WH023 | Polling with no overlap guard or stop | L3 | Med | setInterval(async) with no in-flight flag; poll with no deadline or abort | 1 |
-| WH024 | Cache stampede | L2 | Med | get → miss → expensive call → set, no lock, on a hot path. Opt-in | 5 |
-| WH025 | Unindexed filter on a hot query | Data | Med | EXPLAIN plan shows a scan on a hot query signature | 4 |
-| WH027 | State write without a state check | Data/States | High | UPDATE of a status column with no current state in WHERE | 4 |
+| WH024 | Cache stampede | L2 | Med | get → miss → expensive call → set, no lock, on a hot path. Opt-in | 6 |
+| WH025 | Unindexed filter on a hot query | Data | Med | EXPLAIN plan shows a scan on a hot query signature | 5 |
+| WH027 | State write without a state check | Data/States | High | UPDATE of a status column with no current state in WHERE | 5 |
 | WH030 | Boolean flag soup | States | Med | 3+ booleans read together in branches, or 2 reset together at 2+ sites | 1 |
 | WH031 | Impossible flag combination reachable | States | High | Members written together at one site; another site sets one alone | 1 |
-| WH032 | Scattered writers | States | Med | Carrier written from 3+ functions in 2+ modules with no owner | 5 |
-| WH033 | Unguarded transition | States | Med | Write `F = v` with `from = *` and v not initial | 5 |
+| WH032 | Scattered writers | States | Med | Carrier written from 3+ functions in 2+ modules with no owner | 6 |
+| WH033 | Unguarded transition | States | Med | Write `F = v` with `from = *` and v not initial | 6 |
 | WH034 | Unknown or misspelled state written | States | High | Literal not in the declared set, or within edit distance 2 of one | 1 |
-| WH035 | Dead state | States | Low | Declared state never written, or never compared | 5 |
+| WH035 | Dead state | States | Low | Declared state never written, or never compared | 6 |
 | WH036 | Non-exhaustive branch over states | States | Med | switch/if chain misses known states with no useful default | 1 |
 | WH037 | Status typed as plain string | States | Low | Every write is a literal but the type is string/number or TEXT without CHECK | 1 |
-| WH038 | State inferred from which data is present | States | Med | Ordered null-check chain over 2+ fields; a path sets one without clearing another | 5 |
-| WH039 | Lifecycle timestamps disagree with status | States | Med | A later `*At` field written where no check requires the earlier one | 5 |
-| WH040 | Racing writers with no compare-and-set | States | High | Written from 2+ entry kinds and at least one write is not compare-and-set | 5 |
-| WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 5 |
+| WH038 | State inferred from which data is present | States | Med | Ordered null-check chain over 2+ fields; a path sets one without clearing another | 6 |
+| WH039 | Lifecycle timestamps disagree with status | States | Med | A later `*At` field written where no check requires the earlier one | 6 |
+| WH040 | Racing writers with no compare-and-set | States | High | Written from 2+ entry kinds and at least one write is not compare-and-set | 6 |
+| WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
 
 Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstream"`. A suppression with no reason is itself a finding.
 
@@ -140,20 +183,20 @@ Scripts own the facts, agents own the words. A deterministic engine (`whorl`) sc
 
 ```mermaid
 flowchart TD
-  repo[Your repo<br/>TypeScript first, Python later] --> engine
+  repo[Your repo<br/>TypeScript first, Python later<br/>Terraform and similar files] --> engine
   hooks[Hooks<br/>re-check each edited file] -- check --delta --> engine
   rt[Runtime sources<br/>Datadog MCP, OTel, Postgres] --> ingest
   engine[whorl engine<br/>scan, parse, graph, layout, rules, state machines] --> db
   ingest[whorl ingest<br/>aggregates only] --> db
   db[(graph.db SQLite<br/>script-owned: nodes, edges, loops, rule hits, runtime<br/>agent-owned: labels, triage, fixes, tasks)]
   db --> mcp[whorl serve MCP<br/>schema, id and quote checks]
-  db --> viewer[Viewer v4.28 port<br/>graph.json + findings.json]
-  db --> ci[whorl ci<br/>SARIF, baseline, PR comment]
+  db --> viewer[Viewer<br/>v4.28 behaviour, design system look<br/>graph.json + findings.json]
+  db --> draw[whorl draw<br/>PNG for a PR description]
   mcp -- reads --> claude[Skills, Auditor, Fixer<br/>Fixer works in a worktree]
   claude -- validated writes --> mcp
 ```
 
-The engine and ingest fill one SQLite store; the MCP server, viewer and CI only read it, and Claude writes back only into agent-owned tables.
+The engine and ingest fill one SQLite store; the MCP server, viewer and `whorl draw` only read it, and Claude writes back only into agent-owned tables.
 
 ### Repository layout
 
@@ -169,7 +212,9 @@ whorl/
 │   ├── auditor.md
 │   └── fixer.md
 ├── skills/
-│   ├── map/  audit/  fix/  open/  baseline/  review-pr/  ingest/   # user-run: SKILL.md + steps.md
+│   ├── map/  audit/  fix/  open/  ingest/   # user-run: SKILL.md + steps.md
+│   ├── baseline/  review-pr/   # set aside: stubs only
+│   ├── pr-diagram/            # Claude-run or user-run: a picture for a PR description
 │   ├── explore/               # Claude-run: how to query the graph
 │   ├── whorl-laws/            # Claude-run: what Whorl is, which command comes next
 │   └── label-clusters/        # context: fork, small model
@@ -179,12 +224,13 @@ whorl/
 │   └── band/                  # optional hooks module (TS): status band "map: 12 files stale"
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
-│   ├── whorl/                 # scan, parse, graph, layout, rules, state, verify, ci, sarif, serve, ingest, export
+│   ├── whorl/                 # scan, parse, graph, platform, layout, rules, state, verify, draw, serve, ingest, export
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
 ├── viewer/
 │   ├── src/                   # ported from the v4.28 prototype, split by its section banners
+│   │   └── design/            # tokens.json and components.css, copied from the design system
 │   ├── build.mjs              # bundles one self-contained index.html
 │   └── dist/index.html        # committed build output, copied into .whorl/view/
 ├── fixtures/shopfront/        # sample TypeScript app that reproduces the demo's findings
@@ -199,10 +245,10 @@ whorl/
 
 | Component | What it does | Built with |
 | --- | --- | --- |
-| `whorl` CLI | `map`, `check --delta`, `serve`, `verify`, `ci`, `sarif`, `baseline`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
+| `whorl` CLI | `map`, `check --delta`, `serve`, `verify`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
 | Graph store | `.whorl/graph.db`, re-indexed by file hash; exports `graph.json` and `findings.json` for the viewer | SQLite |
 | MCP server | `whorl serve` over stdio, declared in `.mcp.json` | MCP Python SDK |
-| Viewer | Static single-file HTML that loads `graph.json` and `findings.json`; no server needed | Vanilla JS + SVG, ported from the prototype |
+| Viewer | Static single-file HTML that loads `graph.json` and `findings.json`; no server needed | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
 | Hooks | Keep the map fresh, report deltas, check agent citations, save agent reports | bash + jq, like Quorum |
 | Agents | Auditor (triage, explain) and Fixer (patch in a worktree) | Claude Code subagents |
 | Skills | User commands and Claude-run guidance | `SKILL.md` + `steps.md` |
@@ -215,8 +261,7 @@ whorl/
 | `/whorl:audit [filter]` | Run the Auditor on open findings: false-positive triage and one-paragraph explanations |
 | `/whorl:fix <finding>` | Run the Fixer in a worktree, then `whorl verify`; show diff and receipt; accept or reject |
 | `/whorl:open [node or finding]` | Open the viewer at a node, finding or layer |
-| `/whorl:baseline` | Accept current findings so later runs show only new ones |
-| `/whorl:review-pr [PR]` | Explain only the findings new in a PR (used by the CI action) |
+| `/whorl:pr-diagram [PR]` | Draw the changed part of a branch or an open PR and put it in the description; Claude also starts it by itself |
 | `/whorl:ingest [datadog or otel or postgres]` | Pull runtime aggregates into the store for Runtime, Data, heat and play-through |
 
 ### Agents
@@ -242,7 +287,7 @@ whorl/
 
 ### Data model
 
-- **Node**: `id` (stable hash of kind + qualified name), `layer`, `kind` (service, external, queue, db, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `file`, `lines`, `parents[]`, `pos {x,y}`, `tags` (io, wait, effect, entry), `module`, `repo`, `tech[]`.
+- **Node**: `id` (stable hash of kind + qualified name), `layer` (platform, L0 to L3), `kind` (resource, service, external, queue, db, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `file`, `lines`, `parents[]`, `pos {x,y}`, `tags` (io, wait, effect, entry), `module`, `repo`, `tech[]`.
 - **Edge**: `from`, `to`, `kind` (call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
 - **Loop**: `id`, `kind`, `witnesses {L0..L3}`, `exits[]`, `async` (sync, async, mixed), `implemented_by`, `realizes`.
 - **Finding**: `id` (fingerprint), `rule`, `loop`, `path[]`, `why[]`, `assumptions[]`, `confidence`, `base_severity`, `severity`, `status`, `dismiss {reason, note, by}`, `triage {fp_reason?, explanation, agent, graph_rev}`, `marks[] {file, line, col_start, col_end, kind, step?, note}`, `runtime?`.
@@ -253,23 +298,41 @@ whorl/
 
 | Path | Committed |
 | --- | --- |
-| `.whorl/config.toml` (rule severities, thresholds, entry-point hints, languages, fail-on, latency budgets) | Yes |
+| `.whorl/config.toml` (rule severities, thresholds, entry-point hints, languages, latency budgets) | Yes |
 | `.whorl/overrides.json` (flow renames, layout pins) | Yes |
-| `.whorl/baseline.json` (accepted fingerprints) | Yes |
-| `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
+| `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
 
 Personal settings live in `userConfig`: `open_viewer` (never, ask, always), `auto_refresh`, `agent_depth` (scripts only or full), `auditor_model`, `fixer_model`, `label_model`. Parse caches go in `${CLAUDE_PLUGIN_DATA}`.
 
 ## Viewer requirements
 
-The viewer is the v4.28 prototype running on real data. Build it by porting the prototype's code, not by redesigning it: split `prototype/whorl-demo-v4.html` along its section banners (state and derived data, map drawing, chrome, outline, findings panel, console, app shell, actions), replace the inline sample graph (`const G=`) with a loader for `graph.json` and `findings.json`, and keep every behaviour below. Sample "Shopfront" data moves to `fixtures/shopfront/` and becomes the viewer's test data.
+The viewer is the v4.28 prototype's behaviour in the design system's look, running on real data. Build it by porting the prototype's code, not by rewriting it: split `prototype/whorl-demo-v4.html` along its section banners (state and derived data, map drawing, chrome, outline, findings panel, console, app shell, actions), replace the inline sample graph (`const G=`) with a loader for `graph.json` and `findings.json`, keep every behaviour below, and replace the prototype's styles with the design system's. Sample "Shopfront" data moves to `fixtures/shopfront/` and becomes the viewer's test data.
+
+### Look
+
+Copy `tokens.json` and the component CSS from the [design system](https://claude.ai/artifact/Ft8DyczDQaPvmu9kB6TkTa) into `viewer/src/design/`, and record the version copied. The viewer names no colour, font, radius or shadow of its own; every one is a token with a dark and a light value. These replace what the demo does:
+
+| What | In the v4.28 demo | In Whorl |
+| --- | --- | --- |
+| Severity marks | Octagon, triangle, circle | Square, diamond, ring |
+| Dashed edges | External and trace-only boxes, dead states | Only what a model claimed; the others say it in words |
+| Violet | State chips, trace-only boxes, some flows | Only what a model claimed |
+| Wire colour | One colour per kind of wire | Grey, dotted for events, red only in a suspect loop |
+| Selection and buttons | Black, and blue | Teal |
+| Box header | A coloured title bar | A soft tint and an icon |
+| Healthy boxes in Heat | Green | No glow |
+| Type | System fonts | Urbanist and Atkinson Hyperlegible Mono |
+| Default theme | Follows the system | Dark, with a setting for light or the system's |
+| Mark | Spiral icon | Whorl's mark from the design system |
+
+Floating panels have a solid background and an edge you can see in both themes. Code is always syntax highlighted.
 
 ### Shell and navigation
 
 - Canvas app: the map fills the window, the page never scrolls, all chrome floats (Figma UI3 / tldraw pattern).
 - Top left: app menu (Whorl ▾) and breadcrumb; the root crumb on the System layer is one large system-switcher button, deeper layers get a separate chevron. The switcher lists the overview, each service with flow count and worst finding, state machines, data map, integrations and trace-only services.
 - Top right: search (⌘K or Ctrl+K by OS, or /), branch-diff chip, inspector toggle. Keycaps hidden on touch-only devices.
-- Left: Layers panel (O) with the four-layer switch and outline tree (ARIA tree). Right: resizable inspector (I) with a drag handle, full-screen button and Esc, width remembered.
+- Left: Layers panel (O) with the layer switch and outline tree (ARIA tree). Right: resizable inspector (I) with a drag handle, full-screen button and Esc, width remembered.
 - Inspector tabs: Findings (list, then detail with "‹ All findings"), Code (synced hover with the map, code marks drawn), Health, Stack (tech stack and version drift across repos).
 - Bottom: tool bar (Select, Hand, Findings only, Modules, Heat, Wires, State, Console, Copy Mermaid, ▶ Play), zoom % menu with chevron, canvas background menu, and the layer stepper (▲ n/4 ▼).
 - Minimap on by default on desktop (M toggles, remembered): whole layer, viewport window, click to glide, drag to pan, wheel to zoom, arrow keys pan; fit reserves its height.
@@ -280,20 +343,20 @@ The viewer is the v4.28 prototype running on real data. Build it by porting the 
 
 ### Map drawing
 
-- Blueprint-style nodes: 200 × 108 boxes with a 28 px kind-coloured title bar, kind badge, logo or generic pictogram, sub line, chip row and drill button; database boxes are cylinders.
+- Nodes: 200 × 108 boxes with a soft kind tint, kind icon, logo or generic pictogram, sub line, chip row and drill button; database boxes are cylinders.
 - Exec pins (triangles) and data pins (dots); right-out, left-in routing on an orthogonal gutter router with label-aware gaps, 16 px lanes, rip-up and reroute, reroute knots on 3+ bend wires, labels lifted above wires.
-- Wire colour by edge kind; red and amber are reserved for findings. Severity shows as a solid outline plus glow, never a dashed edge (dashes only for external or trace-only).
+- Wires are grey, dotted for events and queues; the How-to-read key and labels say the kind. Red and amber are reserved for findings. Severity shows as a solid outline plus glow and a mark; a dashed edge always means a model's claim.
 - Comment boxes from `#region`, module folders and label-clusters; tap header to collapse; auto-collapse below 25% zoom.
 - Semantic zoom with hysteresis (far below about 72%, very far below about 25%); far cards stay rich (tint, icon badge, footer, score ring).
 - Concentric border radius tokens: inner radius = outer − padding − border, floor R/2. New nested rounded UI must use these tokens.
 - Brand marks from Simple Icons (CC0) on a light tile; generic pictogram when no open mark exists.
-- Canvas background: dots, grid or plain, in neutral, paper, slate or blueprint.
+- Canvas background: dots, grid or plain, on the theme's own ground.
 
 ### Views, lenses and play-through
 
 - Views Logic, Runtime, Data, States on keys 1 to 4, as in Product scope.
 - Lenses Heat (T), Modules, Findings only (F), Wires (W) each with its entrance and its reverse exit animation (v4.27 and v4.28).
-- State notation: rounded state boxes, initial dot, double-border terminal, grey dashed dead, red dashed unknown or impossible, red dashed "any state" arrows, writer-labelled transitions, flag-combination grid, violet "◆ Machine → STATE" chips on writers.
+- State notation: rounded state boxes, initial dot, double-border terminal, dead states quiet and labelled, unknown or impossible states red and labelled, "any state" arrows labelled, writer-labelled transitions, flag-combination grid, "Machine → STATE" chips on writers.
 - Play-through (P): scenario picker, step controls, scrubber with error and slow ticks, speed 0.5× to 4×, token along arrows across layers, captions, state chip. Scenarios from traces when runtime is connected, else from static paths.
 - Integrations dialog with source chips (for example "Datadog · prod"); "seen in production" blocks and trace waterfall in finding detail.
 
@@ -348,43 +411,46 @@ The prototype's inspection scripts become Playwright tests that run on the Shopf
 - Time to first finding on a new repo: median under 60 s.
 - Findings marked false positive by the Auditor or a person: under 20%.
 - Fixes accepted out of fixes proposed: over 50%, each with a passing receipt.
-- Repos that keep Whorl in CI after their first PR comment: tracked by hand from the issues and stars; no telemetry.
+- Pull request pictures kept in the description by the person who opened it: tracked by hand; no telemetry.
 
 ## Build plan
 
-Six phases, each ending in a gate that must pass before the next starts. Each numbered step is sized for one pull request. Phase 0 makes the prototype run from data files, so every later phase shows up in a viewer that already looks finished.
+Seven phases, each ending in a gate that must pass before the next starts. Each numbered step is sized for one pull request. Phase 0 makes the prototype run from data files, so every later phase shows up in a viewer that already looks finished.
 
 ```mermaid
 flowchart LR
-  P0[0 Skeleton and viewer<br/>gate: screenshot diff under 1%] --> P1[1 Loops you can see<br/>gate: findings under 60 s]
-  P1 --> P2[2 Flows and system<br/>gate: PR comment works]
-  P2 --> P3[3 Fixes with receipts<br/>gate: 7 of 10 fixes verify]
-  P3 --> P4[4 Runtime and data<br/>gate: 90% of spans matched]
-  P4 --> P5[5 States and Python<br/>gate: same bars as TypeScript]
+  P0[0 Skeleton and viewer<br/>gate: v4.28 behaviour, approved look] --> P1[1 Loops you can see<br/>gate: findings under 60 s]
+  P1 --> P2[2 Flows and system<br/>gate: every route and queue is a flow]
+  P2 --> P3[3 Platform<br/>gate: every service finds where it runs]
+  P3 --> P4[4 Fixes with receipts<br/>gate: 7 of 10 fixes verify]
+  P4 --> P5[5 Runtime and data<br/>gate: 90% of spans matched]
+  P5 --> P6[6 States and Python<br/>gate: same bars as TypeScript]
 ```
 
-Read left to right, then down and back: each diamond is a gate that must pass before the next phase starts.
+Read left to right: each box names the gate that must pass before the next phase starts.
 
 ### Phase 0: Skeleton and viewer port
 
-Goal: an installable plugin that opens the v4.28 viewer on the Shopfront fixture, loaded from `graph.json`.
+Goal: an installable plugin that opens the viewer on the Shopfront fixture, loaded from `graph.json`, with v4.28's behaviour and the design system's look.
 
 1. Scaffold the repo per the layout above: `plugin.json`, `marketplace.json`, empty agents and skills with frontmatter, `hooks/hooks.json`, `.gitattributes`, `CLAUDE.md`, `PRD.md`, CI running `claude plugin validate --strict`, pytest, bats and shellcheck on Linux and macOS.
 2. Write `engine/schema/graph.schema.json` and `findings.schema.json` from the Data model section; add a validator command `whorl validate`.
 3. Extract the prototype's sample data into `fixtures/shopfront/graph.json` and `findings.json` (rename LM ids to WH), and make them pass the schemas.
-4. Port the viewer into `viewer/src/` along the prototype's section banners; add `build.mjs` (esbuild) to emit one self-contained `dist/index.html`; replace `const G=` with a loader.
-5. Port the prototype's inspection checks to Playwright (`tests/viewer/`) and the per-render blink detector.
-6. `/whorl:open` copies `dist/index.html` and the JSON files into `.whorl/view/` and opens it.
+4. Port the viewer into `viewer/src/` along the prototype's section banners; add `build.mjs` (esbuild) to emit one self-contained `dist/index.html`; replace `const G=` with a loader. Keep the prototype's styles for this step, so a screenshot diff against v4.28 proves the port changed nothing.
+5. Port the prototype's inspection checks to Playwright (`tests/viewer/`) and the per-render blink detector, plus a behaviour test for every shortcut, gesture and navigation rule under Viewer requirements.
+6. Replace the styles with the design system's (see Look), one area per commit: tokens, map drawing, floating bars, inspector, dialogs, phone. The behaviour tests from step 5 must still pass.
+7. `/whorl:open` copies `dist/index.html` and the JSON files into `.whorl/view/` and opens it.
 
 Gate:
 
 - [ ] `claude plugin validate --strict .` passes in CI
-- [ ] The built viewer on the fixture is visually identical to the v4.28 prototype (screenshot diff per layer and view under 1% of pixels)
+- [ ] After step 4, the viewer on the fixture matches the v4.28 prototype (screenshot diff per layer and view under 1% of pixels)
+- [ ] After step 6, every behaviour test still passes, no style outside `viewer/src/design/` names a raw colour, and Sylvia has approved the screenshots against the boards. The approved screenshots become the baseline, and later PRs stay under 1% of pixels unless they say what changes
 - [ ] Playwright inspection reports zero issues; axe-core AA passes
 
 ### Phase 1: Loops you can see (TypeScript)
 
-Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers with Phase 1 findings, kept fresh by hooks, usable in CI.
+Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers with Phase 1 findings, kept fresh by hooks, and pull requests get pictures.
 
 1. `scan` (gitignore-aware, file hashes) and `parse` (tree-sitter TypeScript/TSX, cached in `${CLAUDE_PLUGIN_DATA}`).
 2. `graph`: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
@@ -394,8 +460,8 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 6. `export` to `graph.json` and `findings.json`; viewer shows real Function and Loop layers, Findings and Code tabs with marks.
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
-9. `whorl ci`, `baseline`, `sarif` (2.1.0 with `partialFingerprints` and `codeFlows`), inline suppressions with reasons.
-10. Auditor agent, skills `map`, `audit`, `open`, `baseline`, `explore`, `whorl-laws`; evals for each.
+9. Inline suppressions with reasons; `whorl draw <node> --compare <ref> --png`, which draws one loop or function before and after (see Pictures for pull requests).
+10. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`, `pr-diagram`; evals for each. The `pr-diagram` evals include changes that should get no picture.
 
 Gate:
 
@@ -403,27 +469,44 @@ Gate:
 - [ ] Every Phase 1 rule has passing must-fire and must-not-fire fixtures and under 20% false positives on 3 real repos
 - [ ] `whorl map` twice on the same commit gives byte-identical `graph.json` and `findings.json`
 - [ ] An Auditor write that cites an unknown id or misquotes code is rejected (test)
-- [ ] SARIF uploads to GitHub code scanning on a test repo
+- [ ] On a test repo, a PR that changes a retry loop gets one before-and-after PNG in its description, a rename gets none, and drawing the same two commits twice gives a byte-identical PNG
 
 ### Phase 2: Flows and system
 
-Goal: the System and Flow layers on real repos, with async edges, the Modules lens and PR comments.
+Goal: the System and Flow layers on real repos, with async edges and the Modules lens.
 
 1. Entry-point detectors for Express, Next.js route handlers and BullMQ workers (Guess: pick by the first test repos).
 2. Flow builder: one flow per entry point, notable steps only, roll-ups, multi-parent breadcrumbs.
 3. System builder: deployable units from package and deploy manifests, externals from SDK imports, repos as System-layer modules, tech stack from lockfiles.
 4. Async edges on constant topics and keys; event-loop detection.
 5. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data.
-6. Branch diff (`--base`), sticky PR comment with a Mermaid slice of about 25 nodes, `review-pr` skill and an example GitHub Actions workflow.
+6. Branch diff (`--base`) in the viewer; `whorl draw` for a new path and for who talks to whom.
 7. `label-clusters` skill (forked, small model) for friendly flow and system names, stored in `labels`.
 
 Gate:
 
 - [ ] On 3 real repos, every HTTP route and queue consumer appears as a flow
-- [ ] A PR that adds a retry with no cap gets a sticky comment with the new finding and a slice
+- [ ] A PR that sends a request somewhere new gets a picture of the new path in its description
 - [ ] Zoom trail from a System badge to the loop's line of code works on real data
 
-### Phase 3: Fixes with receipts
+### Phase 3: Platform
+
+Goal: a layer above System that shows where everything runs, on AWS or Google Cloud, read from files in the repo.
+
+1. Readers for Terraform and OpenTofu, Docker Compose, Kubernetes YAML and Cloud Run `service.yaml`, one per PR, each giving the same `platform` nodes and edges. A module kept outside the repo shows as one closed box.
+2. Resource maps for AWS and Google Cloud: which resource types are services, workers, stores, queues, schedules, secrets (names only) and ways in and out.
+3. Join each System-layer service to its resource by image name, folder or port; let a person point out a missing match once, in `.whorl/overrides.json`.
+4. Platform layer in the viewer: network and account frames, the fifth step in the layer stepper, zoom from a resource to its service.
+5. Platform rules from WH042 up, one per PR, with `fire` and `nofire` fixtures on both clouds. Start with a job queue on a store that evicts keys, a platform timeout shorter than the code's wait, a worker with no CPU between requests, and a setting the code reads that nothing sets.
+6. `whorl draw` for a platform change. If a store, bucket or queue would be deleted or replaced, the description says so first.
+
+Gate:
+
+- [ ] On 2 real repos, one on AWS and one on Google Cloud, every deployed service is matched to its resource or says "where does this run?", and no match is wrong
+- [ ] State, `.tfvars` and `.env` files are never opened (test)
+- [ ] Every platform rule names a line or a documented default on both sides
+
+### Phase 4: Fixes with receipts
 
 Goal: `/whorl:fix <id>` produces a verified patch in a worktree.
 
@@ -438,7 +521,7 @@ Gate:
 - [ ] On 10 seeded fixture findings, at least 7 fixes pass verify with no new findings
 - [ ] The Fixer never edits the main working tree (test)
 
-### Phase 4: Runtime and data
+### Phase 5: Runtime and data
 
 Goal: Runtime and Data views, the heat map and play-through on real production data.
 
@@ -446,7 +529,7 @@ Goal: Runtime and Data views, the heat map and play-through on real production d
 2. OpenTelemetry fallback (OTLP file or collector) and read-only Postgres (schema, `pg_stat_statements`, EXPLAIN).
 3. Span-to-box matching by route, span name and code location; unmatched resources to `ingest.log`.
 4. Rules WH025 and WH027; "seen in production" blocks and trace waterfalls on findings.
-5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data.
+5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data; the production column in pull request pictures.
 
 Gate:
 
@@ -454,15 +537,16 @@ Gate:
 - [ ] No raw log line or request value is stored (test over the database)
 - [ ] Runtime never creates a finding by itself (test)
 
-### Phase 5: State machines and breadth
+### Phase 6: State machines and breadth
 
 Goal: the full States view and state lens, the remaining rules, and Python.
 
 1. Machine extraction from React useState plus effects and SQL status updates; transitions labelled by writer; vendor machines (Stripe PaymentIntent).
 2. State lens and the States view on real data; rules WH013, WH032, WH033, WH035, WH038–WH041.
 3. WH024 cache stampede (opt-in).
-4. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.
-5. Optional: Cytoscape renderer for very large views; localhost bridge for live refresh.
+4. `whorl draw` for a state change.
+5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.
+6. Optional: Cytoscape renderer for very large views; localhost bridge for live refresh.
 
 Gate:
 
@@ -475,7 +559,9 @@ Gate:
 
 - The name is Whorl; commands are `/whorl:*`.
 - Two agents (Auditor, Fixer) plus skills; Guide, Cartographer and Summarizer are skills.
-- The v4.28 prototype is locked as the UI reference.
+- The design system sets the look and the v4.28 prototype sets the behaviour (23 December 2026; before that, the prototype set both). The prototype file stays locked.
+- Review features (PR comment, `whorl ci`, SARIF, baseline) are set aside; `pr-diagram` starts by itself when a PR description needs a picture.
+- The Platform layer comes before fixes, reads Terraform and similar files, and supports AWS and Google Cloud from the start.
 - Syntax-only state rules (WH030, WH031, WH034, WH036, WH037) ship in Phase 1.
 - Use Claude-Quorum's plugin patterns.
 
@@ -483,11 +569,15 @@ Gate:
 
 - Rule prefix `WH` with the old numbers; CLI and MCP server named `whorl`; repo folder `.whorl/`.
 - Engine in Python 3.11+ with tree-sitter and ast-grep; hooks in bash + jq like Quorum; viewer stays vanilla JS from the prototype.
-- Runtime and data become their own phase (4), ahead of the rest of the state family and Python (5).
+- Runtime and data become their own phase (5), ahead of the rest of the state family and Python (6).
 
 ### Still guesses
 
 - 60 s first-findings target, about 40 nodes per level, severity weights, heat-map weights and buckets.
+- Platform as a layer above System, and which deployment tools come first.
+- The details under Pictures for pull requests: the name `pr-diagram`, when it starts, the four kinds, about 12 boxes, the three columns, and leaving production numbers out on public repos.
+- The Platform gate, and matching services to resources by image name, folder or port: not yet tried on a real repo.
+- How `whorl draw` turns the drawing into a PNG without a browser; choose in Phase 1, step 9.
 - Express, Next.js and BullMQ as the first entry-point detectors.
 - Haiku for flow labels; Datadog first, ahead of OTel.
 - State candidate threshold 5; the 24 h runtime window; latency budgets per route in `config.toml`.
@@ -497,6 +587,7 @@ Gate:
 
 - Which real repo is the first test subject after the Shopfront fixture?
 - Is the plugin public on a marketplace from day one, or private until Phase 2?
+- From the [map-building research](https://claude.ai/artifact/KYhvpoLQmzecLxJj6Vo8ov): when does the slower type-checker pass run, are map positions committed to the repo, and which frameworks come first for the Flow layer?
 
 ### Risks
 
@@ -504,8 +595,8 @@ Gate:
 | --- | --- |
 | False positives erode trust | Conservative rules, confidence caps for dynamic edges, Auditor triage, 20% bar per rule before shipping |
 | Python install friction for a plugin | Single launcher script with pinned deps and a clear first-run message; test on clean macOS, Linux and Windows |
-| Prototype code is hard to port (436 KB, one file) | Phase 0 ports it unchanged behind a data loader, guarded by screenshot diffs and inspection tests |
-| Large repos overwhelm the map | Roll-ups, about 40 nodes per level, comment boxes, Cytoscape fallback in Phase 5 |
+| Prototype code is hard to port (436 KB, one file) | Phase 0 ports it unchanged behind a data loader, guarded by screenshot diffs and inspection tests, and restyles it in a separate step |
+| Large repos overwhelm the map | Roll-ups, about 40 nodes per level, comment boxes, Cytoscape fallback in Phase 6 |
 | Runtime matching is wrong | Unmatched spans go to `ingest.log`; runtime can only confirm or rank |
 
 ## Handoff to Claude Code
@@ -515,7 +606,7 @@ Put this document in the new repo as `PRD.md`, and start `CLAUDE.md` with the li
 ```markdown
 # Whorl
 Claude Code plugin: zoomable map of an app's logic loops with deterministic bad-logic findings.
-Read PRD.md before any change. The UI reference is prototype/whorl-demo-v4.html (v4.28): port, don't redesign.
+Read PRD.md before any change. The look comes from the Exocortex design system and the Whorl boards; the behaviour comes from prototype/whorl-demo-v4.html (v4.28). Never edit prototype/.
 
 ## Rules
 - Scripts own facts, agents own words. No finding without path[] and a cause mark.

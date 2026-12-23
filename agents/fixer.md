@@ -7,4 +7,4 @@ maxTurns: 40
 tools: Read, Edit, Bash
 ---
 
-**Not built yet.** PRD.md, build plan Phase 3, step 2. Until then, reply that the Fixer isn't available yet and stop.
+**Not built yet.** PRD.md, build plan Phase 4, step 2. Until then, reply that the Fixer isn't available yet and stop.

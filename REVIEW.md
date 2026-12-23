@@ -15,7 +15,7 @@ Every finding must be prefixed with exactly one of these tags:
 - `[PRE-EXISTING]` — Bugs or tech debt discovered in touched files that existed *prior* to this diff. **Does not block current task**, logged for separate follow-up.
 
 ## 3. What Failure Looks Like in This Repository
-<!-- Tailored by /quorum:init-pipeline to this repo: a Claude Code plugin of bash hooks, Markdown skills and agents, a Python engine (engine/whorl), and a vanilla JS viewer ported from the v4.28 prototype. Edit freely. -->
+<!-- Tailored by /quorum:init-pipeline to this repo: a Claude Code plugin of bash hooks, Markdown skills and agents, a Python engine (engine/whorl), and a vanilla JS viewer with the v4.28 prototype's behaviour and the Exocortex design system's look. Edit freely. -->
 - **Engine (`engine/`, Python):**
   - Output that isn't deterministic: unsorted dict/set iteration, timestamps, random ids or absolute paths in `graph.json` or `findings.json`. Same commit must give byte-identical files.
   - A finding with no `path[]` or no cause mark, or a claim an agent wrote into a script-owned table.
@@ -32,7 +32,8 @@ Every finding must be prefixed with exactly one of these tags:
   - A skill's `steps.md` and its `SKILL.md` drifting apart.
   - An agent whose tool list allows more than its role in PRD.md (the Auditor never edits; the Fixer works only in a worktree).
 - **Viewer (`viewer/`):**
-  - Redesigning instead of porting: any visual or behavior change from `prototype/whorl-demo-v4.html` not called for by PRD.md.
+  - A behavior change from `prototype/whorl-demo-v4.html` (layout, shortcuts, gestures, zoom, routing, motion timing) not called for by PRD.md.
+  - A look that isn't the design system's: a raw color, font, radius or shadow outside `viewer/src/design/`, or a demo style that PRD.md's "Look" table replaces (from Phase 0, step 6 on; step 4 keeps the demo's styles on purpose).
   - `viewer/dist/index.html` out of date with `viewer/src/`.
   - Broken keyboard navigation, focus, or reduced-motion handling (WCAG 2.2 AA).
 - **Docs and release:**
@@ -43,7 +44,7 @@ Every finding must be prefixed with exactly one of these tags:
 ## 4. Paths to Skip
 Do not spend review tokens auditing:
 - `viewer/dist/` (committed build output of `viewer/src/`)
-- `prototype/` (locked UI reference; never edited, per CLAUDE.md)
+- `prototype/` (locked behavior reference; never edited, per CLAUDE.md)
 - Snapshot files unless a snapshot deletion removes critical test coverage
 
 ## 5. Convergence & Loop Rules
