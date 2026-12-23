@@ -3,12 +3,13 @@
 import argparse
 import sys
 
-from . import validate
+from . import open_view, validate
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="whorl", description="Map an app's logic loops.")
     commands = parser.add_subparsers(dest="command", required=True, metavar="<command>")
+    open_view.add_command(commands)
     validate.add_command(commands)
     args = parser.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):

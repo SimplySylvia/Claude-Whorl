@@ -2,17 +2,18 @@ import { $, esc } from './env.js';
 import { backSet, reduce, setGraph } from './map.js';
 import { SCEN } from './demo/sample.js';
 import { S, codeOf, cycles, defaultTrail, g, isOpen, parentsOf, sevOf, witness } from './state.js';
-import { F, G, QCHIP, RT, SMW } from './data/index.js';
+import { F, G, QCHIP, RT, SMW, SAMPLE } from './data/index.js';
 import { LN } from './views.js';
 
 /* ================= SESSION CONSOLE (drawer) ================= */
+// Only the sample has sessions to replay.
 const DT = [
   ['term', 'Terminal'],
   ['agents', 'Agents'],
   ['ctx', 'What Claude sees'],
   ['ci', 'CI and PR'],
   ['plugin', 'Plugin files'],
-];
+].filter(([k]) => SAMPLE || k === 'ctx');
 let TERM = { k: 'map', n: 99 },
   termT = null;
 export function runScen(k) {
@@ -125,6 +126,7 @@ export function drawer() {
   $('dtabs').innerHTML =
     DT.map(([k, l]) => `<button role="tab" aria-selected="${S.dtab === k}" data-dt="${k}">${l}</button>`).join('') +
     `<button class="tog hb sm" data-dt="toggle" aria-label="Close console" title="Close ( \` )">×</button>`;
+  if (!DT.some(([k]) => k === S.dtab)) S.dtab = DT[0][0];
   let h = '';
   if (S.dtab === 'term') {
     const sc = SCEN[TERM.k];

@@ -27,12 +27,15 @@ export async function settled(page) {
   await page.waitForTimeout(700);
 }
 
-export async function openBuilt(page, { hash = '', tour = false } = {}) {
+export const openBuilt = (page, { at, ...options } = {}) => openMap(page, { graph, findings, at }, options);
+
+/** The built viewer on any map. */
+export async function openMap(page, map, { hash = '', tour = false } = {}) {
   const outside = await serve(page, {
     [VIEWER]: { contentType: 'text/html', body: read('viewer/dist/index.html') },
     [`${VIEWER}data.js`]: {
       contentType: 'text/javascript',
-      body: `window.WHORL=${JSON.stringify({ graph, findings })}`,
+      body: `window.WHORL=${JSON.stringify(map)}`,
     },
   });
   if (!tour) await page.addInitScript(() => localStorage.setItem('whorl-tour', '1'));

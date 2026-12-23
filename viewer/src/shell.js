@@ -21,7 +21,7 @@ import {
   view,
   zoomAt,
 } from './map.js';
-import { F, G } from './data/index.js';
+import { F, G, APP, RT, SAMPLE } from './data/index.js';
 import { ensureLayout, viewKey } from './layout.js';
 import { rpWidth } from './inspector.js';
 import { heatKey, heatRank } from './heat.js';
@@ -714,8 +714,10 @@ export function init() {
           mer: () => copy(MER(), 'Mermaid for this layer'),
           about: () =>
             dialog(
-              'About this demo',
-              `<p>An interactive mockup of the whorl viewer, the page that <span class="kbd">/whorl:open</span> serves. It runs on invented sample data.</p><ul class="note"><li>Shopfront, its code and every finding are invented, written by hand to look like what the scripts would extract.</li><li>Claude text, agent activity, token counts and timings are illustrative.</li><li>Severity weights, the 40-node cap and "keep zooming to enter" are first guesses to tune.</li></ul>`,
+              SAMPLE ? 'About this demo' : 'About this map',
+              !SAMPLE
+                ? `<p>${esc(APP.name)}${APP.commit ? ', at commit ' + esc(APP.commit) : ''}. Whorl shows how the code works and where it looks wrong. It never changes it.</p>`
+                : `<p>An interactive mockup of the whorl viewer, the page that <span class="kbd">/whorl:open</span> serves. It runs on invented sample data.</p><ul class="note"><li>Shopfront, its code and every finding are invented, written by hand to look like what the scripts would extract.</li><li>Claude text, agent activity, token counts and timings are illustrative.</li><li>Severity weights, the 40-node cap and "keep zooming to enter" are first guesses to tune.</li></ul>`,
             ),
         })[d.cmd] || (() => 0)
       )();
@@ -753,6 +755,7 @@ export function init() {
       a = app.getBoundingClientRect();
     openSys(r.left - a.left, r.bottom - a.top + 8);
   };
+  if (!Object.keys(RT).length) $('bDD').textContent = 'No production data';
   $('bDD').onclick = () => integ();
   $('bPlay').onclick = () => playOpen();
   $('zin2').onclick = () => {
