@@ -33,6 +33,17 @@ OUT
   [[ "$output" == *"Whorl allows"* ]]
 }
 
+@test "passes on the same warning with the plain-text bullet" {
+  fake_claude 1 <<'OUT'
+‼ Found 1 warning:
+  > root: CLAUDE.md at the plugin root is not loaded as project context. To ship context, use a skill.
+× Validation failed (--strict treats warnings as errors)
+OUT
+  run "$script" .
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"Whorl allows"* ]]
+}
+
 @test "fails when another warning comes with it" {
   fake_claude 1 <<'OUT'
 ⚠ Found 2 warnings:
