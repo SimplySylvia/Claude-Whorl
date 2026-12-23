@@ -298,7 +298,7 @@ whorl/
 | `whorl` CLI | `map`, `check --delta`, `watch`, `history`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
 | Graph store | `.whorl/graph.db`, re-indexed by file hash; exports `graph.json` and `findings.json` for the viewer | SQLite |
 | MCP server | `whorl serve` over stdio, declared in `.mcp.json` | MCP Python SDK |
-| Viewer | Static single-file HTML that loads `graph.json` and `findings.json`; no server needed | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
+| Viewer | Static single-file HTML, no server needed. It reads the map from `data.js` beside it, which carries `graph.json` and `findings.json`, because a page opened from disk may not fetch files | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
 | Hooks | Keep the map fresh, report deltas, check agent citations, save agent reports | bash + jq, like Quorum |
 | Agent | Auditor (triage, explain) | Claude Code subagent |
 | Skills | User commands and Claude-run guidance | `SKILL.md` + `steps.md` |
@@ -496,7 +496,7 @@ Goal: an installable plugin that opens the viewer on the Shopfront fixture, load
 4. Port the viewer into `viewer/src/` along the prototype's section banners; add `build.mjs` (esbuild) to emit one self-contained `dist/index.html`; replace `const G=` with a loader. Keep the prototype's styles for this step, so a screenshot diff against v4.28 proves the port changed nothing.
 5. Port the prototype's inspection checks to Playwright (`tests/viewer/`) and the per-render blink detector, plus a behaviour test for every shortcut, gesture and navigation rule under Viewer requirements.
 6. Replace the styles with the design system's (see Look), one area per commit: tokens, map drawing, floating bars, inspector, dialogs, phone. The behaviour tests from step 5 must still pass.
-7. `/whorl:open` copies `dist/index.html` and the JSON files into `.whorl/view/` and opens it.
+7. `/whorl:open` copies `dist/index.html` into `.whorl/view/`, writes the map beside it as `data.js`, and opens it.
 
 Gate:
 
@@ -694,7 +694,7 @@ Read PRD.md before any change. The look comes from the Exocortex design system a
 ## Checks
 claude plugin validate --strict .
 pytest engine/ && bats -r tests/ && node --test tests/viewer/*.test.mjs && shellcheck hooks/*.sh engine/whorl
-npm --prefix viewer run build && npx playwright test tests/viewer
+npm --prefix viewer run build && npm --prefix tests/viewer test
 ```
 
 The `prototype/` folder (the v4.28 HTML and `notes/`) ships beside this PRD and goes into the repo unchanged, so Claude Code can read the reference.

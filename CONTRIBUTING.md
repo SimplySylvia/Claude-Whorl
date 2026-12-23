@@ -14,6 +14,15 @@ shellcheck hooks/*.sh engine/whorl assets/src/*.sh
 pytest engine/
 bats -r tests/
 node --test tests/viewer/*.test.mjs
+npm --prefix viewer run check       # viewer/dist/index.html is what viewer/src/ builds
+npm --prefix tests/viewer test      # Playwright, on the built viewer
+```
+
+The last two need `npm --prefix viewer ci && npm --prefix tests/viewer ci` once. After a change under `viewer/src/`, run
+`npm --prefix viewer run build` and commit `viewer/dist/index.html` with it. To look at the viewer on the sample map:
+
+```bash
+node viewer/build.mjs --with fixtures/shopfront /tmp/whorl.html
 ```
 
 CI runs them on every pull request and every push to `main`: shellcheck, pytest and bats on Linux and on macOS

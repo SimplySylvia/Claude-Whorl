@@ -14,17 +14,17 @@ Read PRD.md before any change. The UI has two references. Look: the Exocortex de
 ## Checks
 assets/src/validate-strict.sh .
 pytest engine/ && bats -r tests/ && node --test tests/viewer/*.test.mjs && shellcheck hooks/*.sh engine/whorl assets/src/*.sh
-npm --prefix viewer run build && npx playwright test tests/viewer
+npm --prefix viewer run build && npm --prefix tests/viewer test
 
 ## Verification Commands
 <!-- Managed by /quorum:init-pipeline. Keep in sync with .claude/hooks/verify-completion.sh, which runs the fast checks. -->
-- **Setup:** `[ ! -f viewer/package-lock.json ] || npm --prefix viewer ci`
+- **Setup:** `npm --prefix viewer ci && npm --prefix tests/viewer ci`
 - **Build:** `npm --prefix viewer run build`
 - **Typecheck:** `assets/src/validate-strict.sh .`
 - **Lint:** `{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; } && shellcheck assets/src/*.sh`
 - **Test:** `{ [ ! -d engine ] || pytest engine/; } && bats -r tests/ && node --test tests/viewer/*.test.mjs`
 - **Dev / start:** none
-- **Final proof only (not in Stop hook):** `npx playwright test tests/viewer`
+- **Final proof only (not in Stop hook):** `npm --prefix tests/viewer test`
 
 Shellcheck and pytest are guarded: each runs once its files exist (`hooks/*.sh`, `engine/`), so the hook enforces them as code lands. Typecheck is `claude plugin validate --strict .` through `assets/src/validate-strict.sh`, which allows only the root-CLAUDE.md warning, as Claude-Quorum's allows its bin/ one.
 

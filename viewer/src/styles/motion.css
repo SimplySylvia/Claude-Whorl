@@ -1,0 +1,99 @@
+/* ===== v4.25 motion: one set of tokens, entry and exit for every floating surface ===== */
+:root{--e-std:cubic-bezier(.2,0,0,1);--e-out:cubic-bezier(.05,.7,.1,1);--e-in:cubic-bezier(.3,0,.8,.15);--d1:110ms;--d2:180ms;--d3:260ms;--d4:360ms}
+/* menus, popovers, minimap, legend, wires: grow from their anchor, shrink back out */
+.menu,.pop2,.seltb .sbi{transition:opacity var(--d2) var(--e-out),transform var(--d2) var(--e-out),display var(--d2) allow-discrete,overlay var(--d2) allow-discrete}
+.menu,.pop2{transform-origin:var(--org,top left)}
+#nav .menu,#nav .pop2{--org:bottom left}#appm{--org:top left}#ctx{--org:top left}
+@starting-style{.menu:not([hidden]),.pop2:not([hidden]){opacity:0;transform:translateY(6px) scale(.96)}}
+.menu[hidden],.pop2[hidden]{opacity:0;transform:translateY(4px) scale(.97);transition-duration:var(--d1);transition-timing-function:var(--e-in)}
+/* selection toolbar: rises into place (its own transform positions it, so only fade + blur) */
+.seltb{transition:opacity var(--d2) var(--e-out),display var(--d2) allow-discrete}
+@starting-style{.seltb:not([hidden]){opacity:0}}
+.seltb[hidden]{opacity:0;transition-duration:var(--d1)}
+/* side panels: animated from JS (panelVis); the HUD follows the space they free */
+.app:not(.m) .bl,.app:not(.m) .cnote,.app:not(.m) .drawer{transition:left var(--d3) var(--e-std),right var(--d3) var(--e-std)}
+/* palette and dialogs: backdrop fades, card scales up */
+.pal{transition:opacity var(--d2) var(--e-out),display var(--d2) allow-discrete,overlay var(--d2) allow-discrete}
+.pal>*{transition:transform var(--d3) var(--e-out),opacity var(--d2) var(--e-out)}
+@starting-style{.pal:not([hidden]){opacity:0}.pal:not([hidden])>*{transform:translateY(-8px) scale(.97);opacity:0}}
+.pal[hidden]{opacity:0;transition-duration:var(--d1)}
+.dlg{transition:opacity var(--d2) var(--e-out),display var(--d2) allow-discrete;opacity:0}.dlg.on{opacity:1}
+.dlg>div{transition:transform var(--d3) var(--e-out)}
+@starting-style{.dlg.on{opacity:0}.dlg.on>div{transform:translateY(10px) scale(.97)}}
+/* toast slides up and fades; leaves downward */
+.toast{transition:opacity var(--d2) var(--e-out),transform var(--d3) var(--e-out),display var(--d3) allow-discrete;opacity:0;transform:translate(-50%,8px)}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+@starting-style{.toast.on{opacity:0;transform:translate(-50%,10px)}}
+/* buttons: colour eases, a press gives a small squeeze */
+.hud button,.panel button,.menu button,.pal button,.tbar button,.vseg button,.seltb button,.hb{transition:background-color var(--d1) var(--e-std),color var(--d1) var(--e-std),border-color var(--d1) var(--e-std),box-shadow var(--d1) var(--e-std),transform var(--d1) var(--e-std)}
+.hud button:active:not(:disabled),.panel button:active:not(:disabled),.tbar button:active:not(:disabled),.seltb button:active:not(:disabled),.hb:active:not(:disabled),.menu button:active{transform:scale(.96)}
+/* tab indicators that glide */
+.vseg,.itabs,.tabs,.dtabs{position:relative}
+.tind{position:absolute;left:0;pointer-events:none;transition:transform var(--d3) var(--e-out),width var(--d3) var(--e-out),opacity var(--d2)}
+.vseg .tind{border-radius:var(--vseg-in);background:var(--ink);z-index:0}
+.vseg.hasind button{position:relative;z-index:1}.vseg.hasind button[aria-selected=true]{background:transparent}
+.itabs .tind,.tabs .tind,.dtabs .tind{height:2px;border-radius:2px;background:var(--ink);z-index:1}
+.itabs.hasind button[aria-selected=true],.tabs.hasind button[aria-selected=true],.dtabs.hasind button[aria-selected=true]{border-bottom-color:transparent}
+/* inspector content fades up when it switches to another item */
+#ibody.swapin>*{animation:lmswap var(--d3) var(--e-out) both}
+@keyframes lmswap{from{opacity:0;transform:translateY(6px)}}
+/* a newly selected box: ring settles in from slightly larger */
+svg.selx .n.sel .selr{animation:lmselin var(--d3) var(--e-out) both;transform-box:fill-box;transform-origin:center}
+@keyframes lmselin{from{opacity:0;transform:scale(1.06)}}
+/* the old drawing that fades out over the new one during a crossfade */
+svg g.xold{pointer-events:none}
+@media (prefers-reduced-motion:reduce){.menu,.pop2,.seltb,.panel,.pal,.pal>*,.dlg,.dlg>div,.toast,.tind,.hud button,.panel button,.bl{transition:none!important}#ibody.swapin>*,svg.selx .n.sel .selr{animation:none!important}}
+
+/* v4.26: entry animations keep one clock (--introD, set on every render) so a redraw mid-intro never blinks boxes out */
+svg.intro .n{animation-delay:calc(var(--rd,0ms) + var(--introD,0ms))}
+svg.intro .e path.dr{animation-delay:calc(var(--rd,0ms) + var(--introD,0ms))}
+svg.rising .n:not(.via){animation-delay:calc(.18s + var(--introD,0ms))}
+svg.rising .n.via .ol{animation-delay:var(--introD,0ms)}
+
+/* v4.26 lens entrances */
+svg.lin-heat .hmapf ellipse{animation:lmbloom .75s var(--e-out) both;transform-box:fill-box;transform-origin:center}
+svg.lin-heat .hmapf ellipse:nth-child(3n+2){animation-delay:70ms}svg.lin-heat .hmapf ellipse:nth-child(3n){animation-delay:140ms}
+@keyframes lmbloom{from{transform:scale(.25);opacity:0}}
+svg.lin-heat .hrg{animation:lmsweep .8s var(--e-out) .15s both}
+@keyframes lmsweep{from{stroke-dasharray:0 100}}
+svg.lin-mod .mreg .mfill{animation:lmregion .5s var(--e-out) both;transform-box:fill-box;transform-origin:center}
+@keyframes lmregion{from{opacity:0;transform:scale(.96)}}
+svg.lin-mod .mreg .mtab,svg.lin-mod .mchip{animation:lmfadein .35s var(--e-out) .18s both}
+svg.lin-only .n.dim,svg.lin-only .e.dim,svg.lin-only .n.dimp{animation:lmdim .45s var(--e-std) both}
+@keyframes lmdim{from{opacity:1}}
+svg.lin-only .n:not(.dim):not(.dimp) .ol{animation:lmpulse1 .9s var(--e-out) both}
+@keyframes lmpulse1{40%{stroke-width:4}}
+.e.win path.dr{display:inline;stroke-width:3.4;stroke-dasharray:1 1;stroke-dashoffset:1;opacity:.9;animation:lmdraw .8s var(--e-out) both}
+.e.win>path:not(.dr):not(.fl){animation:lmfadein .45s var(--e-out) .15s both}
+@media (prefers-reduced-motion:reduce){svg[class*=lin-] *{animation:none!important}}
+
+/* v4.28 lens exits: the copy of the old drawing shows only what is leaving */
+svg g.xold.lx *{visibility:hidden}
+svg g.xold.lx-heat :is(.hmapf,.hmapf *,.hmap,.hmap *,.hmfield,.hmfield *,.hmw,.hmends,.hrg,.hrg-t){visibility:visible}
+svg g.xold.lx-heat .hmapf ellipse{animation:lmbloomout .5s var(--e-std) forwards;transform-box:fill-box;transform-origin:center}
+svg g.xold.lx-heat .hmapf ellipse:nth-child(3n+2){animation-delay:50ms}svg g.xold.lx-heat .hmapf ellipse:nth-child(3n){animation-delay:100ms}
+@keyframes lmbloomout{to{transform:scale(.25);opacity:0}}
+svg g.xold.lx-heat :is(.hmap,.hmfield,.hmw,.hmends){animation:lmfadeout .45s var(--e-std) forwards}
+svg g.xold.lx-heat .hrg{animation:lmunsweep .4s var(--e-std) forwards}svg g.xold.lx-heat .hrg-t{animation:lmfadeout .4s var(--e-std) forwards}
+@keyframes lmunsweep{to{stroke-dasharray:0 100;opacity:0}}
+@keyframes lmfadeout{to{opacity:0}}
+svg g.xold.lx-mod :is(.mreg,.mreg *,.mchip,.mchip *){visibility:visible}
+svg g.xold.lx-mod :is(.mtab,.mchip){animation:lmfadeout .2s var(--e-std) forwards}
+svg g.xold.lx-mod .mfill{animation:lmregionout .42s var(--e-std) .06s forwards;transform-box:fill-box;transform-origin:center}
+@keyframes lmregionout{to{opacity:0;transform:scale(.96)}}
+svg g.xold.lx-wire :is(.e.wout,.e.wout *){visibility:visible}
+svg g.xold.lx-wire .e.wout path.dr{display:inline;stroke-width:3.4;stroke-dasharray:1 1;stroke-dashoffset:0;opacity:.9;animation:lmerase .5s var(--e-std) forwards}
+svg g.xold.lx-wire .e.wout>:not(.dr){animation:lmfadeout .4s var(--e-std) .08s forwards}
+@keyframes lmerase{to{stroke-dashoffset:-1;opacity:0}}
+/* what the lens had dimmed or stepped back eases back to full strength */
+svg.lout-only .n.undim,svg.lout-only .e{animation:lmundim .45s var(--e-std) both}
+@keyframes lmundim{from{opacity:.3}}
+svg.lout-mod :is(.e,.cmt,.hull){animation:lmundim2 .4s var(--e-std) both}
+@keyframes lmundim2{from{opacity:.5}}
+@media (prefers-reduced-motion:reduce){svg g.xold{display:none}svg[class*=lout-] *{animation:none!important}}
+
+/* v4.28: the compare banner, heat key and module key slide and fade in and out with their lens */
+.app:not(.m) .banner{transition:opacity var(--d3) var(--e-std),transform var(--d3) var(--e-std),display var(--d3) allow-discrete;opacity:0;transform:translateY(-6px)}
+.app:not(.m) .banner.on{opacity:1;transform:none}
+@starting-style{.app:not(.m) .banner.on{opacity:0;transform:translateY(-6px)}}
+@media (prefers-reduced-motion:reduce){.banner{transition:none!important}}
