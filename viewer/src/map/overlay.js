@@ -254,14 +254,8 @@ function transitionChip(x0, y, [m, a, b]) {
 function queryChip(x, y, n) {
   const key = `${S.cur}#${n.id}`,
     [text, severity] = QCHIP[key],
-    table = G[DATA_MAP].nodes.find(m => m.go === `${S.cur}:${n.id}`)?.id;
-  return chip(
-    x,
-    y,
-    `⛁ ${text}`,
-    `qc ${severity}`,
-    `data-cgo="${DATA_MAP}:${table ?? (/receipt/i.test(key) ? 'c-receipt' : 't-orders')}"`,
-  );
+    table = G[DATA_MAP]?.nodes.find(m => m.go === `${S.cur}:${n.id}`)?.id;
+  return chip(x, y, `⛁ ${text}`, `qc ${severity}`, table ? `data-cgo="${DATA_MAP}:${table}"` : '');
 }
 
 /**

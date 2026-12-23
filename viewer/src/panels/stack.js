@@ -2,7 +2,7 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { G, REPO, SYSICO, SYSLOGO, TECH } from '../data/index.js';
+import { G, REPO, SAMPLE, SYSICO, SYSLOGO, TECH } from '../data/index.js';
 import { focusOn, tween, view } from '../map/camera.js';
 import { PICTOGRAMS, logoTag } from '../map/icons.js';
 import { render } from '../map/render.js';
@@ -119,13 +119,13 @@ export function drawStack() {
       .map(serviceCard)
       .join('');
   $('pStack').innerHTML =
-    `<div class="dh"><h2 style="flex:1">Tech stack</h2><span class="pill base">sample data</span></div>` +
+    `<div class="dh"><h2 style="flex:1">Tech stack</h2>${SAMPLE ? '<span class="pill base">sample data</span>' : ''}</div>` +
     (part
       ? `<p class="slab">This part of the codebase</p>${part}`
       : '<p class="note">Pick a box to see the stack of that part of the codebase. Below is the whole system.</p>') +
     `<p class="slab">Whole system · ${esc(G.system.title)}</p>` +
     [totals(items), versionDrift(items), categories(items), externalServices(), reposRead()].join('') +
-    '<p class="note">From the manifests and lockfiles in each repo the indexer is given (package.json, go.mod, pyproject.toml, Terraform), joined by service name; hosting comes from Datadog service tags. Services seen only in traces show up without a repo. Logos: Simple Icons (CC0); marks belong to their owners.</p>';
+    '<p class="note">From the manifests and lockfiles in each repo the indexer is given (package.json, go.mod, pyproject.toml, Terraform), joined by service name; hosting comes from production service tags. Services seen only in traces show up without a repo. Logos: Simple Icons (CC0); marks belong to their owners.</p>';
   $('pStack')
     .querySelectorAll('[data-sgo]')
     .forEach(b => (b.onclick = () => showService(b.dataset.sgo)));

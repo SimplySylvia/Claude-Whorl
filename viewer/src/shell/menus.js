@@ -234,9 +234,9 @@ export function initSystemMenu() {
     } else if (k === 'tree') showTab('layers', { snap: 'half' });
     else if (k.startsWith('mode:')) setMode(k.slice(5));
     else if (k === 'integ') showIntegrations();
-    else if (k === 'rt:risk') {
+    else if (k.startsWith('rt:')) {
       S.mode = 'runtime';
-      setGraph('system', { node: 'risk' });
+      setGraph('system', { node: k.slice(3) });
     }
   });
 }

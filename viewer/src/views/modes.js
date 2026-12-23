@@ -2,7 +2,7 @@
 
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { DATA_MAP, FIRST_FLOW, G, RT, SMW, STATES_MAP } from '../data/index.js';
+import { DATA_MAP, FIRST_FLOW, G, MEASURED, RT, SMW, STATES_MAP } from '../data/index.js';
 import { setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { defaultTrail } from '../model/graph.js';
@@ -84,8 +84,7 @@ export function setMode(m) {
       render();
       refresh();
     }
-    if (m === 'runtime' && was !== 'runtime')
-      toast('Runtime from Datadog: env:prod, last 24 h. Boxes over their latency budget glow.');
+    if (m === 'runtime' && was !== 'runtime') toast(`Runtime from ${MEASURED}. Boxes over their latency budget glow.`);
   }
 }
 

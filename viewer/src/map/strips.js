@@ -11,7 +11,7 @@
 import { esc } from '../core/dom.js';
 import { formatMs, formatRate } from '../core/format.js';
 import { S } from '../core/state.js';
-import { G, RT, SMSYS, SMW } from '../data/index.js';
+import { G, MEASURED, RT, SMSYS, SMW } from '../data/index.js';
 import { SEVERITIES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { healthOf } from '../model/health.js';
@@ -56,8 +56,7 @@ function chipTip(t, cl, n, gr) {
   if (t === '↻ loop') return 'Part of a loop|A wire from this box leads back into the same loop.';
   if (/inside$/.test(t)) return `${t.replace('▸ ', '')}|Open the box to go one layer down.`;
   if (cl === 'io') return `Wires: ${t}|Calls into and out of this box on this layer.`;
-  if (cl === 'bad' || cl === 'warn' || /p95|rps|err/.test(t))
-    return `Runtime: ${t}|From Datadog, production, last 24 hours.`;
+  if (cl === 'bad' || cl === 'warn' || /p95|rps|err/.test(t)) return `Runtime: ${t}|From ${MEASURED}.`;
   return t;
 }
 

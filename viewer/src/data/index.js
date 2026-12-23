@@ -19,6 +19,9 @@ export const APP = graph.app;
 export const START = at;
 /** Whether this is the demo's sample app, which also gets the demo's invented notes. */
 export const SAMPLE = graph.graph_rev === 'shopfront-1';
+/** Where the production numbers come from and the time they cover, or nothing when the map has none. */
+export const MEASURED = graph.runtime ? `${graph.runtime.source} · ${graph.runtime.window}` : '';
+
 /** How many loops the map has. */
 export const LOOPS = graph.loops.length;
 

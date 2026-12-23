@@ -45,7 +45,7 @@ export const WIRE_GROUPS = [
   ['events', 'Events and queues', 'emits, subscribes and async hand-offs'],
   ['data', 'Data', 'Reads and writes to tables and stores'],
   ['loops', 'Loops and retries', 'Back edges, retries and continues'],
-  ['traces', 'Seen in traces', 'Runtime-only connections from Datadog'],
+  ['traces', 'Seen in traces', 'Connections only seen in production'],
 ];
 
 /**
@@ -111,7 +111,7 @@ function wireTip(gr, e, k) {
     return n ? n.label : id;
   };
   const w = e.trace
-    ? ['Seen in traces', 'A connection only seen in Datadog traces, not in the code.']
+    ? ['Seen in traces', 'A connection only seen in production traces, not in the code.']
     : WIRE_KINDS[k] || WIRE_KINDS.call;
   return `${w[0]}: ${nm(e.f)} → ${nm(e.t)}${e.l ? ' (' + e.l + ')' : ''}|${w[1]}`;
 }

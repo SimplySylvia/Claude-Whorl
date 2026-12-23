@@ -3,7 +3,7 @@
 import { $, MODK, app, esc } from '../core/dom.js';
 import { announce, copy, dialog, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { APP, RT, SAMPLE } from '../data/index.js';
+import { APP, MEASURED, SAMPLE } from '../data/index.js';
 import { applyView, busy, fit, fitView, putFitView, putView, tween } from '../map/camera.js';
 import { up, zoomAt } from '../map/navigate.js';
 import { render } from '../map/render.js';
@@ -178,7 +178,9 @@ function initMapButtons() {
       a = app.getBoundingClientRect();
     openSystemMenu(r.left - a.left, r.bottom - a.top + 8);
   };
-  if (!Object.keys(RT).length) $('bDD').textContent = 'No production data';
+  $('bDD').textContent = MEASURED ? MEASURED.split(' · ')[0] : 'No production data';
+  if (MEASURED)
+    $('bDD').prepend(Object.assign(document.createElement('span'), { className: 'dot', ariaHidden: 'true' }));
   $('bDD').onclick = () => showIntegrations();
   $('bPlay').onclick = () => playOpen();
 }

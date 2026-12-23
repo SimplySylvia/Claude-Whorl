@@ -79,12 +79,13 @@ function farTitle(n, gr) {
   for (const [tryout, rows] of [
     [26, 1],
     [23, 2],
+    [22, 2],
     [18, 3],
   ]) {
     size = tryout;
     const letter = size * (0.6 + 0.14 * capitals),
       first = Math.floor((BOX_W - 60) / letter),
-      rest = Math.floor((BOX_W - 34) / letter);
+      rest = Math.floor((BOX_W - 24) / letter);
     lines = wrapLines(n.label, [first, rest, rest].slice(0, rows));
     if (!lines.at(-1)?.endsWith('…') && !lines.some(line => line.endsWith('-'))) break;
   }

@@ -118,7 +118,7 @@ function whyEmpty() {
   if (S.tab === 'new') return 'Nothing new on this branch.';
   if (S.tab === 'dis')
     return 'Nothing dismissed yet. Dismiss a finding with a reason and it stays dismissed after rebuilds.';
-  return 'No findings here. 24 rules ran over 611 loops.';
+  return `No findings here. ${Object.keys(RULES).length} rules ran over ${LOOPS} loops.`;
 }
 
 /**

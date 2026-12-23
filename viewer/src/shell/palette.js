@@ -3,7 +3,7 @@
 import { $, MODK, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { F, G } from '../data/index.js';
+import { F, G, PLAY } from '../data/index.js';
 import { fit, fitView, putFitView, tween } from '../map/camera.js';
 import { goToBox, up } from '../map/navigate.js';
 import { severityIcon } from '../map/severity.js';
@@ -54,13 +54,10 @@ const COMMANDS = [
     () => document.querySelector(`[data-bgc=${v}]`).click(),
   ]),
   ['View: Logic', '1', () => setMode('logic')],
-  ['View: Runtime (Datadog)', '2', () => setMode('runtime')],
-  ['View: Data (Postgres map)', '3', () => setMode('data')],
+  ['View: Runtime', '2', () => setMode('runtime')],
+  ['View: Data', '3', () => setMode('data')],
   ['View: State machines', '4', () => setMode('states')],
-  ['Play through: card declined', '', () => playOpen('declined')],
-  ['Play through: card approved', '', () => playOpen('approved')],
-  ['Play through: order.created replay', '', () => playOpen('replay')],
-  ['Play through: CartPage render loop', '', () => playOpen('cart')],
+  ...Object.entries(PLAY).map(([id, { title }]) => ['Play through: ' + title, '', () => playOpen(id)]),
   ['Integrations', '', () => showIntegrations()],
   ...['dark', 'light', 'system'].map(v => [
     'Theme: ' + v,

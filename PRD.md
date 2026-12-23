@@ -512,10 +512,10 @@ Goal: an installable plugin that opens the viewer on the Shopfront fixture, load
 
 Gate:
 
-- [ ] `claude plugin validate --strict .` passes in CI
-- [ ] After step 4, the viewer on the fixture matches the v4.28 prototype (screenshot diff per layer and view under 1% of pixels)
-- [ ] After step 6, every behaviour test still passes, no style outside `viewer/src/design/` names a raw colour, and Sylvia has approved the screenshots against the boards. The approved screenshots become the baseline, and later PRs stay under 1% of pixels unless they say what changes
-- [ ] Playwright inspection reports zero issues; axe-core AA passes
+- [x] `claude plugin validate --strict .` passes in CI
+- [x] After step 4, the viewer on the fixture matches the v4.28 prototype (screenshot diff per layer and view under 1% of pixels)
+- [x] After step 6, every behaviour test still passes, no style outside `viewer/src/design/` names a raw colour, and Sylvia has approved the screenshots against the boards. The approved screenshots become the baseline, and later PRs stay under 1% of pixels unless they say what changes
+- [x] Playwright inspection reports zero issues; axe-core AA passes
 
 ### Phase 1: Loops you can see (TypeScript)
 

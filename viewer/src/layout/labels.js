@@ -78,6 +78,29 @@ export function placeLabels(gr) {
 }
 
 /**
+ * List the straight parts of a path.
+ *
+ * Parameters
+ * ----------
+ * pts : Array<Object>
+ *     The path.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     Each part's `a`, `b` and `length`. Two lines that carry straight on count as one, so its middle can hold a label.
+ */
+function straightRuns(pts) {
+  const corners = pts.filter((p, i) => {
+    const [before, after] = [pts[i - 1], pts[i + 1]];
+    return !before || !after || !((before.x === p.x && p.x === after.x) || (before.y === p.y && p.y === after.y));
+  });
+  return corners
+    .slice(1)
+    .map((b, i) => ({ a: corners[i], b, length: Math.abs(b.x - corners[i].x) + Math.abs(b.y - corners[i].y) }));
+}
+
+/**
  * Find the best place for one label.
  *
  * Parameters
@@ -95,10 +118,7 @@ export function placeLabels(gr) {
  *     The place, from `labelAt`.
  */
 function bestSpot(pts, size, taken) {
-  const segments = pts
-    .slice(1)
-    .map((b, i) => ({ a: pts[i], b, length: Math.abs(b.x - pts[i].x) + Math.abs(b.y - pts[i].y) }))
-    .sort((x, y) => y.length - x.length);
+  const segments = straightRuns(pts).sort((x, y) => y.length - x.length);
   let best = null,
     least = Infinity;
   segments.forEach((segment, rank) => {
@@ -162,10 +182,12 @@ function labelAt({ a, b }, t, side, { w, h }) {
  *     The score. Lower is better.
  */
 function spotCost({ x, y, r }, { a, b, length }, { w, h, drawn }, { solid, edges, placed, others }) {
+  // The rest of the space beside the words is for a badge, which an arrow or a wire may pass under.
+  const words = { ...r, l: x - drawn / 2, r: x + drawn / 2 };
   let cost = 0;
   if (a.x === b.x && w > length) cost += 40;
   if (a.y === b.y && w > length - 16) cost += 220;
-  for (const s of solid) if (touches(r, s)) cost += 2000;
+  for (const s of solid) if (touches(s.tip ? words : r, s)) cost += 2000;
   for (const p of placed) if (touches(r, p)) cost += 1500;
   for (const line of edges) {
     const gap = Math.abs(line.upright ? line.at - x : line.at - y),
@@ -174,8 +196,16 @@ function spotCost({ x, y, r }, { a, b, length }, { w, h, drawn }, { solid, edges
         : gap < h / 2 + 6 && r.r > line.from && r.l < line.to;
     if (near) cost += gap <= (line.upright ? w : h) / 6 ? 25 : 1200;
   }
+  // From the words to their own wire. Another wire in between would seem to be the one they name.
+  const reach =
+    a.y === b.y
+      ? { ...words, t: Math.min(words.t, a.y), b: Math.max(words.b, a.y) }
+      : { ...words, l: Math.min(words.l, a.x), r: Math.max(words.r, a.x) };
   for (const other of others)
-    for (let i = 1; i < other.length; i++) if (segHits(other[i - 1], other[i], r, 0)) cost += 60;
+    for (let i = 1; i < other.length; i++) {
+      if (segHits(other[i - 1], other[i], words, 0)) cost += 1300;
+      else if (segHits(other[i - 1], other[i], reach, -1)) cost += 100;
+    }
   return cost;
 }
 
@@ -190,7 +220,7 @@ function spotCost({ x, y, r }, { a, b, length }, { w, h, drawn }, { solid, edges
  * Returns
  * -------
  * Array<Object>
- *     Rectangles: captions, group titles, boxes with their chips, and the ends of wires.
+ *     Rectangles: captions, group titles, boxes with their chips, and the ends of wires, which have `tip`.
  */
 function obstacles(gr) {
   const captions = cycles(gr)
@@ -209,7 +239,7 @@ function obstacles(gr) {
   return [
     ...captions.concat(gr._lay.heads).map(r => grow(r, 4)),
     ...boxes.map(r => grow(r, SPACE.label)),
-    ...ends.map(({ x, y }) => grow({ l: x, r: x, t: y, b: y }, 6)),
+    ...ends.map(({ x, y }) => ({ ...grow({ l: x, r: x, t: y, b: y }, 6), tip: true })),
   ];
 }
 

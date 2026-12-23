@@ -27,12 +27,27 @@ const TINY = {
 
 test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
 
+test('with no production data, the page says so', async ({ page }) => {
+  await openMap(page, TINY);
+  await expect(page.locator('#bDD')).toHaveText('No production data');
+  await page.keyboard.press('2');
+  await expect(page.locator('.toast')).toContainText('This map has no production data');
+});
+
 test('every view, panel and menu works, and none mentions the sample', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));
   await openMap(page, TINY);
   const text = [];
   const read = async () => text.push(await page.evaluate(() => document.getElementById('app').innerText + document.getElementById('dlg').innerText));
+  await page.keyboard.press('/');
+  for (const word of ['play through', 'datadog', 'sample']) {
+    await page.locator('#q').fill(word);
+    await read();
+  }
+  await page.locator('#q').fill('');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#pal')).toBeHidden();
   for (const key of ['2', '3', '4', '1', 'p', 't', 't', 'f', 'f', '`', '?', 'Escape', '/', 'Escape', 'w', 'w']) {
     await page.keyboard.press(key);
     await page.waitForTimeout(60);
@@ -51,7 +66,7 @@ test('every view, panel and menu works, and none mentions the sample', async ({ 
   await expect.poll(async () => (await where(page)).cur).toBe('lp-a');
   await read();
   expect(errors).toEqual([]);
-  expect(text.join('\n').match(/.*(shopfront|payment|stripe|retry-payments|611|risk-svc).*/gi)).toBeNull();
+  expect(text.join('\n').match(/.*(shopfront|payment|stripe|retry-payments|611|risk-svc|sample data|env:prod|card declined).*/gi)).toBeNull();
 });
 
 for (const [at, state] of [

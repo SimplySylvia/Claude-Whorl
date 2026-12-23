@@ -184,7 +184,7 @@ export function fit() {
   // On a phone it keeps a size that can be read, and centres on what matters.
   // On a wide page it stops at 33%, below which far titles, 26 units high, would be under 8.5 px.
   if (S.mobile) {
-    k = Math.max(0.28, Math.min(1, W / (x1 - x0)));
+    k = Math.max(0.32, Math.min(1, W / (x1 - x0)));
   } else k = Math.max(0.33, k);
   if ((x1 - x0) * k > W + 1 || (y1 - y0) * k > H + 1) {
     const sel = gr.nodes.find(n => n.id === S.selNode);

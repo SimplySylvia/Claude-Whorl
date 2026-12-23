@@ -17,7 +17,6 @@
 | [`quality.spec.mjs`](quality.spec.mjs) | Nothing on the map overlaps, a layer change redraws once, and axe finds no AA failure (PRD.md, "Viewer quality gates"). |
 | [`other-map.spec.mjs`](other-map.spec.mjs) | The viewer works on a map that isn't the sample. |
 | [`pages.mjs`](pages.mjs) | Opens the built viewer, and the demo it was ported from, on the Shopfront map. |
-| [`known.mjs`](known.mjs) | What the checks find that the v4.28 demo has too. The port keeps the demo as it is, so these are written down here instead of fixed. |
 | [`playwright.config.mjs`](playwright.config.mjs) | How Playwright runs the viewer's tests. |
 
 `WHORL_PAGE=demo` runs the behaviour tests on the demo instead, to tell a bug in the port from one it inherited.
