@@ -7,4 +7,4 @@ argument-hint: "[PR]"
 
 # /whorl:review-pr
 
-**Not built yet.** PRD.md, build plan Phase 2, step 6. Until then, tell the user this command isn't available yet and stop.
+**Set aside for now** (PRD.md, "Set aside for later"); it has no build-plan step. Until then, tell the user this command isn't available yet and stop.

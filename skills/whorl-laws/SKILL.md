@@ -5,4 +5,4 @@ description: What Whorl is, its rules (scripts own facts, agents own words), and
 
 # whorl-laws
 
-**Not built yet.** PRD.md, build plan Phase 1, step 10. Until then, don't use this skill.
+**Not built yet.** PRD.md, build plan Phase 1, step 11. Until then, don't use this skill.

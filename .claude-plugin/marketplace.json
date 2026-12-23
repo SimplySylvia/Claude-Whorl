@@ -8,7 +8,7 @@
     {
       "name": "whorl",
       "source": "./",
-      "description": "Zoomable map of an app's logic loops with deterministic bad-logic findings, plus agents that triage and fix them with receipts."
+      "description": "Zoomable map of an app's logic loops with deterministic bad-logic findings, plus an agent that triages and explains them. It never changes your code."
     }
   ]
 }

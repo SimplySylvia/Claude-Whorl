@@ -5,4 +5,4 @@ description: Give Whorl's flows and systems short friendly names, stored as labe
 
 # label-clusters
 
-**Not built yet.** PRD.md, build plan Phase 2, step 7. Until then, don't use this skill.
+**Not built yet.** PRD.md, build plan Phase 2, step 9. Until then, don't use this skill.
