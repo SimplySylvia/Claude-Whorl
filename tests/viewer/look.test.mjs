@@ -1,18 +1,68 @@
-// PRD.md, "Look": colours, type, corners and shadows come from the design system's copy in viewer/src/design/, and from nowhere else.
+/** Colours, type, corners and shadows come from `viewer/src/design/` and nowhere else (PRD.md, "Look"). */
+
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 
+/** The viewer's source folder. */
 const src = fileURLToPath(new URL('../../viewer/src/', import.meta.url));
+
+/**
+ * Read a file of the viewer.
+ *
+ * Parameters
+ * ----------
+ * name : string
+ *     Its path in `viewer/src/`.
+ *
+ * Returns
+ * -------
+ * string
+ *     What it says.
+ */
 const read = name => fs.readFileSync(src + name, 'utf8');
+
+/**
+ * List the files of one kind in a folder of the viewer.
+ *
+ * Parameters
+ * ----------
+ * dir : string
+ *     The folder in `viewer/src/`, with its slash.
+ * ext : string
+ *     The end of their names.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     Their paths, sorted.
+ */
 const list = (dir, ext) => fs.readdirSync(src + dir).filter(f => f.endsWith(ext)).sort().map(f => dir + f);
+
+/** Every script of the viewer. */
 const scripts = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js')).map(f => f.replaceAll('\\', '/')).sort();
+/** Every style sheet outside the design folder, and every file that can hold a style in its code. */
 const styles = list('styles/', '.css'), code = [...scripts, 'index.html'];
 
-/** Every match of `pattern`, as "file:line match". */
+/**
+ * Find every match of a pattern.
+ *
+ * Parameters
+ * ----------
+ * files : Array<string>
+ *     Files in `viewer/src/`.
+ * pattern : RegExp
+ *     What to look for, with the `g` flag.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     Each match as `file:line match`.
+ */
 const found = (files, pattern) => files.flatMap(file => read(file).split('\n').flatMap((line, i) => [...line.matchAll(pattern)].map(m => `${file}:${i + 1} ${m[0]}`)));
 
+/** A colour written as a value. */
 const COLOUR = /#(?:[0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})\b(?![-\w])|\b(?:rgb|hsl|oklch)a?\(/gi;
 
 test('no style sheet has a colour of its own', () => assert.deepEqual(found(styles, COLOUR), []));

@@ -1,15 +1,27 @@
-// PRD.md, "Viewer quality gates": nothing on the map overlaps, a layer change redraws once, and axe finds no AA failure.
+/**
+ * Nothing on the map overlaps, a layer change redraws once, and axe finds no AA failure (PRD.md, "Viewer quality
+ * gates").
+ */
+
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 import { unknown } from './known.mjs';
 import { box, graph, openViewer, settled, where } from './pages.mjs';
 
+/** The two windows everything is checked in. */
 const DEVICES = {
   desktop: { viewport: { width: 1440, height: 900 } },
   phone: { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true },
 };
 
-/** Runs in the page: every overlap on the picture it shows, in map units. */
+/**
+ * Find every overlap on the picture that shows. It runs inside the page.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     A line for each, naming the two things.
+ */
 function overlaps() {
   const { S, g, NW, NH } = window.__whorl;
   const gr = g(S.cur), world = document.getElementById('world'), out = [];
@@ -130,6 +142,7 @@ test.describe('with motion', () => {
   });
 });
 
+/** The screens axe looks at, and how to reach each. */
 const SCREENS = {
   'the system': async () => {},
   'a loop with its finding': async page => { await page.evaluate(() => { location.hash = 'lp-charge'; }); await page.keyboard.press(']'); },

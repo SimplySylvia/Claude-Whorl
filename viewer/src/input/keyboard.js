@@ -45,6 +45,7 @@ const toggleInterface = () => {
   S.bare = !S.bare;
   layout(true);
 };
+
 /**
  * Pick the pointer's tool.
  *
@@ -57,6 +58,7 @@ const setTool = tool => {
   S.tool = tool;
   layout();
 };
+
 /**
  * Press a button on the page.
  *

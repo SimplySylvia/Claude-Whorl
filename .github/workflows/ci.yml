@@ -32,13 +32,15 @@ jobs:
       - name: Install tools (macOS)
         if: runner.os == 'macOS'
         run: brew install bats-core shellcheck jq
-      - name: Install pytest
+      - name: Install pytest and numpydoc
         # jsonschema is for tests only: the engine's own schema checker is compared with it.
-        run: python -m pip install pytest jsonschema
+        run: python -m pip install pytest jsonschema numpydoc==1.11.0
       - name: shellcheck
         run: |
           files=$(ls hooks/*.sh engine/whorl assets/src/*.sh 2>/dev/null || true)
           shellcheck $files
+      - name: docstrings
+        run: python -m numpydoc lint $(git ls-files "*.py")
       - name: pytest
         run: pytest engine/
       - name: bats

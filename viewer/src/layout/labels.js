@@ -27,6 +27,7 @@ const SIDES = [0, -1, 1, -2, 2];
  *     The bigger one.
  */
 const grow = (r, by) => ({ l: r.l - by, r: r.r + by, t: r.t - by, b: r.b + by });
+
 /**
  * Tell whether two rectangles overlap.
  *

@@ -1,5 +1,6 @@
 /** What happens once the page is wired up: open the first picture, offer the tour, and let the tests in. */
 
+import { app } from './core/dom.js';
 import { S } from './core/state.js';
 import { FIRST_FLOW, G, START } from './data/index.js';
 import { place } from './input/history.js';
@@ -12,7 +13,7 @@ import { svg } from './map/surface.js';
 import { defaultTrail, graphOf } from './model/graph.js';
 import { drawConsole } from './panels/console.js';
 import { pickFinding } from './panels/finding-actions.js';
-import { app, layout } from './shell/frame.js';
+import { layout } from './shell/frame.js';
 import { tour } from './shell/tour.js';
 import { setMode } from './views/modes.js';
 

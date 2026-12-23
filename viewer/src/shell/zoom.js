@@ -1,6 +1,6 @@
 /** Zooming by button, by shortcut and to a selection. */
 
-import { $ } from '../core/dom.js';
+import { $, app } from '../core/dom.js';
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
@@ -10,7 +10,7 @@ import { busy, clampZoom, fitView, scaledAbout, tween, view } from '../map/camer
 import { svg } from '../map/surface.js';
 import { boxesIn } from '../model/findings.js';
 import { graphOf } from '../model/graph.js';
-import { app, insets } from './frame.js';
+import { insets } from './frame.js';
 import { placeSelectionBar } from './selection-bar.js';
 
 /** Zoom to the selected box, or else to the chosen finding's boxes. */

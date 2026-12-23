@@ -3,10 +3,11 @@
 import sys
 from pathlib import Path
 
-from ..mapfile import load as mapfile
 from ..mapfile.find import find
+from ..mapfile.load import load
 from ..page import browser
 from ..page.write import write_view
+from . import report
 
 SAMPLE = Path(__file__).resolve().parents[3] / "fixtures" / "shopfront"
 
@@ -51,8 +52,8 @@ def run(args):
     """
     folder = Path(args.folder)
     has_map = (folder / "graph.json").exists() and not args.sample
-    graph, findings, checked = mapfile.load(folder if has_map else SAMPLE)
-    if mapfile.report_first(checked):
+    graph, findings, checked = load(folder if has_map else SAMPLE)
+    if report.report_first(checked):
         return 1
 
     target, at = " ".join(args.target).strip(), None
@@ -70,7 +71,7 @@ def run(args):
         print("This repo has no map yet, so this is Whorl's sample app, Shopfront.")
     opened = not args.no_browser and browser.launch(page)
     print(f"{'Opened' if opened else 'Open this in a browser:'} {page}")
-    print(f"  {mapfile.summary(graph, findings)}{f', starting at {at}' if at else ''}")
+    print(f"  {report.summary(graph, findings)}{f', starting at {at}' if at else ''}")
     return 0
 
 

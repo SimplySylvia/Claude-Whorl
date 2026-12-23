@@ -21,6 +21,7 @@
  *     The picture's id and the box's own.
  */
 const split = id => { const i = id.indexOf('#'); return [id.slice(0, i), id.slice(i + 1)]; };
+
 /**
  * Get a box's own id.
  *
@@ -35,6 +36,7 @@ const split = id => { const i = id.indexOf('#'); return [id.slice(0, i), id.slic
  *     The part after the `#`.
  */
 const local = id => split(id)[1];
+
 /**
  * Drop the keys with no value. The viewer tests whether a key is there.
  *
@@ -49,6 +51,7 @@ const local = id => split(id)[1];
  *     A copy without them.
  */
 const tidy = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
 /**
  * Write yes or no the way the tables do.
  *

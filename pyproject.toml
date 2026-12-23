@@ -1,4 +1,4 @@
-# Checks the engine's docstrings: python -m numpydoc lint $(git ls-files "engine/whorl_core/*.py" "engine/tests/*.py")
+# Checks every docstring: python3 -m numpydoc lint $(git ls-files "*.py")
 # The engine is run by path and never installed, so there is no [project] here.
 [tool.numpydoc_validation]
 checks = [

@@ -1,8 +1,7 @@
 /** The pill behind the chosen tab, which slides from one to the next, and the panel's own small fade. */
 
-import { $, reducedMotion } from '../core/dom.js';
+import { $, app, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { app } from './frame.js';
 
 /** Where each row's pill was last, to start from there when the row is drawn again. */
 const lastPill = new Map();

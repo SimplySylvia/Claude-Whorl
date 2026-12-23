@@ -8,7 +8,7 @@
  * drag after the second tap zooms with one finger. A long press opens the menu.
  */
 
-import { reducedMotion } from '../core/dom.js';
+import { app, reducedMotion } from '../core/dom.js';
 import { announce } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
@@ -22,7 +22,6 @@ import { svg, world } from '../map/surface.js';
 import { boxesIn } from '../model/findings.js';
 import { graphOf } from '../model/graph.js';
 import { drawCode } from '../panels/code.js';
-import { app } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 import { openBoxMenu } from '../shell/menus.js';
 

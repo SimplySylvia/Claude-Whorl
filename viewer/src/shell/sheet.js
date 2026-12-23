@@ -1,12 +1,12 @@
 /** The sheet that holds the panels on a phone. It stops at three heights: peek, half and full. */
 
-import { $ } from '../core/dom.js';
+import { $, app } from '../core/dom.js';
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
 import { isOpen } from '../model/findings.js';
 import { pickFinding } from '../panels/finding-actions.js';
-import { app, layout, sheetHeight } from './frame.js';
+import { layout, sheetHeight } from './frame.js';
 import { drawTabs, showTab } from './tabs.js';
 
 /** The drag of the sheet, or null. */

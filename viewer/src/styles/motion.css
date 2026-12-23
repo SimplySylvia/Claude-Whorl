@@ -1,4 +1,5 @@
-/* ===== v4.25 motion: one set of tokens, entry and exit for every floating surface ===== */
+/* How things move: one set of speeds and curves, and how every floating surface comes and goes. */
+
 :root{--e-std:cubic-bezier(.2,0,0,1);--e-out:cubic-bezier(.05,.7,.1,1);--e-in:cubic-bezier(.3,0,.8,.15);--d1:110ms;--d2:180ms;--d3:260ms;--d4:360ms}
 /* menus, popovers, minimap, legend, wires: grow from their anchor, shrink back out */
 .menu,.pop2,.seltb .sbi{transition:opacity var(--d2) var(--e-out),transform var(--d2) var(--e-out),display var(--d2) allow-discrete,overlay var(--d2) allow-discrete}
@@ -44,13 +45,13 @@ svg.selx .n.sel .selr{animation:lmselin var(--d3) var(--e-out) both;transform-bo
 svg g.xold{pointer-events:none}
 @media (prefers-reduced-motion:reduce){.menu,.pop2,.seltb,.panel,.pal,.pal>*,.dlg,.dlg>div,.toast,.tind,.hud button,.panel button,.bl{transition:none!important}#ibody.swapin>*,svg.selx .n.sel .selr{animation:none!important}}
 
-/* v4.26: entry animations keep one clock (--introD, set on every render) so a redraw mid-intro never blinks boxes out */
+/* entry animations keep one clock (--introD, set on every render) so a redraw mid-intro never blinks boxes out */
 svg.intro .n{animation-delay:calc(var(--rd,0ms) + var(--introD,0ms))}
 svg.intro .e path.dr{animation-delay:calc(var(--rd,0ms) + var(--introD,0ms))}
 svg.rising .n:not(.via){animation-delay:calc(.18s + var(--introD,0ms))}
 svg.rising .n.via .ol{animation-delay:var(--introD,0ms)}
 
-/* v4.26 lens entrances */
+/* lens entrances */
 svg.lin-heat .hmapf ellipse{animation:lmbloom .75s var(--e-out) both;transform-box:fill-box;transform-origin:center}
 svg.lin-heat .hmapf ellipse:nth-child(3n+2){animation-delay:70ms}svg.lin-heat .hmapf ellipse:nth-child(3n){animation-delay:140ms}
 @keyframes lmbloom{from{transform:scale(.25);opacity:0}}
@@ -67,7 +68,7 @@ svg.lin-only .n:not(.dim):not(.dimp) .ol{animation:lmpulse1 .9s var(--e-out) bot
 .e.win>path:not(.dr):not(.fl){animation:lmfadein .45s var(--e-out) .15s both}
 @media (prefers-reduced-motion:reduce){svg[class*=lin-] *{animation:none!important}}
 
-/* v4.28 lens exits: the copy of the old drawing shows only what is leaving */
+/* lens exits: the copy of the old drawing shows only what is leaving */
 svg g.xold.lx *{visibility:hidden}
 svg g.xold.lx-heat :is(.hmapf,.hmapf *,.hmap,.hmap *,.hmfield,.hmfield *,.hmw,.hmends,.hrg,.hrg-t){visibility:visible}
 svg g.xold.lx-heat .hmapf ellipse{animation:lmbloomout .5s var(--e-std) forwards;transform-box:fill-box;transform-origin:center}
@@ -92,7 +93,7 @@ svg.lout-mod :is(.e,.cmt,.hull){animation:lmundim2 .4s var(--e-std) both}
 @keyframes lmundim2{from{opacity:.5}}
 @media (prefers-reduced-motion:reduce){svg g.xold{display:none}svg[class*=lout-] *{animation:none!important}}
 
-/* v4.28: the compare banner, heat key and module key slide and fade in and out with their lens */
+/* the compare banner, heat key and module key slide and fade in and out with their lens */
 .app:not(.m) .banner{transition:opacity var(--d3) var(--e-std),transform var(--d3) var(--e-std),display var(--d3) allow-discrete;opacity:0;transform:translateY(-6px)}
 .app:not(.m) .banner.on{opacity:1;transform:none}
 @starting-style{.app:not(.m) .banner.on{opacity:0;transform:translateY(-6px)}}

@@ -1,6 +1,6 @@
 /** The small bar above the selected box. */
 
-import { $ } from '../core/dom.js';
+import { $, app } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_H } from '../layout/sizes.js';
@@ -10,7 +10,7 @@ import { severityIcon } from '../map/severity.js';
 import { SEVERITIES, findingsAt, severityOf } from '../model/findings.js';
 import { codeOf, graphOf, kids } from '../model/graph.js';
 import { drawFindings } from '../panels/findings-list.js';
-import { app, safeArea } from './frame.js';
+import { safeArea } from './frame.js';
 import { openBoxMenu } from './menus.js';
 import { openConsole, showTab } from './tabs.js';
 

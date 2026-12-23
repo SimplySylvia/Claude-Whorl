@@ -17,6 +17,9 @@
  */
 export const $ = id => document.getElementById(id);
 
+/** The page's outermost element. */
+export const app = $('app');
+
 /**
  * Make text safe to put into HTML, in an element or an attribute.
  *

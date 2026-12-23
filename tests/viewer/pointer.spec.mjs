@@ -1,10 +1,43 @@
-// Mouse and trackpad: select, pan, zoom, cross a layer, menus, minimap, resize.
+/** Mouse and trackpad: select, pan, zoom, cross a layer, menus, minimap, resize. */
+
 import { expect, test } from '@playwright/test';
 import { box, center, emptySpot, openViewer, settled, where } from './pages.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
+
+/**
+ * Wait until the page is in a state.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ * state : Object
+ *     The parts of `where` to match.
+ *
+ * Returns
+ * -------
+ * Promise<void>
+ *     Settles when they match, and fails after a few seconds when they never do.
+ */
 const at = (page, state) => expect.poll(() => where(page)).toMatchObject(state);
 
+/**
+ * Drag with the mouse.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ * from : Object
+ *     `x` and `y` of the start, in pixels.
+ * dx : number
+ *     How far to the right.
+ * dy : number
+ *     How far down.
+ * button : string
+ *     The mouse button.
+ */
 async function drag(page, from, dx, dy, button = 'left') {
   await page.mouse.move(from.x, from.y);
   await page.mouse.down({ button });

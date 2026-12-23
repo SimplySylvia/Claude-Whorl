@@ -1,8 +1,25 @@
-// Every shortcut in PRD.md, "Viewer requirements", and in the viewer's own list (?).
+/** Every keyboard shortcut and way to move without a mouse. */
+
 import { expect, test } from '@playwright/test';
 import { box, openViewer, where } from './pages.mjs';
 
 test.use({ viewport: { width: 1440, height: 900 }, contextOptions: { reducedMotion: 'reduce' } });
+
+/**
+ * Wait until the page is in a state.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ * state : Object
+ *     The parts of `where` to match.
+ *
+ * Returns
+ * -------
+ * Promise<void>
+ *     Settles when they match, and fails after a few seconds when they never do.
+ */
 const at = (page, state) => expect.poll(() => where(page)).toMatchObject(state);
 
 test.describe('panels', () => {

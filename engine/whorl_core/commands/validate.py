@@ -1,6 +1,7 @@
 """``whorl validate``: check graph.json and findings.json before anything draws them."""
 
-from ..mapfile import load as mapfile
+from ..mapfile.load import load
+from . import report
 
 
 def add_command(commands):
@@ -31,11 +32,11 @@ def run(args):
     int
         1 when a file is missing or broken, else 0.
     """
-    graph, findings, checked = mapfile.load(args.folder)
+    graph, findings, checked = load(args.folder)
     for name, problems in checked:
         if not problems:
             print(f"✓ {name}")
-    if mapfile.report_first(checked):
+    if report.report_first(checked):
         return 1
-    print(f"  {mapfile.summary(graph, findings)}")
+    print(f"  {report.summary(graph, findings)}")
     return 0

@@ -1,10 +1,8 @@
 #!/usr/bin/env python3
 """Draw the README's diagram in a light and a dark version from one layout, so the two never drift apart.
 
-- assets/layers-*.svg: a checkout in the sample shop, followed down the four zoom layers.
-
-Run it again after changing it:
-    python3 assets/src/diagrams.py
+It writes ``assets/layers-light.svg`` and ``assets/layers-dark.svg``: a checkout in the sample shop, followed down the
+four zoom layers. Run it again after changing it: ``python3 assets/src/diagrams.py``.
 """
 import os
 from xml.sax.saxutils import escape
@@ -44,17 +42,72 @@ LABEL = ("Following a checkout down the map. System: Web app, API gateway, Payme
 
 
 def draw(theme):
+    """Draw the diagram.
+
+    Parameters
+    ----------
+    theme : str
+        A key of ``THEMES``.
+
+    Returns
+    -------
+    str
+        The whole SVG file.
+    """
     t, out = THEMES[theme], []
 
     def text(x, y, s, size, color, weight=400, anchor="start", mono=False):
+        """Add a line of text.
+
+        Parameters
+        ----------
+        x, y : float
+            Where it starts, or its middle or end for another anchor.
+        s : str
+            What it says.
+        size : float
+            The font size.
+        color : str
+            A key of the theme.
+        weight : int, optional
+            The font weight.
+        anchor : str, optional
+            SVG's ``text-anchor``.
+        mono : bool, optional
+            Whether to use the code font.
+        """
         out.append(f'<text x="{x}" y="{y}" font-family="{MONO if mono else FONT}" font-size="{size}" '
                    f'font-weight="{weight}" fill="{t[color]}" text-anchor="{anchor}" xml:space="preserve">{escape(s)}</text>')
 
     def rect(x, y, w, h, fill, stroke, r, width=1):
+        """Add a rounded box.
+
+        Parameters
+        ----------
+        x, y : float
+            Its top left corner.
+        w, h : float
+            Its size.
+        fill, stroke : str
+            Keys of the theme.
+        r : float
+            The corner radius.
+        width : float, optional
+            How thick its edge is.
+        """
         out.append(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{r}" fill="{t[fill]}" '
                    f'stroke="{t[stroke]}" stroke-width="{width}"/>')
 
     def arrow(d, color):
+        """Add a line that ends in an arrowhead.
+
+        Parameters
+        ----------
+        d : str
+            The SVG path it follows.
+        color : str
+            A key of the theme that has an arrowhead: ``wire`` or ``on``.
+        """
         out.append(f'<path d="{d}" fill="none" stroke="{t[color]}" stroke-width="1.6" stroke-linejoin="round" '
                    f'marker-end="url(#arrow-{color})"/>')
 

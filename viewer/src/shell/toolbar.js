@@ -1,6 +1,6 @@
 /** The buttons of the toolbar, the header and the menus. */
 
-import { $, MODK, esc } from '../core/dom.js';
+import { $, MODK, app, esc } from '../core/dom.js';
 import { announce, copy, dialog, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { APP, RT, SAMPLE } from '../data/index.js';
@@ -12,7 +12,7 @@ import { mermaid } from '../model/mermaid.js';
 import { drawConsole } from '../panels/console.js';
 import { showIntegrations } from '../views/integrations.js';
 import { playOpen } from '../views/play.js';
-import { app, layout } from './frame.js';
+import { layout } from './frame.js';
 import { refresh } from './header.js';
 import { closeMenus, openSystemMenu } from './menus.js';
 import { drawMinimap } from './minimap.js';

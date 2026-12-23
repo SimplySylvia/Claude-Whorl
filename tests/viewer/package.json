@@ -3,11 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test data.test.mjs && playwright test"
+    "test": "node --test *.test.mjs && playwright test"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.11.0",
     "@playwright/test": "1.63.0",
+    "acorn": "8.19.2",
     "pixelmatch": "7.1.0",
     "pngjs": "7.0.0"
   }

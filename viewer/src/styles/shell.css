@@ -1,4 +1,5 @@
-/* ---------- app shell: full canvas, floating chrome ---------- */
+/* Where the bars, panels and tabs around the map sit, and how the corners of nested shapes line up. */
+
 /* ---------- concentric border radius ----------
    A rounded element inside a rounded container should share the container's centre of curvature, so the gap between
    the two curves stays even all round the corner: inner = R - g, where R = the container's radius and

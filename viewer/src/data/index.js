@@ -24,6 +24,8 @@ export const LOOPS = graph.loops.length;
 
 /** The names of the four layers, from the top. */
 export const LAYERS = ['System', 'Flow', 'Function', 'Loop'];
+
+/** The tables, by the short names the demo gave them. `README.md` says what each one holds. */
 export const {
   G,
   F,
@@ -66,6 +68,7 @@ export const {
  *     The picture's id.
  */
 const first = test => Object.keys(G).find(id => test(G[id]));
+
 /** The picture the Data view opens. A map with no database has none. */
 export const DATA_MAP = first(g => g.lens === 'data');
 /** The picture the States view opens. A map with no state machine has none. */

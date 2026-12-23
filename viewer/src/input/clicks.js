@@ -1,6 +1,6 @@
 /** Every click on something with a `data-` name, anywhere on the page. */
 
-import { $ } from '../core/dom.js';
+import { $, app } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
@@ -14,7 +14,7 @@ import { drawDetail } from '../panels/detail.js';
 import { pickFinding, runAction } from '../panels/finding-actions.js';
 import { drawFindings } from '../panels/findings-list.js';
 import { EXPANDED, drawOutline, putTreeFocus, showItem, treeRows } from '../panels/outline.js';
-import { app, layout } from '../shell/frame.js';
+import { layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus, openSystemMenu } from '../shell/menus.js';
 import { openMachine, setMode } from '../views/modes.js';
@@ -25,6 +25,7 @@ const redraw = () => {
   render();
   refresh();
 };
+
 /**
  * Get the chosen finding.
  *

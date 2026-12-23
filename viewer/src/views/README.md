@@ -1,0 +1,7 @@
+# views: other ways to look at the app
+
+| File | What it holds |
+| --- | --- |
+| [`modes.js`](modes.js) | The four ways to look at the app: its logic, how it runs, its data and its state machines. |
+| [`play.js`](play.js) | The play-through: a request walked across the map, step by step, by hand or on its own. |
+| [`integrations.js`](integrations.js) | The dialog about where production data comes from. |

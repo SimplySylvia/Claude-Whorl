@@ -1,13 +1,9 @@
-"""Read a map from a folder, checked, and describe it in a line."""
+"""Read a map from a folder, checked."""
 
 import json
-import sys
 from pathlib import Path
 
 from .check import check_findings, check_graph
-
-MAX_SHOWN = 20
-
 
 def load(folder):
     """
@@ -60,67 +56,3 @@ def _read(path):
         return None, f"can't be read: {e}"
     except json.JSONDecodeError as e:
         return None, f"isn't JSON: {e.msg} at line {e.lineno}, column {e.colno}"
-
-
-def report_first(checked):
-    """
-    Print what is wrong with the first broken file.
-
-    Parameters
-    ----------
-    checked : list of tuple of (str, list of str)
-        As `load` returns it.
-
-    Returns
-    -------
-    bool
-        Whether a file was broken.
-    """
-    for name, problems in checked:
-        if problems:
-            print(f"✗ {name}: {_count(len(problems), 'problem')}", file=sys.stderr)
-            for line in problems[:MAX_SHOWN]:
-                print(f"    {line}", file=sys.stderr)
-            if len(problems) > MAX_SHOWN:
-                print(f"    … {len(problems) - MAX_SHOWN} more", file=sys.stderr)
-            return True
-    return False
-
-
-def summary(graph, findings):
-    """
-    Count what a map holds.
-
-    Parameters
-    ----------
-    graph : dict
-        The parsed graph.json.
-    findings : dict
-        The parsed findings.json.
-
-    Returns
-    -------
-    str
-        For example ``22 pictures, 144 boxes, 19 findings``.
-    """
-    counts = (("picture", graph["graphs"]), ("box", graph["nodes"]), ("finding", findings["findings"]))
-    return ", ".join(_count(len(items), word) for word, items in counts)
-
-
-def _count(n, word):
-    """
-    Write a number with its word, in the plural when it needs one.
-
-    Parameters
-    ----------
-    n : int
-        How many.
-    word : str
-        The word for one of them.
-
-    Returns
-    -------
-    str
-        For example ``3 boxes``.
-    """
-    return f"{n} {word if n == 1 else word + ('es' if word.endswith('x') else 's')}"

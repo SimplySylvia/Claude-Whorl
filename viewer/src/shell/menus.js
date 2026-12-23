@@ -1,6 +1,6 @@
 /** The menus: the app's, the zoom's, the canvas's, a box's own, and the list of systems. */
 
-import { $, MODK, esc } from '../core/dom.js';
+import { $, MODK, app, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { APP, DATA_MAP, G, STATES_MAP } from '../data/index.js';
@@ -15,7 +15,6 @@ import { mermaid } from '../model/mermaid.js';
 import { selectFinding } from '../panels/finding-actions.js';
 import { showIntegrations } from '../views/integrations.js';
 import { setMode } from '../views/modes.js';
-import { app } from './frame.js';
 import { refresh } from './header.js';
 import { openPalette } from './palette.js';
 import { placeSelectionBar } from './selection-bar.js';

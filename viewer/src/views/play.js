@@ -1,6 +1,6 @@
 /** The play-through: a request walked across the map, step by step, by hand or on its own. */
 
-import { $, esc, reducedMotion } from '../core/dom.js';
+import { $, app, esc, reducedMotion } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
 import { announce, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -11,7 +11,7 @@ import { drawEffects } from '../map/effects.js';
 import { setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { defaultTrail, graphOf } from '../model/graph.js';
-import { app, insets, layout } from '../shell/frame.js';
+import { insets, layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus } from '../shell/menus.js';
 

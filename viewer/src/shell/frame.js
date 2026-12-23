@@ -1,6 +1,6 @@
 /** The frame of the page: which panels are open, how large, and what is left for the map. */
 
-import { $, reducedMotion } from '../core/dom.js';
+import { $, app, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { G } from '../data/index.js';
 import { ensureLayout, viewKey } from '../layout/index.js';
@@ -9,9 +9,6 @@ import { render } from '../map/render.js';
 import { inspectorWidth } from './inspector.js';
 import { placeSelectionBar } from './selection-bar.js';
 import { drawTabs } from './tabs.js';
-
-/** The page's outermost element. */
-export const app = $('app');
 
 /** An invisible element as large as the phone's notch and home bar, to measure them by. */
 const probe = document.createElement('div');

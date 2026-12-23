@@ -1,10 +1,10 @@
 /** The width of the panel on the right. */
 
-import { $ } from '../core/dom.js';
+import { $, app } from '../core/dom.js';
 import { announce } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { applyView } from '../map/camera.js';
-import { app, layout } from './frame.js';
+import { layout } from './frame.js';
 import { drawTabs } from './tabs.js';
 
 /**

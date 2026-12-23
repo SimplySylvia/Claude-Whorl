@@ -1,7 +1,7 @@
 /** Lay out a picture: place its boxes, then route its wires. This is the way in to the folder. */
 
+import { app } from '../core/dom.js';
 import { G } from '../data/index.js';
-import { app } from '../shell/frame.js';
 import { placeBoxes } from './grid.js';
 import { route } from './router.js';
 import { SPACE } from './sizes.js';

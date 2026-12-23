@@ -273,13 +273,22 @@ whorl/
 │   └── band/                  # optional hooks module (TS): status band "map: 12 files stale"
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
-│   ├── whorl_core/            # the package: validate, scan, facts, join, platform, layout, rules, state, history, watch, cite, draw, serve, ingest, export
+│   ├── whorl_core/            # the package, one folder per job:
+│   │   ├── commands/          #   one module per command: validate, open; later scan, watch, cite, draw, serve, ingest, export
+│   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
+│   │   ├── page/              #   writing .whorl/view/ and opening it
+│   │   └── …                  #   facts, join, platform, layout, rules, state and history join them, phase by phase
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
 ├── viewer/
-│   ├── src/                   # ported from the v4.28 prototype, split by its section banners
-│   │   └── design/            # tokens.json and components.css, copied from the design system
+│   ├── src/                   # ported from the v4.28 prototype, one folder per job:
+│   │   ├── core/  data/       #   the page's state; the map's files as tables
+│   │   ├── model/  layout/    #   questions about the map; where boxes and wires go
+│   │   ├── map/  views/       #   drawing the map; Runtime, Data, State and Play
+│   │   ├── panels/  shell/    #   what the panels say; the frame, bars and menus around the map
+│   │   ├── input/             #   mouse, keyboard, wheel and touch
+│   │   └── design/  styles/   #   the design system's tokens and fonts; the style sheets
 │   ├── build.mjs              # bundles one self-contained index.html
 │   └── dist/index.html        # committed build output, copied into .whorl/view/
 ├── fixtures/shopfront/        # the demo's sample map as graph.json and findings.json, and the script that writes them; the
@@ -290,6 +299,9 @@ whorl/
 ├── .github/workflows/ci.yml
 └── CLAUDE.md  PRD.md  README.md  CHANGELOG.md  CONTRIBUTING.md  LICENSE
 ```
+
+Every folder of code has a README that says what each of its files holds. CONTRIBUTING.md, "How code is written", has the
+standard for doc comments.
 
 ### Components
 
