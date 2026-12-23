@@ -553,7 +553,7 @@ const WIRE_KEY = [
   ['k-c', 'Solid', 'a call that waits for the answer'],
   ['k-a', 'Dotted', 'an event or a queue: nobody waits'],
   ['k-c', '↺ on the label', 'goes back to an earlier step: a loop or a retry'],
-  ['k-r', 'Red or amber', 'closes a loop that is part of a finding'],
+  ['k-r', 'Red or amber', 'closes a suspect loop, or belongs to the finding you picked'],
 ]
   .map(
     ([cls, name, words]) =>
@@ -610,7 +610,7 @@ export function wtoggle(on) {
   }
 }
 
-/* v4.25 tab indicators: one pill (view switch) or underline (inspector, findings, console tabs) that glides to the chosen tab */
+/* v4.25 tab indicators: one pill that glides to the chosen tab */
 const TIND = new Map();
 function slideTabs() {
   document.querySelectorAll('.vseg,.itabs,.tabs,.dtabs').forEach(tl => {
@@ -626,10 +626,8 @@ function slideTabs() {
     const set = p => {
       ind.style.transform = `translateX(${p.x}px)`;
       ind.style.width = p.w + 'px';
-      if (tl.classList.contains('vseg')) {
-        ind.style.top = p.y + 'px';
-        ind.style.height = p.h + 'px';
-      } else ind.style.top = p.y + p.h - 2 + 'px';
+      ind.style.top = p.y + 'px';
+      ind.style.height = p.h + 'px';
     };
     if (!ind) {
       ind = document.createElement('i');

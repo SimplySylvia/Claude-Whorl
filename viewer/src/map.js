@@ -710,6 +710,13 @@ export function render() {
   const loops = cycles(gr).map(c => new Set(c));
   for (const e of edgeSev.keys())
     if (!(fw && fw.has(e.f) && fw.has(e.t)) && !loops.some(c => c.has(e.f) && c.has(e.t))) edgeSev.delete(e);
+  // What is beneath a box shows on its edge too, so that a red one can be followed down.
+  for (const n of gr.nodes) {
+    const r = kids(n).length ? nodeRoll(n) : {},
+      s = r.high ? 'high' : r.med ? 'med' : null,
+      o = nodeSev.get(n.id);
+    if (s && (!o || SEVS.indexOf(s) > SEVS.indexOf(o))) nodeSev.set(n.id, s);
+  }
   const back = backSet(gr);
   let out = '';
   /* ghost parent frame */
