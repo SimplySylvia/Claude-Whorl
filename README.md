@@ -6,8 +6,9 @@
 
 **Whorl draws your codebase as a map, so you can see how it works, from the whole system down to a line of code.**
 
-See what each service does, follow a request from start to finish, and go back to how it all looked at any commit. The
-map redraws as you build, marks problems where they are, and can show what's slow or failing in production.
+Keep it open while you or Claude code. The map updates as the work lands, so you see what changed, what broke and where
+the code could be better. Follow a request from start to finish, go back to any commit, or see what's slow in
+production.
 
 <p>
   <a href="https://code.claude.com/docs/en/plugins-reference"><img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?logo=claude&logoColor=white" alt="Claude Code plugin"></a>
@@ -108,10 +109,30 @@ that cause it. Each finding shows what happens, how sure Whorl is, and why it mi
 The rules look for problems that are easy to miss in a single file, such as a retry with no limit, two services that
 depend on each other, a query run once per item, or a status that any code can overwrite.
 
-### Watch it change
+### Keep it open while you code
 
-Leave the page open while you or Claude build. After each commit, what changed lights up and every other box stays
-where it was. The commit history is a timeline: pick a commit and the whole map is as it was then.
+Put the map beside your editor or Claude Code and leave it running. You see the shape of the work as it happens, not at
+review time.
+
+- **After each edit Claude makes,** Whorl checks the file again. If the edit adds a serious problem, it says so in the
+  chat, with the file and line. Otherwise it stays quiet.
+- **After each commit,** the open map updates in about 2 seconds, whoever made the commit. New and changed boxes light
+  up, and everything else stays where it was.
+- **Before you commit,** your edits show as one extra stop on the timeline, "Now, not committed".
+- **When Claude finishes a turn,** you get a short count of the problems that appeared and the ones that are gone.
+
+That shows you where to improve while the change is still fresh: a request that now takes a longer path, a service that
+has taken on too much, or a retry that lost its limit. You decide what to do about it, and when the code changes, Whorl
+marks the problem fixed by itself.
+
+<p align="center">
+  <img src="assets/map-live.png" alt="Design mockup of the live map 2 seconds after a commit called Keep receipts in S3: the new S3 box and the wire to it are lit in teal, the order worker is marked changed, and every other box is where it was. A panel lists what changed and the earlier commits that day." width="880">
+</p>
+
+### Go back to any commit
+
+The commit history is a timeline under the map. Pick a commit and the whole map is as it was then, or compare two and
+see what changed between them.
 
 <p align="center">
   <img src="assets/map-timeline.png" alt="Design mockup of the timeline: a bar of commits under the map with one from 21 November picked. A banner says the map is showing that day, boxes added since are faint and marked later, and a panel compares 13 boxes and 9 findings then with 17 and 16 now." width="880">
