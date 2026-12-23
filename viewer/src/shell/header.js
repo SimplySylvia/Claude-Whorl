@@ -26,68 +26,10 @@ function blastRadius() {
 
 export function refresh() {
   const gr = graphOf(S.cur);
-  $('crumbs').innerHTML = S.trail
-    .map(
-      (id, i) =>
-        (i === 0 && S.trail.length === 1
-          ? `<button class="sysdd" data-sys aria-haspopup="menu" aria-label="${esc(G[id].title)}: go to a system or map" title="Go to a system or map"><b>${esc(G[id].title)}</b><span class="lyr">${layerName(G[id])}</span>${icon24('down', 14)}</button>`
-          : (i === S.trail.length - 1
-              ? `<b>${esc(G[id].title)}</b><span class="lyr">${layerName(G[id])}</span>`
-              : `<button data-trail="${i}">${esc(G[id].title)}</button>`) +
-            (i === 0
-              ? `<button class="sysb" data-sys aria-haspopup="menu" aria-label="Go to a system or map" title="Go to a system or map">${icon24('down', 14)}</button>`
-              : '')) + (i < S.trail.length - 1 ? icon24('chev', 14) : ''),
-    )
-    .join('');
-  $('crumbs').scrollLeft = 1e5;
-  $('bTitle').innerHTML =
-    `<b>${esc(gr.title)}</b><small>${layerName(gr)}${gr.lens ? '' : ` · layer ${gr.layer + 1} of 4`} ${icon24('down', 12)}</small>`;
-  $('bUp').disabled = S.trail.length < 2;
-  $('levels').innerHTML = LAYERS.map((l, i) => {
-    const ti = S.trail.findIndex(t => G[t].layer === i);
-    return `<button data-trail="${ti}" aria-current="${gr.layer === i}" ${ti < 0 ? 'disabled title="Open a box to reach this layer"' : ''}>${l}</button>`;
-  }).join('');
-  let tag = `<span>${!S.mobile && gr.lens ? layerName(gr) : ''}</span>`;
-  if (gr.seed) tag += `<span>seeded from ${esc(gr.seed)}</span>`;
-  const ps = parentsOf[S.cur] || [];
-  if (ps.length > 1)
-    tag +=
-      `<span>shared by ${ps.length}:</span>` +
-      ps
-        .map(
-          p =>
-            `<button data-from="${p.g}|${p.n}" aria-pressed="${S.from && S.from.n === p.n}">${esc(G[p.g].nodes.find(n => n.id === p.n).label)}</button>`,
-        )
-        .join('');
-  const fromN = S.from && G[S.from.g] ? G[S.from.g].nodes.find(n => n.id === S.from.n) : null;
-  if (fromN && fromN.flows && fromN.flows.length > 1 && gr.layer === 1)
-    tag +=
-      `<span>flows from ${esc(fromN.label)}:</span>` +
-      fromN.flows
-        .map(fl => `<button data-sib="${fl}" aria-pressed="${fl === S.cur}">${esc(G[fl].title)}</button>`)
-        .join('');
-  $('tag').innerHTML = tag;
-  $('bMod').setAttribute('aria-pressed', S.mod);
-  svg.classList.toggle('modon', !!S.mod);
-  svg.classList.toggle('modf', !!(S.mod && S.modF));
-  drawModuleKey();
-  $('bOnly').setAttribute('aria-pressed', S.only);
-  $('bHeat').setAttribute('aria-pressed', !!S.heat);
-  svg.classList.toggle('heaton', !!S.heat);
-  drawHeatKey();
-  $('bDiff').setAttribute('aria-pressed', S.diff);
-  $('banner').classList.toggle('on', S.diff);
-  const open = F.filter(isOpen),
-    fresh = open.filter(f => f.isNew).length;
-  $('banner').innerHTML =
-    `<span><span class="pill new">${fresh} new</span> <span class="pill fixed">${F.filter(f => f.branchFixed).length} fixed</span> ${open.length - fresh} unchanged</span><span>Blast radius: ${esc(blastRadius())}</span><span class="note">⑂ touched by this branch. Green: part of a new finding.</span>`;
-  $('bDiff').hidden = !APP.branch;
-  $('bDiff').innerHTML = S.diff
-    ? `${icon24('git', 15)}<span>${esc(APP.branch?.split('/').at(-1))} vs ${esc(APP.base)}</span>`
-    : `${icon24('git', 15)}<span>Compare with ${esc(APP.base)}</span>`;
-  $('repo').textContent =
-    `${APP.name.toLowerCase()}${APP.commit ? ' @ ' + APP.commit : ''}` +
-    (APP.branch ? ` · ${APP.branch}${S.diff ? ' vs ' + APP.base : ''}` : '');
+  drawCrumbs(gr);
+  drawContext(gr);
+  markLenses();
+  drawBranch();
   $('vsegc').innerHTML =
     viewTabs() +
     `<span class="cap">${gr.lens ? '' : `layer ${gr.layer + 1} of 4 · `}${layerName(gr).toLowerCase()} · ${gr.nodes.length} boxes</span>`;
@@ -96,7 +38,80 @@ export function refresh() {
   drawCode();
   drawOutline();
   drawFindings();
-
   drawTabs();
   placeSelectionBar();
+}
+
+function drawCrumbs(gr) {
+  const last = S.trail.length - 1,
+    down = icon24('down', 14),
+    goTo = 'data-sys aria-haspopup="menu"',
+    name = id => `<b>${esc(G[id].title)}</b><span class="lyr">${layerName(G[id])}</span>`;
+  const crumb = (id, i) => {
+    if (!last)
+      return `<button class="sysdd" ${goTo} aria-label="${esc(G[id].title)}: go to a system or map" title="Go to a system or map">${name(id)}${down}</button>`;
+    const menu = `<button class="sysb" ${goTo} aria-label="Go to a system or map" title="Go to a system or map">${down}</button>`;
+    return (i === last ? name(id) : `<button data-trail="${i}">${esc(G[id].title)}</button>`) + (i ? '' : menu);
+  };
+  $('crumbs').innerHTML = S.trail.map(crumb).join(icon24('chev', 14));
+  $('crumbs').scrollLeft = 1e5;
+  $('bTitle').innerHTML =
+    `<b>${esc(gr.title)}</b><small>${layerName(gr)}${gr.lens ? '' : ` · layer ${gr.layer + 1} of 4`} ${icon24('down', 12)}</small>`;
+  $('bUp').disabled = !last;
+  $('levels').innerHTML = LAYERS.map((name, layer) => {
+    const at = S.trail.findIndex(id => G[id].layer === layer);
+    return `<button data-trail="${at}" aria-current="${gr.layer === layer}" ${at < 0 ? 'disabled title="Open a box to reach this layer"' : ''}>${name}</button>`;
+  }).join('');
+}
+
+function drawContext(gr) {
+  const labelOf = p => esc(G[p.g].nodes.find(n => n.id === p.n).label),
+    parents = parentsOf[S.cur] ?? [],
+    via = G[S.from?.g]?.nodes.find(n => n.id === S.from.n),
+    parts = [`<span>${!S.mobile && gr.lens ? layerName(gr) : ''}</span>`];
+  if (gr.seed) parts.push(`<span>seeded from ${esc(gr.seed)}</span>`);
+  if (parents.length > 1) {
+    parts.push(`<span>shared by ${parents.length}:</span>`);
+    for (const p of parents)
+      parts.push(
+        `<button data-from="${p.g}|${p.n}" aria-pressed="${S.from && S.from.n === p.n}">${labelOf(p)}</button>`,
+      );
+  }
+  if (via?.flows?.length > 1 && gr.layer === 1) {
+    parts.push(`<span>flows from ${esc(via.label)}:</span>`);
+    for (const id of via.flows)
+      parts.push(`<button data-sib="${id}" aria-pressed="${id === S.cur}">${esc(G[id].title)}</button>`);
+  }
+  $('tag').innerHTML = parts.join('');
+}
+
+function markLenses() {
+  $('bMod').setAttribute('aria-pressed', S.mod);
+  $('bOnly').setAttribute('aria-pressed', S.only);
+  $('bHeat').setAttribute('aria-pressed', !!S.heat);
+  svg.classList.toggle('modon', !!S.mod);
+  svg.classList.toggle('modf', !!(S.mod && S.modF));
+  svg.classList.toggle('heaton', !!S.heat);
+  drawModuleKey();
+  drawHeatKey();
+}
+
+function drawBranch() {
+  const open = F.filter(isOpen),
+    fresh = open.filter(f => f.isNew).length,
+    fixed = F.filter(f => f.branchFixed).length,
+    base = esc(APP.base);
+  $('banner').classList.toggle('on', S.diff);
+  $('banner').innerHTML =
+    `<span><span class="pill new">${fresh} new</span> <span class="pill fixed">${fixed} fixed</span> ${open.length - fresh} unchanged</span>` +
+    `<span>Blast radius: ${esc(blastRadius())}</span><span class="note">⑂ touched by this branch. Green: part of a new finding.</span>`;
+  $('bDiff').hidden = !APP.branch;
+  $('bDiff').setAttribute('aria-pressed', S.diff);
+  $('bDiff').innerHTML =
+    icon24('git', 15) +
+    `<span>${S.diff ? `${esc(APP.branch?.split('/').at(-1))} vs ${base}` : `Compare with ${base}`}</span>`;
+  $('repo').textContent =
+    APP.name.toLowerCase() +
+    (APP.commit ? ` @ ${APP.commit}` : '') +
+    (APP.branch ? ` · ${APP.branch}${S.diff ? ` vs ${APP.base}` : ''}` : '');
 }

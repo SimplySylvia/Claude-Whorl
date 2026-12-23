@@ -146,7 +146,7 @@ export function tween(to, ms, done, lock, hold) {
   if (lock != null) detailLock = lock;
   const step = t => {
     const u = Math.min(1, (t - t0) / ms),
-      e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2;
+      e = easeInOut(u);
     view = { k: from.k + (to.k - from.k) * e, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e };
     applyView();
     if (u < 1) requestAnimationFrame(step);
@@ -169,3 +169,12 @@ export function focusOn(n, k) {
     p = centre(n);
   return { k, x: ins.l + W / 2 - p.x * k, y: ins.t + H / 2 - p.y * k };
 }
+
+export function scaledAbout(k, px, py) {
+  const f = k / view.k;
+  return { k, x: px - (px - view.x) * f, y: py - (py - view.y) * f };
+}
+
+export const clampZoom = k => Math.min(S.mobile ? 2.5 : 4, Math.max(0.12, k));
+
+export const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);

@@ -3,7 +3,7 @@ import { initShortcutLabels } from './core/dom.js';
 import { initDialog } from './core/messages.js';
 import { initTheme } from './core/theme.js';
 import { initChipClicks } from './input/chips.js';
-import { initClicks, initViewClicks } from './input/clicks.js';
+import { initClicks } from './input/clicks.js';
 import { initHistory } from './input/history.js';
 import { initKeyboard, initMapKeys } from './input/keyboard.js';
 import { initLayerSteps } from './input/layer-steps.js';
@@ -44,7 +44,7 @@ const STEPS = [
   initModes,
   initPlayer,
   initSystemMenu,
-  initViewClicks,
+
   initChipClicks,
   initClicks,
   initFindingForms,

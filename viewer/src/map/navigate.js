@@ -13,6 +13,7 @@ import { boxRadius } from './boxes.js';
 import {
   applyView,
   busy,
+  clampZoom,
   fit,
   fitView,
   focusOn,
@@ -21,6 +22,7 @@ import {
   putView,
   quietZoom,
   releaseDetail,
+  scaledAbout,
   tween,
   view,
   zoomQuietUntil,
@@ -164,66 +166,55 @@ let chargeTimer = null;
 
 export function zoomAt(px, py, f, src) {
   if (busy || performance.now() < zoomQuietUntil) return;
-  const touch = src === 'touch',
-    f0 = f;
-  f = Math.min(S.mobile ? 2.5 : 4, Math.max(0.12, view.k * f)) / view.k;
-  if (Math.abs(f - 1) < 1e-4) return;
-  const k = view.k * f;
-  putView({ k, x: px - (px - view.x) * f, y: py - (py - view.y) * f });
-  const lim = fitView.k * 2.3;
-  if (k > lim) {
-    const w = (px - view.x) / k,
-      h = (py - view.y) / k;
-    const n = graphOf(S.cur)
-      .nodes.filter(n => kids(n).length)
-      .map(n => ({ n, d: Math.hypot(centre(n).x - w, centre(n).y - h) }))
-      .sort((a, b) => a.d - b.d)[0];
-    const c = lim / k;
-    putView({ k: lim, x: px - (px - view.x) * c, y: py - (py - view.y) * c });
-    /* touch: the ring fills with the extra pinch (about 1.8× past the limit) and the layer opens only when the fingers lift */
-    if (touch && n && n.d < BOX_W * 0.9) {
-      if (!S.charge || S.charge.id !== n.n.id) S.charge = { id: n.n.id, p: 0 };
-      S.charge.p = Math.min(1, S.charge.p + Math.max(0, Math.log(f0)) / Math.log(1.8));
-      clearTimeout(chargeTimer);
-      applyView();
-      drawEffects();
-      return;
-    }
-    if (n && n.d < BOX_W * 0.9) {
-      if (!S.charge || S.charge.id !== n.n.id) S.charge = { id: n.n.id, p: 0 };
-      S.charge.p = Math.min(1, S.charge.p + 0.2);
-      clearTimeout(chargeTimer);
-      chargeTimer = setTimeout(() => {
-        S.charge = null;
-        drawEffects();
-      }, 650);
-      applyView();
-      drawEffects();
-      if (S.charge.p >= 1) {
-        S.charge = null;
-        drawEffects();
-        enter(n.n.id);
-      }
-      return;
-    }
+  const k = clampZoom(view.k * f),
+    touch = src === 'touch',
+    deepest = fitView.k * 2.3,
+    widest = fitView.k * 0.65;
+  if (Math.abs(k / view.k - 1) < 1e-4) return;
+  putView(scaledAbout(k, px, py));
+  if (k > deepest) {
+    const target = nearestDoor((px - view.x) / k, (py - view.y) / k);
+    putView(scaledAbout(deepest, px, py));
+    if (target) return chargeDoor(target.id, f, touch);
   }
-  if (k < fitView.k * 0.65) {
-    if (touch && S.trail.length > 1) {
-      S.upc = Math.min(1, (S.upc || 0) + Math.max(0, -Math.log(f0)) / Math.log(1.6));
-      const c = (fitView.k * 0.65) / k;
-      putView({ k: fitView.k * 0.65, x: px - (px - view.x) * c, y: py - (py - view.y) * c });
+  if (k < widest) {
+    const canGoUp = S.trail.length > 1;
+    if (canGoUp && !touch) return up();
+    putView(scaledAbout(widest, px, py));
+    if (canGoUp) {
+      S.upc = Math.min(1, (S.upc || 0) + Math.max(0, -Math.log(f)) / Math.log(1.6));
       applyView();
       drawEffects();
       return;
     }
-    if (S.trail.length > 1) {
-      up();
-      return;
-    }
-    const c = (fitView.k * 0.65) / k;
-    putView({ k: fitView.k * 0.65, x: px - (px - view.x) * c, y: py - (py - view.y) * c });
   }
   applyView();
+}
+
+function nearestDoor(x, y) {
+  const away = n => Math.hypot(centre(n).x - x, centre(n).y - y),
+    [nearest] = graphOf(S.cur)
+      .nodes.filter(n => kids(n).length)
+      .sort((a, b) => away(a) - away(b));
+  return nearest && away(nearest) < BOX_W * 0.9 ? nearest : null;
+}
+
+function chargeDoor(id, f, touch) {
+  if (S.charge?.id !== id) S.charge = { id, p: 0 };
+  const more = touch ? Math.max(0, Math.log(f)) / Math.log(1.8) : 0.2;
+  S.charge.p = Math.min(1, S.charge.p + more);
+  clearTimeout(chargeTimer);
+  if (!touch)
+    chargeTimer = setTimeout(() => {
+      S.charge = null;
+      drawEffects();
+    }, 650);
+  applyView();
+  drawEffects();
+  if (touch || S.charge.p < 1) return;
+  S.charge = null;
+  drawEffects();
+  enter(id);
 }
 
 export function goToBox(gid, nid) {

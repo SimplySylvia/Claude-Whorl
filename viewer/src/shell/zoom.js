@@ -4,7 +4,7 @@ import { S } from '../core/state.js';
 import { F } from '../data/index.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_H, BOX_W } from '../layout/sizes.js';
-import { busy, fitView, tween, view } from '../map/camera.js';
+import { busy, clampZoom, fitView, scaledAbout, tween, view } from '../map/camera.js';
 import { svg } from '../map/surface.js';
 import { boxesIn } from '../model/findings.js';
 import { graphOf } from '../model/graph.js';
@@ -41,11 +41,7 @@ export function zoomToSelection() {
 }
 
 export function zoomTo(k) {
-  const ins = insets(),
-    cx = ins.l + (app.clientWidth - ins.l - ins.r) / 2,
-    cy = ins.t + (app.clientHeight - ins.t - ins.b) / 2,
-    f = k / view.k;
-  tween({ k, x: cx - (cx - view.x) * f, y: cy - (cy - view.y) * f }, 200);
+  tween(scaledAbout(k, ...viewCentre()), 200);
 }
 
 export function cameraMoved() {
@@ -61,8 +57,5 @@ export const viewCentre = () => {
 /* v4.25: zoom buttons glide instead of jumping */
 export const zoomGlide = f => {
   if (busy) return;
-  const [px, py] = viewCentre(),
-    k = Math.min(S.mobile ? 2.5 : 4, Math.max(0.12, view.k * f)),
-    c = k / view.k;
-  tween({ k, x: px - (px - view.x) * c, y: py - (py - view.y) * c }, 200);
+  tween(scaledAbout(clampZoom(view.k * f), ...viewCentre()), 200);
 };

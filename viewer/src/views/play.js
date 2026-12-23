@@ -4,7 +4,7 @@ import { announce, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { G, PLAY, PLAYFOR } from '../data/index.js';
 import { along, centre } from '../layout/geometry.js';
-import { focusOn, tween, view } from '../map/camera.js';
+import { easeInOut, focusOn, tween, view } from '../map/camera.js';
 import { drawEffects } from '../map/effects.js';
 import { setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
@@ -48,71 +48,65 @@ export function playClose() {
 }
 
 export function playGo(i) {
-  const sc = PLAY[S.play.k];
-  i = Math.max(0, Math.min(sc.steps.length - 1, i));
-  S.play.i = i;
-  const st = sc.steps[i];
-  const anim = () => {
-    const gr = graphOf(S.cur),
-      to = gr.nodes.find(n => n.id === st.n),
-      fr = st.from && gr.nodes.find(n => n.id === st.from);
-    cancelAnimationFrame(tokenFrame);
-    if (!to) {
-      S.tok = null;
-      drawEffects();
-      return;
-    }
-    const b = centre(to);
-    if (!fr || reducedMotion) {
-      S.tok = { ...b, err: st.err };
-      drawEffects();
-      return;
-    }
-    const a = centre(fr),
-      t0 = performance.now(),
-      ms = 520 / S.play.speed;
-    const ed = gr.edges.find(x => x.f === st.from && x.t === st.n),
-      rp = ed && ed._pts ? ed._pts : [a, b];
-    const f = t => {
-      if (!S.play) return;
-      const u = Math.min(1, (t - t0) / ms),
-        e = u < 0.5 ? 2 * u * u : 1 - (-2 * u + 2) ** 2 / 2,
-        q = along(rp, e);
-      S.tok = { x: q.x, y: q.y, err: st.err && u >= 1 };
-      drawEffects();
-      if (u < 1) tokenFrame = requestAnimationFrame(f);
-    };
-    tokenFrame = requestAnimationFrame(f);
-  };
-  if (S.cur !== st.g) {
+  const { steps } = PLAY[S.play.k];
+  S.play.i = Math.max(0, Math.min(steps.length - 1, i));
+  const step = steps[S.play.i];
+  if (S.cur !== step.g) {
     S.tok = null;
-    setGraph(st.g, { trail: defaultTrail(st.g) });
-    setTimeout(anim, reducedMotion ? 0 : 380);
+    setGraph(step.g, { trail: defaultTrail(step.g) });
+    setTimeout(() => moveToken(step), reducedMotion ? 0 : 380);
   } else {
     render();
     refresh();
-    anim();
+    moveToken(step);
   }
-  /* keep the step in view */
-  const n = graphOf(st.g).nodes.find(m => m.id === st.n);
-  if (n && S.cur === st.g) {
-    const p = centre(n),
-      sx = view.x + p.x * view.k,
-      sy = view.y + p.y * view.k,
-      ins = insets();
-    if (sx < ins.l || sx > app.clientWidth - ins.r || sy < ins.t || sy > app.clientHeight - ins.b)
-      tween(focusOn(n, view.k), 260);
-  }
+  keepInView(step);
   drawPlayer();
-  announce(`Step ${i + 1} of ${sc.steps.length}. ${st.txt}`);
-  clearTimeout(playTimer);
-  if (S.play.on) {
-    if (i < sc.steps.length - 1) playTimer = setTimeout(() => playGo(S.play.i + 1), 1700 / S.play.speed);
-    else {
-      S.play.on = false;
-      drawPlayer();
-    }
+  announce(`Step ${S.play.i + 1} of ${steps.length}. ${step.txt}`);
+  scheduleNext(steps.length);
+}
+
+function moveToken(step) {
+  const gr = graphOf(S.cur),
+    to = gr.nodes.find(n => n.id === step.n),
+    from = step.from && gr.nodes.find(n => n.id === step.from);
+  cancelAnimationFrame(tokenFrame);
+  if (!to || !from || reducedMotion) {
+    S.tok = to ? { ...centre(to), err: step.err } : null;
+    return drawEffects();
   }
+  const wire = gr.edges.find(e => e.f === step.from && e.t === step.n),
+    path = wire?._pts ?? [centre(from), centre(to)],
+    start = performance.now(),
+    ms = 520 / S.play.speed;
+  const frame = now => {
+    if (!S.play) return;
+    const t = Math.min(1, (now - start) / ms);
+    S.tok = { ...along(path, easeInOut(t)), err: step.err && t >= 1 };
+    drawEffects();
+    if (t < 1) tokenFrame = requestAnimationFrame(frame);
+  };
+  tokenFrame = requestAnimationFrame(frame);
+}
+
+function keepInView(step) {
+  const n = S.cur === step.g && graphOf(step.g).nodes.find(m => m.id === step.n);
+  if (!n) return;
+  const x = view.x + centre(n).x * view.k,
+    y = view.y + centre(n).y * view.k,
+    { l, r, t, b } = insets();
+  if (x < l || x > app.clientWidth - r || y < t || y > app.clientHeight - b) tween(focusOn(n, view.k), 260);
+}
+
+function scheduleNext(count) {
+  clearTimeout(playTimer);
+  if (!S.play.on) return;
+  if (S.play.i < count - 1) {
+    playTimer = setTimeout(() => playGo(S.play.i + 1), 1700 / S.play.speed);
+    return;
+  }
+  S.play.on = false;
+  drawPlayer();
 }
 
 export function playToggle() {
