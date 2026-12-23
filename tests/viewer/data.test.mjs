@@ -16,14 +16,7 @@ test('the fixture is what the demo produces, byte for byte', () => {
 
 const demo = renameIds(readDemo()), loaded = load(read('graph.json'), read('findings.json'));
 
-// Two things in the demo's tables are left out on purpose.
-for (const g of Object.values(demo.G)) {
-  if (!g.code) continue;
-  // A second copy of the source, which nothing reads: CODE has the same lines.
-  assert.deepEqual(g.code, demo.CODE[g.file].lines);
-  delete g.code;
-}
-// The key of the demo's fix preview. Whorl surfaces issues and never previews a fix.
+// Left out on purpose: the key of the demo's fix preview. Whorl surfaces issues and never previews a fix.
 for (const f of demo.F) delete f.fix;
 
 for (const table of Object.keys(demo)) {
