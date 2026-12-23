@@ -26,9 +26,12 @@ The last three need `npm --prefix viewer ci && npm --prefix tests/viewer ci` onc
 node viewer/build.mjs --with fixtures/shopfront /tmp/whorl.html
 ```
 
-CI runs them on every pull request and every push to `main`: shellcheck, pytest and bats on Linux and on macOS
-(system bash 3.2), and the viewer's tests and strict validation on Linux. `.claude/hooks/verify-completion.sh` runs the same fast checks
-before Claude may call a task done.
+CI runs them on Linux, on every pull request and every push to `main`, and runs bats a second time under bash 3.2, the
+version macOS ships. macOS itself is checked before a release, when `CHANGELOG.md` changes, because GitHub's macOS
+runners are slow to start. For a change that leans on `sed`, `date` or another tool that differs there, run it by hand:
+`gh workflow run macos.yml --ref <branch>`.
+
+`.claude/hooks/verify-completion.sh` runs the same fast checks before Claude may call a task done.
 
 `.gitattributes` keeps every text file LF on every platform, because `shellcheck` and `claude plugin validate` reject
 CRLF.
@@ -98,4 +101,5 @@ heading; each heading once, with at least one note under it.
 
 **A task never edits `CHANGELOG.md` or `version` in `.claude-plugin/plugin.json`.** Two unmerged tasks that both did
 would conflict on the same lines. A release gathers the fragments into a new `## <version> (<date>)` section of
-`CHANGELOG.md`, sets the version, and deletes the fragments, keeping `changelog.d/README.md`.
+`CHANGELOG.md`, sets the version, and deletes the fragments, keeping `changelog.d/README.md`. Open it as a pull request
+and merge it once the macOS check passes.
