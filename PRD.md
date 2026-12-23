@@ -274,10 +274,13 @@ whorl/
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
 │   ├── whorl_core/            # the package, one folder per job:
-│   │   ├── commands/          #   one module per command: validate, open; later scan, watch, cite, draw, serve, ingest, export
+│   │   ├── commands/          #   one module per command: scan, facts, validate, open; later watch, cite, draw, serve, ingest, export
+│   │   ├── source/            #   listing the repo's files with git, and keeping their facts
+│   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── page/              #   writing .whorl/view/ and opening it
-│   │   └── …                  #   facts, join, platform, layout, rules, state and history join them, phase by phase
+│   │   └── …                  #   join, platform, layout, rules, state and history join them, phase by phase
+│   ├── requirements.txt       # the pinned packages, with their hashes
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
@@ -464,7 +467,7 @@ The prototype's inspection scripts become Playwright tests that run on the Shopf
 
 ### Privacy and safety
 
-- Everything runs locally. No network calls except the user-connected integrations in `/whorl:ingest`.
+- Everything runs locally. The only network calls are the user-connected integrations in `/whorl:ingest`, and one download of the engine's pinned packages from PyPI the first time it reads code.
 - Runtime ingest stores aggregates and parameterized query text only, never raw logs, request bodies or user data; Postgres access is read-only.
 - Agents cannot change script-owned data, and nothing Whorl ships can edit the repo's code.
 - Whorl never reads `.env` or credential files.
@@ -666,7 +669,7 @@ Gate:
 - Express, Next.js and BullMQ as the first entry-point detectors.
 - Haiku for flow labels; Datadog first, ahead of OTel.
 - State candidate threshold 5; the 24 h runtime window; latency budgets per route in `config.toml`.
-- How Python dependencies install on a user's machine (bundled wheel cache in `${CLAUDE_PLUGIN_DATA}` or `uv`).
+- How Python dependencies install on a user's machine: on first use, pinned and checked by hash, with pip or else `uv`, into `${CLAUDE_PLUGIN_DATA}`. Built in Phase 1, step 1; not yet tried on Windows.
 
 ### Open questions
 

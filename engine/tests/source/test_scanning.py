@@ -1,0 +1,74 @@
+"""Reading a whole repo, and reading only what changed after that."""
+
+import pytest
+
+from whorl_core.source import scan as scanning
+from whorl_core.source.files import code_files
+from whorl_core.source.scan import read_file, scan
+
+
+@pytest.fixture(autouse=True)
+def own_cache(monkeypatch, tmp_path, plugin_data):
+    """
+    Give each test an empty cache, with the packages already there.
+
+    Parameters
+    ----------
+    monkeypatch : pytest.MonkeyPatch
+        Puts the setting back afterwards.
+    tmp_path : pathlib.Path
+        A folder pytest makes for the test.
+    plugin_data : pathlib.Path
+        The folder with the packages.
+    """
+    monkeypatch.setenv("CLAUDE_PLUGIN_DATA", str(tmp_path / "data"))
+    monkeypatch.setattr(scanning, "ready", lambda *_: None)
+
+
+def test_only_a_changed_file_is_read_again(git):
+    (git.root / "a.ts").write_text("function a() {}")
+    (git.root / "b.ts").write_text("function b() {}")
+    first, read = scan(git.root, print)
+    assert (list(first), read) == (["a.ts", "b.ts"], 2)
+    assert scan(git.root, print) == (first, 0)
+    (git.root / "b.ts").write_text("function c() {}")
+    second, read = scan(git.root, print)
+    assert (list(second["b.ts"]["functions"]), read) == (["<file>", "c"], 1)
+    (git.root / "b.ts").write_text("function b() {}")
+    assert scan(git.root, print) == (first, 0)
+
+
+def test_facts_from_the_cache_are_in_the_same_order(git):
+    (git.root / "a.ts").write_text("function z() {}\nfunction a() {}")
+    fresh, kept = (str(scan(git.root, print)[0]) for _ in range(2))
+    assert fresh == kept
+
+
+def test_a_damaged_copy_is_read_again(git, tmp_path):
+    (git.root / "a.ts").write_text("function a() {}")
+    first, _ = scan(git.root, print)
+    [kept] = (tmp_path / "data" / "facts").rglob("*.json")
+    kept.write_text("{")
+    assert scan(git.root, print) == (first, 1)
+    assert scan(git.root, print) == (first, 0)
+
+
+def test_a_file_saved_while_it_is_read_is_not_kept_under_the_old_hash(git, tmp_path):
+    (git.root / "a.ts").write_text("function a() {}")
+    listed = code_files(git.root)["a.ts"]
+    (git.root / "a.ts").write_text("function b() {}")
+    assert "b" in read_file((str(git.root), "a.ts", listed))["functions"]
+    assert not list((tmp_path / "data").rglob("*.json"))
+
+
+def test_a_file_that_goes_while_it_is_read_is_left_out(git):
+    assert read_file((str(git.root), "gone.ts", "0" * 40)) is None
+
+
+def test_many_files_give_the_same_facts_as_one_by_one(git, monkeypatch):
+    for i in range(12):
+        (git.root / f"f{i}.ts").write_text(f"function f{i}() {{ g{i}() }}")
+    jobs = [(str(git.root), path, blob) for path, blob in code_files(git.root).items()]
+    one_by_one = [read_file(job) for job in jobs]
+    monkeypatch.setattr(scanning, "MANY", 1)
+    assert scanning._read_all(jobs) == one_by_one

@@ -198,8 +198,8 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 - **No finding comes from a model alone.** Every one starts from a rule and carries a path and the lines that cause it.
 - **The same commit gives the same map.** The map and its findings come out byte for byte the same on every machine.
 - **It doesn't guess.** A call it can't follow is counted and shown as unresolved.
-- **It runs on your machine.** Whorl has no account, server or telemetry, and the map is a file on disk. The only
-  network calls it makes are to a data source you connect.
+- **It runs on your machine.** Whorl has no account, server or telemetry, and the map is a file on disk. It
+  goes online to a data source you connect, and once to download the two packages that read your code.
 - **It keeps totals, not data.** No raw log lines, request bodies or user data are stored, and `.env` files are never
   read.
 - **It doesn't hold you up.** Its hooks report a new problem and never block your turn.

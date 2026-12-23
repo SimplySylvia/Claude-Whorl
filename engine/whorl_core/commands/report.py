@@ -1,4 +1,4 @@
-"""What the commands print about a map: what is wrong with it, or what it holds."""
+"""Wording that several commands share: what is wrong with a map, what it holds, and how a count or a problem is said."""
 
 import sys
 
@@ -21,7 +21,7 @@ def report_first(checked):
     """
     for name, problems in checked:
         if problems:
-            print(f"✗ {name}: {_count(len(problems), 'problem')}", file=sys.stderr)
+            print(f"✗ {name}: {count(len(problems), 'problem')}", file=sys.stderr)
             for line in problems[:MAX_SHOWN]:
                 print(f"    {line}", file=sys.stderr)
             if len(problems) > MAX_SHOWN:
@@ -47,10 +47,10 @@ def summary(graph, findings):
         For example ``22 pictures, 144 boxes, 19 findings``.
     """
     counts = (("picture", graph["graphs"]), ("box", graph["nodes"]), ("finding", findings["findings"]))
-    return ", ".join(_count(len(items), word) for word, items in counts)
+    return ", ".join(count(len(items), word) for word, items in counts)
 
 
-def _count(n, word):
+def count(n, word):
     """
     Write a number with its word, in the plural when it needs one.
 
@@ -67,3 +67,15 @@ def _count(n, word):
         For example ``3 boxes``.
     """
     return f"{n} {word if n == 1 else word + ('es' if word.endswith('x') else 's')}"
+
+
+def tell(message):
+    """
+    Say something that isn't a command's result, so it goes to the error stream.
+
+    Parameters
+    ----------
+    message : object
+        The line, or the error that has it.
+    """
+    print(f"whorl: {message}", file=sys.stderr)

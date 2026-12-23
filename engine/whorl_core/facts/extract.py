@@ -1,0 +1,282 @@
+"""Turn one file's code into facts."""
+
+from .modules import names_in, read_export, read_import
+from .names import class_name, own_name
+from .syntax import dotted, text, token_hash, unquoted, unwrapped
+
+VERSION = 1
+"""Raise this when the same code would give different facts, so that nothing kept from before is used."""
+
+FUNCTIONS = {
+    "function_declaration",
+    "function_expression",
+    "generator_function_declaration",
+    "generator_function",
+    "arrow_function",
+    "method_definition",
+}
+
+CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
+
+LOOPS = {"for_statement": "for", "while_statement": "while", "do_statement": "do"}
+
+TOP = "<file>"
+"""The name of the code outside every function, which runs when the file is loaded."""
+
+
+def extract(code, language):
+    """
+    Read the facts in a file.
+
+    Parameters
+    ----------
+    code : bytes
+        What the file holds.
+    language : str
+        ``ts`` or ``tsx``.
+
+    Returns
+    -------
+    dict
+        The facts, and under ``lines`` where each is. ``whorl_core/facts/README.md`` says what every field holds.
+
+    Notes
+    -----
+    Windows line ends are read as plain ones, so that a checkout there gives the same facts.
+    """
+    import tree_sitter
+    import tree_sitter_typescript
+
+    grammar = tree_sitter_typescript.language_tsx() if language == "tsx" else tree_sitter_typescript.language_typescript()
+    parser = tree_sitter.Parser(tree_sitter.Language(grammar))
+    root = parser.parse(code.replace(b"\r\n", b"\n")).root_node
+    return _Reader(root).read()
+
+
+class _Reader:
+    """
+    One walk over a file's syntax tree.
+
+    Parameters
+    ----------
+    root : tree_sitter.Node
+        The top of the tree.
+
+    Attributes
+    ----------
+    functions : dict of str to dict
+        The facts of each function, by its full name.
+    lines : dict of str to dict
+        Where each function, call and loop is, by the same names.
+    imports, passed_on : list of dict
+        As `modules.read_import` and `modules.read_export` write them.
+    exports : dict of str to str
+        The name here of each thing the file exports.
+    repeats : dict of str to int
+        How many functions have had each name so far.
+    """
+
+    def __init__(self, root):
+        self.root = root
+        self.functions, self.lines = {}, {}
+        self.imports, self.passed_on, self.exports = [], [], {}
+        self.repeats = {}
+
+    def read(self):
+        """
+        Walk the tree in the order the code is written.
+
+        Returns
+        -------
+        dict
+            The file's facts.
+        """
+        self._add(TOP, self.root)
+        # Each entry: a node, the function it is in, what comes before a name declared there, and the loop it is in.
+        waiting = [(self.root, TOP, "", None)]
+        while waiting:
+            node, function, prefix, loop = waiting.pop()
+            if node.type == "import_statement":
+                if (found := read_import(node)) is not None:
+                    self.imports.append(found)
+                continue
+            if node.type == "export_statement":
+                read_export(node, self.exports, self.passed_on)
+            inside = self._visit(node, function, prefix, loop)
+            waiting.extend((child, *inside) for child in reversed(node.named_children))
+        for facts in self.functions.values():
+            facts["names"] = sorted(set(facts["names"]))
+        return {
+            "functions": self.functions,
+            "imports": self.imports,
+            "exports": self.exports,
+            "passed_on": self.passed_on,
+            "broken": self.root.has_error,
+            "lines": self.lines,
+        }
+
+    def _visit(self, node, function, prefix, loop):
+        """
+        Write down what one node says.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            The node.
+        function : str
+            The full name of the function it is in.
+        prefix : str
+            What comes before a name declared here.
+        loop : int or None
+            The number of the loop it is in.
+
+        Returns
+        -------
+        tuple of (str, str, int or None)
+            The same three for the nodes inside it.
+        """
+        kind = node.type
+        if kind in FUNCTIONS:
+            function = self._add(prefix + own_name(node), node)
+            return function, function + "/", None
+        if kind in CLASSES:
+            name = class_name(node)
+            self.functions[function]["names"].append(name)
+            return function, f"{prefix}{name}.", loop
+        if kind == "variable_declarator":
+            names = names_in(node.child_by_field_name("name"))
+            self.functions[function]["names"].extend(names)
+            value = unwrapped(node.child_by_field_name("value"))
+            if names and value is not None and value.type == "object":  # const api = { load() {} }
+                return function, f"{prefix}{names[0]}.", loop
+        elif kind in LOOPS or kind == "for_in_statement":
+            return function, prefix, self._loop(node, function, loop)
+        elif kind in ("call_expression", "new_expression"):
+            self._call(node, function, loop)
+        elif kind in ("jsx_opening_element", "jsx_self_closing_element"):
+            name = node.child_by_field_name("name")
+            if name is not None and (text(name)[:1].isupper() or "." in text(name)):  # <div> is the browser's own
+                self._add_call(node, function, {"to": dotted(name), "how": "jsx", "loop": loop})
+        return function, prefix, loop
+
+    def _add(self, name, node):
+        """
+        Start the facts of a function.
+
+        Parameters
+        ----------
+        name : str
+            Its full name. A second one with the same name becomes ``name~2``.
+        node : tree_sitter.Node
+            The function.
+
+        Returns
+        -------
+        str
+            The name it got.
+        """
+        number = self.repeats[name] = self.repeats.get(name, 0) + 1
+        if number > 1:
+            name = f"{name}~{number}"
+        words = {child.type for child in node.children}
+        self.functions[name] = {
+            "hash": token_hash(node) if node is not self.root else "",
+            "async": "async" in words,
+            "generator": "*" in words or node.type.startswith("generator"),
+            "names": _parameters(node),
+            "calls": [],
+            "loops": [],
+        }
+        self.lines[name] = {"at": [node.start_point.row + 1, node.end_point.row + 1], "calls": [], "loops": []}
+        return name
+
+    def _loop(self, node, function, inside):
+        """
+        Write down a loop.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            The loop.
+        function : str
+            The function it is in.
+        inside : int or None
+            The number of the loop around it.
+
+        Returns
+        -------
+        int
+            Its own number in the function.
+        """
+        kind = LOOPS.get(node.type)
+        if kind is None:
+            kind = "for-of" if any(child.type == "of" for child in node.children) else "for-in"
+            self.functions[function]["names"].extend(names_in(node.child_by_field_name("left")))
+        loops = self.functions[function]["loops"]
+        loops.append({"kind": kind, "in": inside, "await": any(child.type == "await" for child in node.children)})
+        self.lines[function]["loops"].append([node.start_point.row + 1, node.end_point.row + 1])
+        return len(loops) - 1
+
+    def _call(self, node, function, loop):
+        """
+        Write down a call, or an import made while the code runs.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            The call.
+        function : str
+            The function it is in.
+        loop : int or None
+            The number of the loop it is in.
+        """
+        called = node.child_by_field_name("function") or node.child_by_field_name("constructor")
+        if called is not None and called.type == "import":
+            given = node.child_by_field_name("arguments").named_children
+            if given and given[0].type == "string":
+                self.imports.append({"from": unquoted(given[0]), "names": {}, "later": True})
+            return
+        how = "new" if node.type == "new_expression" else "call"
+        self._add_call(node, function, {"to": dotted(called), "how": how, "loop": loop})
+
+    def _add_call(self, node, function, call):
+        """
+        Add a call to a function's facts.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            Where it is.
+        function : str
+            The function it is in.
+        call : dict
+            ``to``, ``how`` and ``loop``.
+        """
+        around = node.parent
+        while around is not None and around.type in ("parenthesized_expression", "non_null_expression"):
+            around = around.parent
+        call["await"] = around is not None and around.type == "await_expression"
+        self.functions[function]["calls"].append(call)
+        self.lines[function]["calls"].append(node.start_point.row + 1)
+
+
+def _parameters(node):
+    """
+    List the names of a function's parameters.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        A function.
+
+    Returns
+    -------
+    list of str
+        The names, also those taken out of an object.
+    """
+    single = node.child_by_field_name("parameter")  # x => x + 1
+    listed = node.child_by_field_name("parameters")
+    patterns = [single] if single is not None else []
+    if listed is not None:
+        patterns += [part.child_by_field_name("pattern") for part in listed.named_children if part.type != "comment"]
+    return [name for pattern in patterns for name in names_in(pattern)]
