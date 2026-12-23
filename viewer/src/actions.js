@@ -585,8 +585,8 @@ function canvasPref() {
   const bd = $('board');
   bd.dataset.bg = S.bg;
   bd.dataset.bgc = S.bgc;
-  document.querySelectorAll('[data-bg]').forEach(b => b.setAttribute('aria-checked', b.dataset.bg === S.bg));
-  document.querySelectorAll('[data-bgc]').forEach(b => b.setAttribute('aria-checked', b.dataset.bgc === S.bgc));
+  document.querySelectorAll('button[data-bg]').forEach(b => b.setAttribute('aria-checked', b.dataset.bg === S.bg));
+  document.querySelectorAll('button[data-bgc]').forEach(b => b.setAttribute('aria-checked', b.dataset.bgc === S.bgc));
 }
 function wpop() {
   const el = $('wpop'),
@@ -1406,12 +1406,14 @@ export function init() {
     const tip = document.createElement('div');
     tip.id = 'tip';
     tip.setAttribute('role', 'tooltip');
+    tip.setAttribute('aria-hidden', 'true');
     document.body.appendChild(tip);
     let tT = 0,
       cur = null;
     const hide = () => {
       clearTimeout(tT);
       tip.classList.remove('on');
+      tip.setAttribute('aria-hidden', 'true');
       cur = null;
     };
     svg.addEventListener('pointerover', e => {
@@ -1426,6 +1428,7 @@ export function init() {
         tip.innerHTML = `<b>${esc(h)}</b>${d ? `<span>${esc(d)}</span>` : ''}`;
         const r = el.getBoundingClientRect();
         tip.classList.add('on');
+        tip.removeAttribute('aria-hidden');
         const w = tip.offsetWidth,
           hh = tip.offsetHeight;
         let x = r.left + r.width / 2 - w / 2,

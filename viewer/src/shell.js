@@ -122,6 +122,7 @@ export function layout(refit) {
   }
   app.style.setProperty('--lw', !S.mobile && S.lp && !S.bare ? '280px' : '0px');
   S.rpw = rpWidth();
+  $('rsz')?.setAttribute('aria-valuenow', S.rpw);
   app.classList.toggle('rpfull', !!(S.rpFull && S.rp && !S.mobile && !S.bare));
   app.style.setProperty('--rw', !S.mobile && S.rp && !S.bare ? S.rpw + 'px' : '0px');
   app.classList.toggle('bare', S.bare);
@@ -187,11 +188,14 @@ export function itabs() {
     ['stack', 'Stack', ''],
   ];
   if (S.mobile) T.push(['layers', 'Layers', ''], ['cons', 'Console', '']);
+  // The full-screen button sits in the same row, and a tablist may hold nothing but tabs.
   $('itabs').innerHTML =
+    '<div role="tablist" aria-label="Inspector" style="display:contents">' +
     T.map(
       ([k, l, x]) =>
         `<button role="tab" data-itab="${k}" aria-selected="${S.itab === k}" aria-controls="${{ find: 'pFind', code: 'pCode', health: 'pHealth', stack: 'pStack', layers: 'pLayers', cons: 'pCons' }[k]}">${l}${x}</button>`,
     ).join('') +
+    '</div>' +
     (S.mobile
       ? ''
       : `<button class="rpx" id="bRpFull" aria-pressed="${!!S.rpFull}" title="${S.rpFull ? 'Exit full screen (Esc)' : 'Open the panel full screen'}" aria-label="${S.rpFull ? 'Exit full screen' : 'Full screen panel'}">${S.rpFull ? '⤡' : '⤢'}</button>`);
