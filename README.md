@@ -24,7 +24,7 @@ production.
 </div>
 
 > [!NOTE]
-> Whorl is being built and can't map your code yet. This page describes the first release, then what comes
+> Whorl is being built and can't map your code yet. `/whorl:open` opens the map of a sample shop to try. This page describes the first release, then what comes
 > after it. The pictures are design mockups of a sample shop, with every planned phase finished.
 
 <p align="center">
@@ -206,7 +206,8 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 
 ## Status
 
-Whorl is in Phase 0. The plugin's skeleton is in place, and the map is next. The first release is phases 0 to 3, for
+Whorl is in Phase 0. The map and its viewer work on the sample shop, and `/whorl:open` opens it. Mapping
+your own code is next. The first release is phases 0 to 3, for
 TypeScript and JavaScript.
 
 | Phase | What works at the end |
