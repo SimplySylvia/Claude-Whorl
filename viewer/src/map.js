@@ -980,11 +980,12 @@ export function render() {
         }
       }
       if (!S.far && !Array.isArray(lab2)) lab2 = [];
-      const smax = Math.floor((NW - 24) / 7.3),
+      // 8 px a letter: some systems round each letter of this font up from 7.6.
+      const smax = Math.floor((NW - 38) / 8),
         tch = techOf(S.cur, n),
         tl = tch ? tch.s.slice(0, 3).join(' · ') : '',
         sub0 = tl || n.sub,
-        sub = sub0 && !(lab2.length && !S.far) ? (sub0.length > smax - 2 ? sub0.slice(0, smax - 3) + '…' : sub0) : '';
+        sub = sub0 && !(lab2.length && !S.far) ? (sub0.length > smax ? sub0.slice(0, smax - 1) + '…' : sub0) : '';
       const ty = S.far
           ? y0 + (gr._dir === 'TB' ? 37 : 34) + tfs * 0.35 - (lab2.length * tfs * 1.1) / 2
           : y0 + HB / 2 + 5,
