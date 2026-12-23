@@ -13,6 +13,7 @@ import {
   RT,
   RTE,
   RTEV,
+  SAMPLE,
   SMFN,
   SMFNS,
   SMLOOP,
@@ -20,6 +21,10 @@ import {
   SMW,
   TABLES,
   TRACE,
+  APP,
+  DATA_MAP,
+  FIRST_FLOW,
+  STATES_MAP,
 } from './data/index.js';
 import {
   NH,
@@ -71,16 +76,22 @@ export function syncMode() {
 }
 export function setMode(m) {
   closeMenus();
+  const missing = {
+    runtime: !Object.keys(RT).length && 'This map has no production data. Connect a source to see it here.',
+    data: !DATA_MAP && 'This map has no database in it.',
+    states: !STATES_MAP && 'No state machines were found in this app.',
+  }[m];
+  if (missing) return toast(missing);
   const was = S.mode;
   S.mode = m;
   if (m === 'data') {
-    if (G[S.cur].lens !== 'data') setGraph('db-map', { trail: ['db-map'] });
+    if (G[S.cur].lens !== 'data') setGraph(DATA_MAP, { trail: [DATA_MAP] });
   } else if (m === 'states') {
     const w = S.selNode && SMW[S.cur + '#' + S.selNode];
     if (w) openMachine(w[0], w[1]);
-    else if (!['state', 'index'].includes(G[S.cur].lens)) setGraph('sm-index', { trail: ['sm-index'] });
+    else if (!['state', 'index'].includes(G[S.cur].lens)) setGraph(STATES_MAP, { trail: [STATES_MAP] });
   } else {
-    if (!isPlace(S.cur)) setGraph(S._place || 'f-checkout', { trail: defaultTrail(S._place || 'f-checkout') });
+    if (!isPlace(S.cur)) setGraph(S._place || FIRST_FLOW, { trail: defaultTrail(S._place || FIRST_FLOW) });
     else {
       render();
       ui();
@@ -91,7 +102,7 @@ export function setMode(m) {
 }
 function openMachine(gid, state) {
   S.mode = 'states';
-  setGraph(gid, { trail: ['sm-index', gid], node: state || null });
+  setGraph(gid, { trail: [STATES_MAP, gid].filter(Boolean), node: state || null });
 }
 export function vseg() {
   return `<div class="vseg" role="tablist" aria-label="View">${MODES.map(([k, l, key]) => `<button role="tab" data-mode="${k}" aria-selected="${S.mode === k}" title="${l} (${key})">${l}</button>`).join('')}</div>`;
@@ -250,18 +261,18 @@ export function overlay(gr) {
       const [m, a, b] = SMLOOP[k],
         y = below + 2,
         bad = a === '*';
-      o += `<g class="smmini${bad ? ' ung' : ''}" data-csm="${m}|${b}" role="button" tabindex="-1"><rect x="${x0}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 32}" y="${y + 14}" text-anchor="middle">${esc(bad ? 'any' : a)}</text><path d="M${x0 + 66} ${y + 10}h22" marker-end="url(#ar)"/><rect x="${x0 + 92}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 124}" y="${y + 14}" text-anchor="middle">${esc(b)}</text><text class="cap" x="${x0 + 162}" y="${y + 14}">◆ ${esc(SMN[m])}</text></g>`;
+      o += `<g class="smmini${bad ? ' ung' : ''}" data-csm="${m}|${b}" role="button" tabindex="-1"><rect x="${x0}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 32}" y="${y + 14}" text-anchor="middle">${esc(bad ? 'any' : a)}</text><path d="M${x0 + 66} ${y + 10}h22" marker-end="url(#ar)"/><rect x="${x0 + 92}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 124}" y="${y + 14}" text-anchor="middle">${esc(b)}</text><text class="cap" x="${x0 + 162}" y="${y + 14}">◆ ${esc(SMN[m] || G[m].title)}</text></g>`;
       below += 26;
     }
     /* queries */
-    if ((S.mode === 'data' || S.mode === 'runtime') && QCHIP[k]) {
+    if ((S.mode === 'data' || S.mode === 'runtime') && QCHIP[k] && DATA_MAP) {
       const q = QCHIP[k];
       o += chip(
         x0,
         below,
         '⛁ ' + q[0],
         'qc ' + q[1],
-        `data-cgo="db-map:${(G['db-map'].nodes.find(m => m.go === gid + ':' + n.id) || { id: k.includes('Receipt') || k.includes('receipt') ? 'c-receipt' : 't-orders' }).id}"`,
+        `data-cgo="${DATA_MAP}:${(G[DATA_MAP].nodes.find(m => m.go === gid + ':' + n.id) || { id: k.includes('Receipt') || k.includes('receipt') ? 'c-receipt' : 't-orders' }).id}"`,
       );
       below += 22;
     }
@@ -291,6 +302,7 @@ let playT = null,
 export function playOpen(k) {
   closeMenus();
   k = k || PLAYFOR(S.cur);
+  if (!PLAY[k]) return toast('This map has nothing to play through yet.');
   S.play = { k, i: -1, on: false, speed: 1 };
   S.selNode = null;
   app.classList.add('playing');
@@ -510,7 +522,7 @@ export function nodeExtra(gid, n) {
     h += `<div class="rtcard"><div class="lab"><b>Runtime</b><span class="pill base">datadog · env:prod · 24 h</span></div>
   <div class="stats"><div class="${over ? 'bad' : ''}"><b>${fms(r.p95)}</b>p95${r.budget ? ` · budget ${fms(r.budget)}` : ''}</div><div><b>${frps(r.rps) || '–'}</b>calls</div><div class="${r.err > 2 ? 'bad' : ''}"><b>${r.err}%</b>errors</div></div>${spark(n.id.length * 7 + ((r.p95 | 0) % 13), over)}
   ${r.note ? `<p class="note" style="margin:4px 0">${esc(r.note)}</p>` : ''}${(LOGS[k] || []).length ? `<p style="margin:8px 0 2px;font-weight:600;font-size:13.5px">Top log patterns</p><ul class="logs">${LOGS[k].map(l => `<li><span class="lv ${l[0]}">${l[0]}</span> <code>${esc(l[2])}</code> <span class="meta">×${l[1].toLocaleString('en-US')}</span></li>`).join('')}</ul>` : ''}
-  ${TRACE.spans.some(s => s[4] === k) ? `<details ${S.wf ? 'open' : ''} class="wfd2"><summary>Slowest trace through this box</summary>${waterfall()}</details>` : ''}
+  ${TRACE?.spans.some(s => s[4] === k) ? `<details ${S.wf ? 'open' : ''} class="wfd2"><summary>Slowest trace through this box</summary>${waterfall()}</details>` : ''}
   <div class="acts"><button class="go2" data-play="${PLAYFOR(gid)}">▶ Play through</button><button class="go2" data-copy="ddq">Copy Datadog query</button></div></div>`;
   }
   return h;
@@ -524,18 +536,18 @@ export function integ() {
     `<p class="note">Runtime data turns guesses into measurements: real call rates on every arrow, latency on every box, and findings marked "seen in production". whorl stores aggregates and parameterized query text only, never raw log lines or request data.</p>
  <table class="integ"><tbody>${INTEG.map(i => `<tr><td><b>${esc(i.name)}</b><br><span class="note">${esc(i.what)}</span></td><td><span class="pill ${i.state === 'connected' ? 'new' : 'base'}">${i.state}</span>${i.last ? `<br><span class="note">${esc(i.last)}</span>` : ''}</td><td class="note">${esc(i.via)}${i.scope ? `<br>${esc(i.scope)}` : ''}${i.counts ? `<br>${esc(i.counts)}` : ''}</td></tr>`).join('')}</tbody></table>
  <h3 style="margin:14px 0 6px">What /whorl:ingest reads from Datadog</h3><table><tbody>
- <tr><td><code>search_datadog_spans</code>, <code>aggregate_spans</code></td><td>Call rates, p95 and errors per box and arrow; arrows seen only in traces (risk-svc)</td></tr>
+ <tr><td><code>search_datadog_spans</code>, <code>aggregate_spans</code></td><td>Call rates, p95 and errors per box and arrow; arrows seen only in traces${SAMPLE ? ' (risk-svc)' : ''}</td></tr>
  <tr><td><code>get_datadog_trace</code></td><td>Slow traces for the waterfall and play-through</td></tr>
- <tr><td><code>analyze_datadog_logs</code></td><td>Log patterns per box, and state changes seen in logs (FULFILLED → PAID)</td></tr>
+ <tr><td><code>analyze_datadog_logs</code></td><td>Log patterns per box, and state changes seen in logs${SAMPLE ? ' (FULFILLED → PAID)' : ''}</td></tr>
  <tr><td><code>get_datadog_database_query_performance</code>, <code>…_explain_plans</code>, <code>…_schemas</code></td><td>The data map: query signatures, plans, indexes</td></tr>
  <tr><td><code>search_datadog_entities</code></td><td>Services and owners, to name boxes and spot services with no code here</td></tr></tbody></table>
- <div class="acts"><button class="go2" data-scen-open="ingest">Play the ingest in the console</button></div>`,
+ ${SAMPLE ? '<div class="acts"><button class="go2" data-scen-open="ingest">Play the ingest in the console</button></div>' : ''}`,
   );
 }
 export function openSys(x, y) {
   const m = $('ctx');
   const sys = G.system.nodes.filter(n => kids(n).length);
-  let h = `<div class="mh"><b>Go to a system</b><small>Shopfront · 6 services, ${G.system.nodes.filter(n => n.kind === 'ext').length} external</small></div><button role="menuitem" data-cx="g:system">Overview: Shopfront<kbd>System</kbd></button>`;
+  let h = `<div class="mh"><b>Go to a system</b><small>${esc(APP.name)} · ${sys.length} services, ${G.system.nodes.filter(n => n.kind === 'ext').length} external</small></div><button role="menuitem" data-cx="g:system">Overview: ${esc(APP.name)}<kbd>System</kbd></button>`;
   h += sys
     .map(n => {
       const r = nodeRoll(n);
@@ -543,8 +555,18 @@ export function openSys(x, y) {
     })
     .join('');
   if (S.mobile) h += `<button role="menuitem" data-cx="tree">Layer tree</button>`;
-  h += `<hr><div class="mlab">Other maps</div><button role="menuitem" data-cx="mode:states">◆ State machines<kbd>4</kbd></button><button role="menuitem" data-cx="mode:data">⛁ Postgres data map<kbd>3</kbd></button><button role="menuitem" data-cx="integ">Integrations…</button>`;
-  h += `<hr><div class="mlab">Seen in traces, no code here</div><button role="menuitem" data-cx="rt:risk">risk-svc<kbd>Runtime</kbd></button>`;
+  h += `<hr><div class="mlab">Other maps</div>`;
+  if (STATES_MAP) h += `<button role="menuitem" data-cx="mode:states">◆ State machines<kbd>4</kbd></button>`;
+  if (DATA_MAP)
+    h += `<button role="menuitem" data-cx="mode:data">⛁ ${esc(G[DATA_MAP].title.split(' · ')[0])} data map<kbd>3</kbd></button>`;
+  h += `<button role="menuitem" data-cx="integ">Integrations…</button>`;
+  const traced = G.system.nodes.filter(n => n.traceOnly);
+  if (traced.length)
+    h +=
+      `<hr><div class="mlab">Seen in traces, no code here</div>` +
+      traced
+        .map(n => `<button role="menuitem" data-cx="rt:${n.id}">${esc(n.label)}<kbd>Runtime</kbd></button>`)
+        .join('');
   m.innerHTML = h;
   closeMenus('ctx');
   m.hidden = false;

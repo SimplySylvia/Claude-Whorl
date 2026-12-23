@@ -1,5 +1,5 @@
 import { $, esc } from './env.js';
-import { F, G, LAYERS, MARKS } from './data/index.js';
+import { APP, BLAST, F, G, LAYERS, MARKS } from './data/index.js';
 import { S, codeOf, direct, g, isOpen, kids, nodeRoll, parentsOf, sevOf, status, visible, witness } from './state.js';
 import { KC, NH, NW, P, apply, putView, reduce, sevShape, svg, tween, view } from './map.js';
 import { heatKey, modKey } from './heat.js';
@@ -12,6 +12,13 @@ import { FIXMARKS } from './demo/sample.js';
 import { OVLEG, codeHTML } from './source.js';
 
 /* ================= CHROME AROUND THE MAP ================= */
+/** The boxes this branch touches, by name, the top layer's first. */
+function blastRadius() {
+  const all = Object.entries(BLAST).flatMap(([gid, ids]) => ids.map(id => G[gid].nodes.find(n => n.id === id).label)),
+    names = [...new Set(all)],
+    more = names.length - 4;
+  return (names.slice(0, 4).join(', ') || 'none') + (more > 0 ? ` and ${more} more` : '');
+}
 export function ui() {
   const gr = g(S.cur);
   $('crumbs').innerHTML = S.trail
@@ -65,14 +72,17 @@ export function ui() {
   heatKey();
   $('bDiff').setAttribute('aria-pressed', S.diff);
   $('banner').classList.toggle('on', S.diff);
+  const open = F.filter(isOpen),
+    fresh = open.filter(f => f.isNew).length;
   $('banner').innerHTML =
-    `<span><span class="pill new">3 new</span> <span class="pill fixed">1 fixed</span> 8 unchanged</span><span>Blast radius: POST /checkout, API gateway, Payment service, Web app</span><span class="note">⑂ chip: touched by this branch. Green NEW chip: new finding.</span>`;
+    `<span><span class="pill new">${fresh} new</span> <span class="pill fixed">${F.filter(f => f.branchFixed).length} fixed</span> ${open.length - fresh} unchanged</span><span>Blast radius: ${esc(blastRadius())}</span><span class="note">⑂ chip: touched by this branch. Green NEW chip: new finding.</span>`;
+  $('bDiff').hidden = !APP.branch;
   $('bDiff').innerHTML = S.diff
-    ? `<span aria-hidden="true">⑂</span>main…retry-payments`
-    : `<span aria-hidden="true">⑂</span>Compare with main`;
-  $('repo').textContent = S.diff
-    ? 'shopfront @ a1b2c3d · feature/retry-payments vs main'
-    : 'shopfront @ a1b2c3d · feature/retry-payments';
+    ? `<span aria-hidden="true">⑂</span>${esc(APP.base)}…${esc(APP.branch?.split('/').at(-1))}`
+    : `<span aria-hidden="true">⑂</span>Compare with ${esc(APP.base)}`;
+  $('repo').textContent =
+    `${APP.name.toLowerCase()}${APP.commit ? ' @ ' + APP.commit : ''}` +
+    (APP.branch ? ` · ${APP.branch}${S.diff ? ' vs ' + APP.base : ''}` : '');
   $('vsegc').innerHTML = vseg();
   mini();
   legend();

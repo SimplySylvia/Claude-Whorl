@@ -1,11 +1,11 @@
 import { $, esc } from './env.js';
-import { G, LAYERS } from './data/index.js';
+import { G, LAYERS, SAMPLE } from './data/index.js';
 import { S, SEVS, SN, direct, kids, nodeRoll, sevOf } from './state.js';
 import { setGraph, sevIcon } from './map.js';
 import { layout, showTab } from './shell.js';
 
 /* ================= OUTLINE (ARIA tree) ================= */
-export const EXP = new Set(['n:system:pay', 'n:system:ow', 'g:f-checkout']);
+export const EXP = new Set(SAMPLE ? ['n:system:pay', 'n:system:ow', 'g:f-checkout'] : []);
 function treeKids(item) {
   const out = [];
   if (item.type === 'g') {
@@ -41,7 +41,7 @@ function itemLabel(it) {
     w: worst,
   };
 }
-let OSEL = 'n:system:pay';
+let OSEL = 'n:system:' + (SAMPLE ? 'pay' : G.system?.nodes[0]?.id);
 export function outline() {
   const rows = [];
   if (S.selNode) {

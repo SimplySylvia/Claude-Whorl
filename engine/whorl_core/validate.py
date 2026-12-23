@@ -180,7 +180,7 @@ def _repeats(name, items):
     return out
 
 
-def _count(n, word):
+def count(n, word):
     return f"{n} {word if n == 1 else word + ('es' if word.endswith('x') else 's')}"
 
 
@@ -195,29 +195,39 @@ def _read(path):
         return None, f"isn't JSON: {e.msg} at line {e.lineno}, column {e.colno}"
 
 
-def run(args):
-    folder = Path(args.folder)
-    results = []
+def load(folder):
+    """Read a map. Returns graph, findings, and what's wrong as (file name, problems), one per file read."""
+    folder, findings = Path(folder), None
     graph, broken = _read(folder / "graph.json")
-    problems = [f"graph.json: {broken}"] if broken else check_graph(graph)
-    results.append(("graph.json", problems))
-    if not problems:
+    checked = [("graph.json", [f"graph.json: {broken}"] if broken else check_graph(graph))]
+    if not checked[0][1]:
         findings, broken = _read(folder / "findings.json")
-        problems = [f"findings.json: {broken}"] if broken else check_findings(findings, graph)
-        results.append(("findings.json", problems))
+        checked.append(("findings.json", [f"findings.json: {broken}"] if broken else check_findings(findings, graph)))
+    return graph, findings, checked
 
-    for name, problems in results:
-        if not problems:
-            print(f"✓ {name}")
-            continue
-        print(f"✗ {name}: {_count(len(problems), 'problem')}", file=sys.stderr)
-        for line in problems[:MAX_SHOWN]:
-            print(f"    {line}", file=sys.stderr)
-        if len(problems) > MAX_SHOWN:
-            print(f"    … {len(problems) - MAX_SHOWN} more", file=sys.stderr)
-        return 1
+
+def report(name, problems):
+    """Print what's wrong with one file."""
+    print(f"✗ {name}: {count(len(problems), 'problem')}", file=sys.stderr)
+    for line in problems[:MAX_SHOWN]:
+        print(f"    {line}", file=sys.stderr)
+    if len(problems) > MAX_SHOWN:
+        print(f"    … {len(problems) - MAX_SHOWN} more", file=sys.stderr)
+
+
+def summary(graph, findings):
     counts = (("picture", graph["graphs"]), ("box", graph["nodes"]), ("finding", findings["findings"]))
-    print("  " + ", ".join(_count(len(items), word) for word, items in counts))
+    return ", ".join(count(len(items), word) for word, items in counts)
+
+
+def run(args):
+    graph, findings, checked = load(args.folder)
+    for name, problems in checked:
+        if problems:
+            report(name, problems)
+            return 1
+        print(f"✓ {name}")
+    print(f"  {summary(graph, findings)}")
     return 0
 
 

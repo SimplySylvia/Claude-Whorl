@@ -27,7 +27,7 @@ import {
   zoomAt,
 } from './map.js';
 import { EXP, OROWS, outline, putOSEL, setView, showItem, treeKey } from './outline.js';
-import { F, G } from './data/index.js';
+import { F, G, FIRST_FLOW, START } from './data/index.js';
 import { codePanel, miniArea, miniGo, ui } from './chrome.js';
 import {
   CMDS,
@@ -579,7 +579,6 @@ export function tour(i) {
 }
 
 /* boot */
-const h0 = location.hash.slice(1);
 let seen = false;
 function canvasPref() {
   const bd = $('board');
@@ -681,6 +680,16 @@ function slideTabs() {
 /** An imported name can't be assigned to, so other files set it here. */
 export function putDrag(v) {
   return (drag = v);
+}
+
+/** What an id names: a picture, a box on one (picture#box), or a finding, which opens where its loop is. */
+function place(id) {
+  if (!id) return null;
+  if (G[id]) return { g: id };
+  const f = F.find(x => x.id === id);
+  if (f) return { g: f.stack.at(-1)[0], f: id };
+  const [g, n] = id.split('#');
+  return G[g]?.nodes.some(m => m.id === n) ? { g, n } : null;
 }
 
 export function init() {
@@ -1346,14 +1355,16 @@ export function init() {
     tween(fitV, 200);
   };
   ro.observe(app);
-  if (h0 && G[h0] && h0 !== S.cur) {
-    S.cur = h0;
-    S.trail = defaultTrail(h0);
+  const start = place(location.hash.slice(1)) ?? place(START) ?? (G.system ? null : { g: FIRST_FLOW });
+  if (start) {
+    S.cur = start.g;
+    S.trail = defaultTrail(start.g);
     S.sel = null;
   }
   Object.keys(G).forEach(ensureLayout);
   layout();
-  setGraph(S.cur, { trail: S.trail, from: S.from });
+  setGraph(S.cur, { trail: S.trail, from: S.from, node: start?.n });
+  if (start?.f) pickFinding(start.f);
   drawer();
   try {
     seen = localStorage.getItem('whorl-tour') === '1';

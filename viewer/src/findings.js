@@ -15,7 +15,7 @@ import {
   visible,
   witness,
 } from './state.js';
-import { F, G, MARKS, RULES } from './data/index.js';
+import { F, G, LOOPS, MARKS, RULES, SAMPLE } from './data/index.js';
 import { LANG, LANGLOGO, logoOf, logoTag, sevIcon, techOf } from './map.js';
 import { excerptFor, hlLine } from './source.js';
 import { LN, nodeExtra, rtEv } from './views.js';
@@ -53,12 +53,13 @@ export function shown() {
   ).sort((a, b) => SEVS.indexOf(sevOf(b).s) - SEVS.indexOf(sevOf(a).s) || b.isNew - a.isNew);
 }
 export function panel() {
+  $('guess').hidden = !SAMPLE;
   const open = F.filter(isOpen),
     hi = open.filter(f => sevOf(f).s === 'high').length,
     md = open.filter(f => sevOf(f).s === 'med').length,
     nw = open.filter(f => f.isNew).length;
   $('tally').innerHTML =
-    `<div class="c"><b>${hi}</b>high</div><div class="w"><b>${md}</b>medium</div>${S.diff ? `<div class="n"><b>${nw}</b>new on branch</div>` : ''}<div><b>611</b>loops checked</div>`;
+    `<div class="c"><b>${hi}</b>high</div><div class="w"><b>${md}</b>medium</div>${S.diff ? `<div class="n"><b>${nw}</b>new on branch</div>` : ''}<div><b>${LOOPS}</b>loop${LOOPS === 1 ? '' : 's'} checked</div>`;
   if (!S.diff && S.tab === 'new') S.tab = 'open';
   $('ftabs').innerHTML = TABS.filter(t => t[0] !== 'new' || S.diff)
     .map(([k, l]) => {
