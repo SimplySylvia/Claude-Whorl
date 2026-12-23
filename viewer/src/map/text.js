@@ -1,3 +1,5 @@
+
+
 /* chip widths from the real font, so text never runs past its pill */
 export const MONO = '"Atkinson Hyperlegible Mono"';
 
@@ -51,9 +53,4 @@ export function wrapLines(t, caps) {
     out[L] = (out[L].length >= cap ? out[L].slice(0, cap - 1) : out[L]) + '…';
   }
   return out;
-}
-
-export function wrapTwo(t, c1, c2) {
-  const r = wrapLines(t, [c1, c2]);
-  return [r[0] || '', r[1] || ''];
 }

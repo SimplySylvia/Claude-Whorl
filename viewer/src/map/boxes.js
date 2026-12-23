@@ -1,7 +1,19 @@
+import { esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { RT } from '../data/index.js';
-import { BOX_H, BOX_W } from '../layout/sizes.js';
+import { G, RT } from '../data/index.js';
+import { centre } from '../layout/geometry.js';
+import { BOX_H, BOX_W, TITLE_H } from '../layout/sizes.js';
+import { SEVERITY_CLASSES, SEVERITY_NAMES, findingsBeneath } from '../model/findings.js';
+import { kids } from '../model/graph.js';
+import { HEAT_WORDS, healthOf } from '../model/health.js';
+import { moduleOf } from '../model/modules.js';
+import { techOf } from '../model/tech.js';
 import { playStep } from '../views/play.js';
+import { boxTitle, subtitleSVG, titleSVG } from './box-title.js';
+import { boxLogo, icon, logoTile, pictogramFor } from './icons.js';
+import { LOGO } from './logos.js';
+import { severityShape } from './severity.js';
+import { detailStrip, farStrip } from './strips.js';
 
 /* corner radius of a box card, shared by nodeShape and drawFx so every ring and overlay stays concentric with it */
 export function boxRadius(n) {
@@ -9,10 +21,10 @@ export function boxRadius(n) {
 }
 
 /** A box: a card tinted by its kind, its outline (which a finding colours) and the ring that shows it is selected. */
-export function boxShape(n, p) {
+function boxShape(n, p) {
   const x = p.x - BOX_W / 2,
     y = p.y - BOX_H / 2;
-  if (n.kind === 'db' || n.kind === 'table') return dbShape(x, y);
+  if (isStore(n)) return dbShape(x, y);
   const rx = boxRadius(n),
     card = cls => `<rect class="${cls}" x="${x}" y="${y}" width="${BOX_W}" height="${BOX_H}" rx="${rx}"/>`;
   return `${card('body')}${card('hd')}${card('ol')}<rect class="selr" x="${x - 6}" y="${y - 6}" width="${BOX_W + 12}" height="${BOX_H + 12}" rx="${rx + 6}"/>`;
@@ -27,7 +39,7 @@ function dbShape(x, y) {
   return `<path class="body" d="${d}"/><path class="hd" d="${d}"/><ellipse class="lid" cx="${cx}" cy="${y + ry}" rx="${R - 1}" ry="${ry - 1}"/><path class="ol" d="${d}M${x} ${y + ry}a${R} ${ry} 0 0 0 ${BOX_W} 0"/><rect class="selr" x="${x - 5}" y="${y - 5}" width="${BOX_W + 10}" height="${BOX_H + 10}" rx="16"/>`;
 }
 
-export const KIND_GLYPHS = {
+const KIND_GLYPHS = {
   entry: '▶',
   emit: '⇢',
   state: '◆',
@@ -42,7 +54,7 @@ export const KIND_GLYPHS = {
 };
 
 /* node kinds → colour family + badge (Blueprint-style title bars, in our own palette) */
-export const kindClass = n =>
+const kindClass = n =>
   n.kind === 'entry'
     ? 'entry'
     : n.kind === 'loop'
@@ -78,7 +90,7 @@ export const kindBadge = (n, gr) =>
   })[n.kind] || (n.io ? 'I/O' : gr && gr.layer === 0 ? 'SERVICE' : gr && gr.layer === 3 ? 'STEP' : 'STEP');
 
 /* ---------- drawing hooks used by render() ---------- */
-export function boxClasses(n) {
+function boxClasses(n) {
   const st = S.play && playStep();
   let c = '';
   if (st && st.g === S.cur && st.n === n.id) c += ' playing' + (st.err ? ' perr' : '');
@@ -92,3 +104,126 @@ export function boxClasses(n) {
   if (n.possible) c += ' poss';
   return c;
 }
+
+export function boxes(scene) {
+  return scene.gr.nodes
+    .filter(n => !scene.hidden.has(n.id))
+    .map(n => box(scene, n))
+    .join('');
+}
+
+function boxState({ boxSeverity, lit, through, stepBox }, n) {
+  const severity = SEVERITY_CLASSES[boxSeverity.get(n.id)],
+    opens = kids(n).length > 0,
+    clean = !severity && !(opens && Object.values(findingsBeneath(n)).some(Boolean));
+  return [
+    'n',
+    S.mod && S.modF && moduleOf(S.cur, n) !== S.modF ? 'mout' : '',
+    opens ? 'open' : '',
+    n.kind === 'ext' ? 'ext' : '',
+    severity && severity !== 'info' ? severity : '',
+    S.selNode === n.id ? 'sel' : '',
+    stepBox === n.id || S.hover === n.id ? 'kf' : '',
+    (lit && !lit.has(n.id)) || (S.only && clean) ? 'dim' : '',
+    n.traceOnly ? 'tonly' : '',
+    isStore(n) ? 'dbn' : '',
+    boxClasses(n),
+    through && !through.boxes.has(n.id) ? 'dimp' : '',
+    through?.boxes.has(n.id) && n.id !== S.selNode ? 'onp' : '',
+  ].join(' ');
+}
+
+function box(scene, n) {
+  const { gr } = scene,
+    p = centre(n),
+    x = p.x - BOX_W / 2,
+    y = p.y - BOX_H / 2,
+    opens = kids(n).length > 0,
+    fresh = scene.fresh.has(n.id),
+    badges = opens && !S.far ? severityBadges(n) : [],
+    title = boxTitle(n, gr, badges.length),
+    drop = isStore(n) ? (S.far ? 7 : 19) : 0;
+  const strip = S.far
+    ? farStrip(n, gr, x + 10 + (drop ? 6 : 0), y + BOX_H - 14 - (drop ? 8 : 0), BOX_W - 20 - (drop ? 12 : 0), fresh)
+    : detailStrip(n, gr, x + 12, y + TITLE_H + 56 + (drop ? 6 : 0), BOX_W - 24 - (opens ? 30 : 0), fresh);
+  return (
+    `<g class="${boxState(scene, n)} k-${kindClass(n)}" style="--rd:${Math.round(n.x * 90)}ms" data-id="${esc(n.id)}" ` +
+    `tabindex="${S.focus === n.id ? 0 : -1}" role="button" aria-label="${esc(boxName(scene, n))}">` +
+    boxShape(n, p) +
+    boxMark(n, gr, title.y + drop) +
+    titleSVG(n, title, drop) +
+    subtitleSVG(n, title, drop) +
+    strip +
+    `<title>${esc(boxTooltip(n))}</title>` +
+    badges.join('') +
+    (opens && !S.far ? drillButton(n) : '') +
+    '</g>'
+  );
+}
+
+function boxName({ boxSeverity }, n) {
+  const severity = SEVERITY_NAMES[boxSeverity.get(n.id)],
+    views = kids(n).length;
+  return (
+    n.label +
+    (n.sub ? `, ${n.sub}` : '') +
+    (severity ? `, in a loop with a ${severity} finding` : '') +
+    (views ? `, opens ${views} layer view${views > 1 ? 's' : ''}` : '')
+  );
+}
+
+function boxTooltip(n) {
+  const tech = techOf(S.cur, n),
+    parts = [n.label, n.sub, tech?.s.join(', ')];
+  if (S.heat) {
+    const { score, b, why } = healthOf(S.cur, n);
+    parts.push(`health ${score}/100, ${HEAT_WORDS[b]}${why.length ? `: ${why.join(', ')}` : ''}`);
+  }
+  return parts.filter(Boolean).join(' · ');
+}
+
+function boxMark(n, gr, y) {
+  const x = centre(n).x - BOX_W / 2,
+    brand = boxLogo(S.cur, n),
+    pictogram = pictogramFor(S.cur, n);
+  if (LOGO[brand]) return S.far ? logoTile(brand, x + 21, y - 7.5, 17, true) : logoTile(brand, x + 18, y - 4.5, 12);
+  if (pictogram) return S.far ? icon(pictogram, x + 21, y - 7.5, 17) : icon(pictogram, x + 18, y - 4.5, 14);
+  const glyph = KIND_GLYPHS[n.kind] || (n.io ? '⇅' : gr.layer === 0 ? '▣' : 'ƒ');
+  return S.far
+    ? `<text class="gl" x="${x + 21}" y="${y}" text-anchor="middle">${glyph}</text>`
+    : `<text class="gl" x="${x + 12}" y="${y}">${glyph}</text>`;
+}
+
+function severityBadges(n) {
+  const beneath = findingsBeneath(n),
+    { x, y } = centre(n),
+    cy = y - BOX_H / 2 + TITLE_H / 2 + 1;
+  return ['high', 'med']
+    .filter(s => beneath[s])
+    .map((s, i) => {
+      const count = beneath[s],
+        right = x + BOX_W / 2 - 15 - i * 34;
+      return (
+        `<g class="badge" data-tip="${count} ${s === 'high' ? 'high' : 'medium'}-severity finding${count > 1 ? 's' : ''} inside this box|Rolled up from the layers beneath. Open the box to see where.">` +
+        `<rect x="${right - 20}" y="${cy - 10}" width="31" height="20" rx="10"/>${severityShape(s, right - 11, cy, 5)}` +
+        `<text x="${right + 2}" y="${cy + 4.2}" text-anchor="middle">${count}</text></g>`
+      );
+    });
+}
+
+function drillButton(n) {
+  const x = centre(n).x + BOX_W / 2 - 21,
+    y = centre(n).y - BOX_H / 2 + TITLE_H + 52,
+    views = kids(n)
+      .map(id => G[id])
+      .filter(Boolean),
+    inside = views.reduce((sum, view) => sum + view.nodes.length, 0);
+  const lens = `M${x - 4.5} ${y - 1.5}a4.2 4.2 0 1 0 8.4 0a4.2 4.2 0 1 0-8.4 0M${x + 2.6} ${y + 1.4}l3.6 3.6M${x - 2.4} ${y - 1.5}h4.2M${x - 0.3} ${y - 3.6}v4.2`;
+  return (
+    `<g class="drill" data-enter="${esc(n.id)}" role="button" aria-label="Open ${esc(n.label)}" ` +
+    `data-tip="Open this box|Go one layer down to the ${inside} boxes inside${views.length > 1 ? ` (${views.length} views)` : ''}. Or double-click the box, or keep zooming in.">` +
+    `<circle cx="${x}" cy="${y}" r="12"/><path d="${lens}"/></g>`
+  );
+}
+
+const isStore = n => n.kind === 'db' || n.kind === 'table';

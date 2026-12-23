@@ -10,21 +10,7 @@ import { setView } from '../panels/outline.js';
 import { refresh } from '../shell/header.js';
 import { syncMode } from '../views/modes.js';
 import { boxRadius } from './boxes.js';
-import {
-  applyView,
-  busy,
-  fit,
-  fitView,
-  focusOn,
-  holdDetail,
-  putFitView,
-  putView,
-  quietZoom,
-  releaseDetail,
-  tween,
-  view,
-  zoomQuietUntil,
-} from './camera.js';
+import { applyView, busy, fit, fitView, focusOn, holdDetail, putFitView, putView, quietZoom, releaseDetail, tween, view, zoomQuietUntil } from './camera.js';
 import { drawEffects } from './effects.js';
 import { render } from './render.js';
 import { fx, svg, world } from './surface.js';
