@@ -18,14 +18,14 @@ production.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-[Why](#why) · [Try the demo](#try-the-demo) · [How it works](#how-it-works) · [Guardrails](#guardrails) ·
-[Status](#status) · [Docs](#docs)
+[Why](#why) · [Try the demo](#try-the-demo) · [How it works](#how-it-works) · [Coming next](#coming-next) ·
+[Guardrails](#guardrails) · [Status](#status) · [Docs](#docs)
 
 </div>
 
 > [!NOTE]
-> Whorl is being built and can't map your code yet. This page describes the first release. Its pictures are design
-> mockups of a sample shop, with every planned phase finished.
+> Whorl is being built and can't map your code yet. This page describes the first release, then what comes
+> after it. The pictures are design mockups of a sample shop, with every planned phase finished.
 
 <p align="center">
   <img src="assets/map-system.png" alt="Design mockup of the whole-system view: the sample shop's web app, services, queue, databases and outside services as boxes joined by wires. Boxes with a problem in or beneath them are outlined in red or amber, and a panel on the right lists the 16 open findings." width="880">
@@ -148,6 +148,48 @@ in full, and heat uses the findings alone and says so.
   <img src="assets/map-heat.png" alt="Design mockup of the heat map: each service has a health score from 0 to 100, and the worst ones glow red and amber. A panel on the right lists them worst first with the reason for each score." width="880">
 </p>
 
+## Coming next
+
+These two follow the first release.
+
+### See where it all runs
+
+Some problems live between the code and the servers it runs on, so neither file looks wrong by itself. The Platform
+layer sits above System and places every service on what it's deployed to: its load balancer, network, database, queue
+and storage. Zoom into a resource to reach the service on it, and from there the code.
+
+<p align="center">
+  <img src="assets/map-platform.png" alt="Design mockup of the Platform layer: the sample shop's services placed inside its AWS network, with a load balancer, private subnets, Postgres, Redis and S3. Redis is selected, and a panel shows what runs on it, who uses it, and three findings with the Terraform lines they come from." width="880">
+</p>
+
+Fixed rules then compare what the code needs with what the platform gives it, and point at the line on each
+side, or at the cloud provider's default when no file sets it:
+
+| The code | The platform | What happens |
+|---|---|---|
+| Keeps retrying a payment | The load balancer hangs up after 60 seconds | The shopper sees an error while the charge goes on |
+| Keeps its job queue in Redis | That Redis removes keys when it's full | Jobs lose their lock and start over |
+| Reads a setting | Nothing sets it | The service runs without it |
+
+It starts with AWS and Google Cloud, and reads Terraform, OpenTofu, Docker Compose, Kubernetes and Cloud Run files from
+your repo. It never signs in to your cloud account, and never opens Terraform state or files that hold secrets. If it
+can't tell where something runs, the map says so.
+
+### Pictures in your pull requests
+
+When Claude writes a pull request description and the change is hard to follow in words, Whorl adds a picture. You don't
+have to ask, and a small change such as a rename gets none. You can also run `/whorl:pr-diagram` yourself.
+
+<p align="center">
+  <img src="assets/pr-picture.png" alt="Design mockup of a pull request picture titled An order's products and taxes now load once, not once per line. The before half shows each line of an order waiting twice, 82 waits for 41 lines; the after half shows two waits in all. Below are three separate columns: measured in production, checked on this branch, and expected once it ships." width="800">
+</p>
+
+- **It shows what changed:** before and after, a new path, or services that now talk to each other.
+- **It's drawn from the map.** A script draws both versions from the code, so no box or wire is made up.
+- **It keeps proof apart from guesses.** What production shows, what was checked on the branch and what Claude expects
+  each get their own column. On a public repo, production numbers are left out.
+- **It works for everyone.** The picture has alt text that says the same thing, and a change to the branch redraws it.
+
 ## Guardrails
 
 - **It never touches your code.** Whorl shows what happens, where and what it leads to. It doesn't edit code, run a
@@ -173,8 +215,8 @@ TypeScript and JavaScript.
 | **1. Functions and code** | `/whorl:map` draws a real TypeScript repo's functions and marks problems, and the open page follows each commit |
 | **2. Flows and system** | The whole system, every request as a flow, and the timeline of earlier commits |
 | **3. Heat and production data** | Production numbers on the map. **This completes the first release** |
-| 4. Platform | A layer above System that shows where everything runs, read from Terraform and similar files |
-| 5. Pictures for pull requests | Claude adds a picture to a description when words aren't enough |
+| 4. Platform | [Where everything runs](#see-where-it-all-runs), and whether the code fits it |
+| 5. Pictures for pull requests | [A picture in the description](#pictures-in-your-pull-requests) when words aren't enough |
 | 6. States and Python | How a status moves, such as paid to refunded, and Python repos |
 
 Each phase ends in a gate that has to pass before the next one starts. The steps and gates are in the
