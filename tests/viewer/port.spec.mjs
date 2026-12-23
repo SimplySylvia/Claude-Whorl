@@ -60,7 +60,12 @@ for (const [device, groups] of Object.entries(RUNS)) {
         const [demo, viewer] = [await open(openDemo), await open(openBuilt)];
         const off = [];
         for (const [name, steps] of shots) {
-          for (const page of [demo, viewer]) for (const step of steps) await step(page);
+          await Promise.all([demo, viewer].map(async page => {
+            for (const step of steps) {
+              await step(page);
+              await page.waitForTimeout(50); // let it draw: a dialog reopened in the same frame keeps its old scroll position
+            }
+          }));
           let a, b, diff, share;
           // A message can be leaving one page a moment before the other, so a difference has to last.
           for (let tries = 0; tries < 6 && !(share < LIMIT); tries++) {
