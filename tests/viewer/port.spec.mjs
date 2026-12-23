@@ -60,13 +60,16 @@ for (const [device, groups] of Object.entries(RUNS)) {
         const [demo, viewer] = [await open(openDemo), await open(openBuilt)];
         const off = [];
         for (const [name, steps] of shots) {
-          const [a, b] = await Promise.all([demo, viewer].map(async page => {
-            for (const step of steps) await step(page);
-            await page.waitForTimeout(350);
-            return PNG.sync.read(await page.screenshot({ animations: 'disabled', caret: 'hide' }));
-          }));
-          const diff = new PNG({ width: a.width, height: a.height });
-          const share = pixelmatch(a.data, b.data, diff.data, a.width, a.height) / (a.width * a.height);
+          for (const page of [demo, viewer]) for (const step of steps) await step(page);
+          let a, b, diff, share;
+          // A message can be leaving one page a moment before the other, so a difference has to last.
+          for (let tries = 0; tries < 6 && !(share < LIMIT); tries++) {
+            await demo.waitForTimeout(tries ? 700 : 350);
+            [a, b] = await Promise.all([demo, viewer].map(async page =>
+              PNG.sync.read(await page.screenshot({ animations: 'disabled', caret: 'hide' }))));
+            diff = new PNG({ width: a.width, height: a.height });
+            share = pixelmatch(a.data, b.data, diff.data, a.width, a.height) / (a.width * a.height);
+          }
           if (share > 0) info.annotations.push({ type: 'difference', description: `${name}: ${(share * 100).toFixed(3)}%` });
           if (share >= LIMIT) {
             off.push(`${name}: ${(share * 100).toFixed(2)}%`);
