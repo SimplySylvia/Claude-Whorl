@@ -1,3 +1,5 @@
+/** The two buttons that change layer. */
+
 import { $ } from '../core/dom.js';
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -7,8 +9,8 @@ import { enter, up } from '../map/navigate.js';
 import { svg } from '../map/surface.js';
 import { graphOf, kids } from '../model/graph.js';
 
+/** Wire up the buttons: up a layer, and down into the selected box or the nearest one that opens. */
 export function initLayerSteps() {
-  /* layer stepper: an explicit way to change layer that never overshoots */
   $('bLUp').addEventListener('click', () => {
     if (S.trail.length > 1) up();
     else toast('Already at the top layer.');

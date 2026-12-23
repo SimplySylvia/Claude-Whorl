@@ -1,3 +1,5 @@
+/** The width of the panel on the right. */
+
 import { $ } from '../core/dom.js';
 import { announce } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -5,11 +7,26 @@ import { applyView } from '../map/camera.js';
 import { app, layout } from './frame.js';
 import { drawTabs } from './tabs.js';
 
-/* ---------- inspector width: wider by default, drag the left edge to resize, or open it full screen ---------- */
+/**
+ * Tell how wide it may be and still leave room for the map.
+ *
+ * Returns
+ * -------
+ * number
+ *     The width in pixels.
+ */
 function maxInspectorWidth() {
   return Math.max(320, app.clientWidth - (S.lp ? 292 : 12) - 380);
 }
 
+/**
+ * Tell how wide it should be: as the person set it, or about a third of the page.
+ *
+ * Returns
+ * -------
+ * number
+ *     The width in pixels.
+ */
 export function inspectorWidth() {
   const W = app.clientWidth,
     def = W < 1100 ? 380 : Math.min(620, Math.max(460, Math.round(W * 0.34)));
@@ -17,6 +34,16 @@ export function inspectorWidth() {
   return Math.round(Math.max(320, Math.min(maxInspectorWidth(), w)));
 }
 
+/**
+ * Change its width.
+ *
+ * Parameters
+ * ----------
+ * w : number
+ *     The width in pixels.
+ * save : boolean, optional
+ *     Whether to remember it in this browser.
+ */
 function setInspectorWidth(w, save) {
   S.rpUser = Math.round(w);
   layout(false);
@@ -32,6 +59,7 @@ function setInspectorWidth(w, save) {
     } catch (e) {}
 }
 
+/** Read the saved width, and let the panel's edge change it by mouse and by keyboard. */
 export function initInspector() {
   try {
     const saved = +localStorage.getItem('whorl-rpw');
@@ -50,6 +78,14 @@ export function initInspector() {
   });
 }
 
+/**
+ * Add the edge to drag.
+ *
+ * Returns
+ * -------
+ * HTMLElement
+ *     The edge.
+ */
 function addResizeEdge() {
   const edge = document.createElement('div');
   edge.className = 'rsz';
@@ -65,6 +101,14 @@ function addResizeEdge() {
   return edge;
 }
 
+/**
+ * Change the width while the edge is dragged.
+ *
+ * Parameters
+ * ----------
+ * edge : HTMLElement
+ *     The edge.
+ */
 function dragEdge(edge) {
   let start = null;
   edge.addEventListener('pointerdown', e => {
@@ -87,6 +131,7 @@ function dragEdge(edge) {
   edge.addEventListener('pointercancel', end);
 }
 
+/** Go back to the width the page would choose. */
 function resetInspectorWidth() {
   S.rpUser = null;
   try {
@@ -96,6 +141,7 @@ function resetInspectorWidth() {
   applyView();
 }
 
+/** Open the panel over the whole page, or back beside the map. */
 function toggleFullScreen() {
   S.rpFull = !S.rpFull;
   layout(false);

@@ -1,3 +1,5 @@
+/** Draw the wires between boxes, their labels and the notes that show when you point at one. */
+
 import { esc } from '../core/dom.js';
 import { formatRate } from '../core/format.js';
 import { S } from '../core/state.js';
@@ -12,6 +14,21 @@ import { playStep } from '../views/play.js';
 import { svg } from './surface.js';
 import { wiresEntering } from './transitions.js';
 
+/**
+ * Get a wire ready to draw.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * e : Object
+ *     A wire on it.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `d`, its path for SVG, `m`, the middle of its label, `pts`, its corners, and `lab`, its label's place.
+ */
 export function wirePath(gr, e) {
   if (!e._pts) {
     layoutGraph(gr, S.cur);
@@ -22,7 +39,7 @@ export function wirePath(gr, e) {
   return { d: pathD(pts), m: lab ? { x: lab.x, y: lab.y } : along(pts, 0.5), pts, lab };
 }
 
-/* wire groups the person can show or hide (v4.20) */
+/** The groups of wires a person can show or hide: an id, a name and what is in it. */
 export const WIRE_GROUPS = [
   ['calls', 'Calls', 'Direct calls and HTTP requests'],
   ['events', 'Events and queues', 'emits, subscribes and async hand-offs'],
@@ -31,6 +48,19 @@ export const WIRE_GROUPS = [
   ['traces', 'Seen in traces', 'Runtime-only connections from Datadog'],
 ];
 
+/**
+ * Tell which of those groups a wire is in.
+ *
+ * Parameters
+ * ----------
+ * e : Object
+ *     A wire.
+ *
+ * Returns
+ * -------
+ * string
+ *     The group's id.
+ */
 export function wireGroup(e) {
   if (e.trace) return 'traces';
   const k = e.k || 'call';
@@ -43,7 +73,7 @@ export function wireGroup(e) {
         : 'calls';
 }
 
-/* hover text for each wire: what the line style means */
+/** What each kind of wire is called, and what its line means. */
 const WIRE_KINDS = {
   call: ['Call', 'Solid line, open arrow: one box calls the other and waits for the answer.'],
   http: ['HTTP request', 'Solid line, open arrow: a call over the network to another service.'],
@@ -58,6 +88,23 @@ const WIRE_KINDS = {
   continue: ['Continue', 'Marked ↺: the loop goes round again.'],
 };
 
+/**
+ * Write the note for a wire.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ * e : Object
+ *     The wire.
+ * k : string
+ *     Its kind.
+ *
+ * Returns
+ * -------
+ * string
+ *     A title and a detail, with a `|` between them.
+ */
 function wireTip(gr, e, k) {
   const nm = id => {
     const n = gr.nodes.find(q => q.id === id);
@@ -69,18 +116,56 @@ function wireTip(gr, e, k) {
   return `${w[0]}: ${nm(e.f)} → ${nm(e.t)}${e.l ? ' (' + e.l + ')' : ''}|${w[1]}`;
 }
 
-/* a wire carries the heat of the box it calls into (Kiali / service-map style): calls into a failing box glow hot */
+/**
+ * Get the heat of the box a wire leads to, so that calls into a failing box glow too.
+ *
+ * Parameters
+ * ----------
+ * e : Object
+ *     A wire on the current picture.
+ *
+ * Returns
+ * -------
+ * number
+ *     The heat bucket, from 0 to 4.
+ */
 function wireHeat(e) {
   const gr = graphOf(S.cur),
     n = gr.nodes.find(m => m.id === e.t);
   return n ? healthOf(S.cur, n).b : 0;
 }
 
+/**
+ * List a wire's classes from the play-through and from its own data.
+ *
+ * Parameters
+ * ----------
+ * e : Object
+ *     A wire.
+ *
+ * Returns
+ * -------
+ * string
+ *     CSS classes.
+ */
 function wireClasses(e) {
   const st = S.play && playStep();
   return (st && st.g === S.cur && st.from === e.f && st.n === e.t ? 'step' : '') + (e.ung ? ' ung' : '');
 }
 
+/**
+ * Draw every wire, and then every label, so that no wire covers one.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function wires(scene) {
   const { gr, hidden, lit, through } = scene;
   svg.classList.toggle('pathon', !!(through || lit));
@@ -88,6 +173,21 @@ export function wires(scene) {
   return shown.map(e => wireLine(scene, e)).join('') + shown.map(e => wireLabel(scene, e)).join('');
 }
 
+/**
+ * List every class a wire is drawn with.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * e : Object
+ *     A wire.
+ *
+ * Returns
+ * -------
+ * string
+ *     CSS classes.
+ */
 function wireState({ back, wireSeverity, lit, through, stepBox }, e) {
   const severity = SEVERITY_CLASSES[wireSeverity.get(e)],
     group = wireGroup(e),
@@ -110,6 +210,22 @@ function wireState({ back, wireSeverity, lit, through, stepBox }, e) {
   ].join(' ');
 }
 
+/**
+ * Draw one wire.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * e : Object
+ *     A wire.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG: the same path four times, for its glow, its line, the dashes that flow, and the line that draws itself when
+ *     the picture opens.
+ */
 function wireLine(scene, e) {
   const { gr } = scene,
     { pts } = wirePath(gr, e),
@@ -123,6 +239,23 @@ function wireLine(scene, e) {
   );
 }
 
+/**
+ * Draw a wire's ends: a ring where it leaves and an arrow where it arrives.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * e : Object
+ *     A wire.
+ * pts : Array<Object>
+ *     Its corners.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `d`, its path, which stops just short of the arrow's tip, and `pins`, the ends as SVG.
+ */
 function wireEnds({ hidden }, e, pts) {
   const start = pts[0],
     end = pts.at(-1),
@@ -139,6 +272,21 @@ function wireEnds({ hidden }, e, pts) {
   return { d, pins: (hidden.has(e.f) ? '' : ring) + (hidden.has(e.t) ? '' : arrow) };
 }
 
+/**
+ * Draw a wire's label.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * e : Object
+ *     A wire.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. Nothing for a wire with no words, no rate and no way back.
+ */
 function wireLabel(scene, e) {
   const at = e._lab,
     back = scene.back.has(e),

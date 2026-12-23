@@ -1,12 +1,34 @@
+/** The health score behind the heat map. */
+
 import { formatMs } from '../core/format.js';
 import { S } from '../core/state.js';
 import { RT } from '../data/index.js';
 import { findingsAt, findingsBeneath, severityOf } from './findings.js';
 import { graphOf, kids } from './graph.js';
 
-/* ---------- health heat map ----------
-   one score per box, 0-100: runtime (p95 against budget, error rate, consumer lag) and open findings (rolled up from the layers beneath).
-   bad = 1-(1-runtime)(1-0.8*findings). Buckets 0-4 drive the glow colour; the ramp is its own (green to hot), so red and amber on outlines still mean findings. */
+/**
+ * Score how well a box is doing.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * n : Object
+ *     A box on it.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `score` from 0 to 100, `bad` from 0 to 1, `b` the heat bucket from 0 to 4, `why` the reasons in words, and `rt`,
+ *     whether production data went into it.
+ *
+ * Notes
+ * -----
+ * Two halves make the score: production (p95 against its budget, error rate, queue lag) and open findings, in the box
+ * or beneath it. `bad = 1 - (1 - production)(1 - 0.7 × findings)`, so either half alone can make a box hot.
+ *
+ * The buckets have a colour ramp of their own, green to hot, so red and amber on an outline still mean a finding.
+ */
 export function healthOf(gid, n) {
   const k = gid + '#' + n.id,
     r = RT[k],
@@ -52,8 +74,17 @@ export function healthOf(gid, n) {
   return { bad, b, score: Math.round(100 * (1 - bad)), why, rt: !!r };
 }
 
+/** What each heat bucket is called. */
 export const HEAT_WORDS = ['working well', 'minor issues', 'needs a look', 'struggling', 'failing'];
 
+/**
+ * Score every box on the current picture.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     `n`, the box, and `h`, its health, worst first.
+ */
 export function heatRank() {
   const gr = graphOf(S.cur);
   return gr.nodes.map(n => ({ n, h: healthOf(S.cur, n) })).sort((a, b) => b.h.bad - a.h.bad);

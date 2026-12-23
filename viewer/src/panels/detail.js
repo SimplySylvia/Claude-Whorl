@@ -1,3 +1,5 @@
+/** The details below the list: of a finding, of a box, or of the picture. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, G, MARKS, RULES } from '../data/index.js';
@@ -19,18 +21,45 @@ import { boxFacts } from './box-detail.js';
 import { runtimeEvidence } from './runtime.js';
 import { findingExcerpts } from './source.js';
 
+/**
+ * Write a link to a box that an explanation cites.
+ *
+ * Parameters
+ * ----------
+ * c : Array<string>
+ *     The picture's id and the box's.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function citeButton(c) {
   const gr = G[c[0]],
     n = gr.nodes.find(m => m.id === c[1]);
   return `<button class="cite" data-go="${c[0]}:${c[1]}">${esc(c[0])}#${esc(c[1])}</button><span class="sr"> (${esc(n ? n.label : '')})</span>`;
 }
 
+/** Draw the details of what is chosen: a finding, else a box, else the picture. */
 export function drawDetail() {
   const f = F.find(x => x.id === S.sel),
     n = S.selNode && graphOf(S.cur).nodes.find(m => m.id === S.selNode);
   $('detail').innerHTML = f && visible(f) && S.drill ? findingDetail(f) : n ? boxDetail(n) : pictureSummary();
 }
 
+/**
+ * Write everything about a finding. What a script found and what Claude says about it stay apart.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function findingDetail(f) {
   return [
     findingHead(f),
@@ -45,6 +74,19 @@ function findingDetail(f) {
   ].join('');
 }
 
+/**
+ * Write a finding's title, labels and severity.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function findingHead(f) {
   const sv = severityOf(f),
     st = status(f);
@@ -55,15 +97,54 @@ function findingHead(f) {
   );
 }
 
+/**
+ * Write the way down to a finding, a button for each layer.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function layerTrail(f) {
   return `<div class="stack" aria-label="This loop at each layer">${f.stack.map(([gid, ns], i) => `${i ? '<span aria-hidden="true">›</span>' : ''}<button data-stack="${gid}" aria-current="${gid === S.cur}"><small>${layerName(G[gid])}</small>${esc(G[gid].title)}</button>`).join('')}</div>`;
 }
 
+/**
+ * Say who dismissed a finding, and why.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing for one that isn't dismissed.
+ */
 function dismissal(f) {
   if (status(f) !== 'dismissed' || !f.dismiss) return '';
   return `<div class="fact"><div class="lab"><b>Dismissed</b> · ${esc(f.dismiss.by)}</div>${esc(f.dismiss.reason)}: ${esc(f.dismiss.note)}</div>`;
 }
 
+/**
+ * Write what the script found: the steps, where in the code, what the rule checked and why it might be wrong.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function factCard(f) {
   const R = RULES[f.rule];
   return `<div class="fact"><div class="lab"><b>Fact</b><span class="pill base">script · deterministic</span><span>whorl rules run · ${f.rule}</span></div>
@@ -73,10 +154,36 @@ function factCard(f) {
    <details><summary>Why it might be wrong</summary><ul class="why">${R.lim.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div>`;
 }
 
+/**
+ * Write Claude's explanation, marked as Claude's, with the boxes it cites.
+ *
+ * Parameters
+ * ----------
+ * c : Object
+ *     The explanation.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function claudeCard(c) {
   return `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill ver-ok">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${esc(c.fp)}</p>` : ''}<p>${esc(c.text)}</p><p class="note">Cites ${c.cites.map(citeButton).join(', ')}</p></div>`;
 }
 
+/**
+ * Write the buttons that fit a finding's status.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function actionButtons(f) {
   const now = status(f);
   const button = (act, name, look = 'go2') => `<button class="${look}" data-act="${act}">${name}</button>`;
@@ -89,19 +196,59 @@ function actionButtons(f) {
   ].join('')}</div>`;
 }
 
+/** The form that asks why. */
 const DISMISS_FORM = `<form class="pop" id="disf"><p style="margin:0 0 4px;font-weight:600">Why dismiss it?</p>${['False positive', 'Intended', 'Test-only code', "Won't fix"].map((r, i) => `<label><input type="radio" name="dr" value="${r}" ${i === 0 ? 'checked' : ''}> ${r}</label>`).join('')}<label for="dn" class="note">Note (the Auditor reads it on later runs)</label><textarea id="dn" placeholder="e.g. handled by the gateway's 10 s timeout"></textarea><div class="acts"><button class="go" type="submit">Dismiss</button><button class="go2" type="button" data-act="discancel">Cancel</button></div></form>`;
 
+/**
+ * Write the questions a person can put to Claude about a finding.
+ *
+ * Parameters
+ * ----------
+ * qa : Array<Array>
+ *     The sample's questions with their answers. An empty list gives three common questions.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function askClaude(qa) {
   const questions = `<div class="pop"><p style="margin:0 0 6px;font-weight:600">Ask Claude about this finding</p><div class="chips">${(qa.length ? qa.map(q => q[0]) : ['Is this finding real?', 'What calls this?', 'What breaks if I change it?']).map((q, i) => `<button class="chip" data-q="${i}" aria-pressed="${S.askA === i}">${esc(q)}</button>`).join('')}</div>`;
   return `${questions}${S.askA == null ? '' : answer(qa[S.askA])}<button class="go2" data-act="copyask">Copy prompt for Claude Code</button></div>`;
 }
 
+/**
+ * Write the answer to a question.
+ *
+ * Parameters
+ * ----------
+ * a : Array|undefined
+ *     The question, its answer and what it cites.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. With no answer, a note says where to ask.
+ */
 function answer(a) {
   return a
     ? `<div class="claude" style="margin:6px 0"><div class="lab"><b>Claude</b><span>main session · answers cite the graph</span></div><p>${esc(a[1])}</p><p class="note">Cites ${a[2].map(citeButton).join(', ')}</p></div>`
     : `<p class="note">In the plugin this goes to your Claude Code session. Copy the prompt below and paste it there.</p>`;
 }
 
+/**
+ * Write everything about a box.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     The box.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function boxDetail(n) {
   const d = findingsAt(S.cur, n.id),
     r = kids(n).length ? findingsBeneath(n) : null,
@@ -112,6 +259,19 @@ function boxDetail(n) {
    <div class="acts">${kids(n).length ? `<button class="go" data-enter="${esc(n.id)}">Open ${esc(G[kids(n)[0]].title)}</button>` : ''}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
 }
 
+/**
+ * Write what a service is built with.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     The box.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing for a box that isn't a service.
+ */
 function techCard(n) {
   const t = techOf(S.cur, n);
   if (!t) return '';
@@ -119,6 +279,14 @@ function techCard(n) {
   return `<div class="techs"><h3>Tech stack</h3><p class="meta">${LANGUAGE_LOGOS[t.l] ? logoTag(LANGUAGE_LOGOS[t.l]) : `<span class="ldot" style="background:${L[1]}"></span>`}${esc(L[0])} · ${esc(t.rt)}</p><ul class="tlist">${t.s.map(x => `<li>${logoFor(x) ? logoTag(logoFor(x)) : '<span class="lgt none"></span>'}${esc(x)}</li>`).join('')}</ul><p class="note">From the lockfiles and manifests the indexer reads (package.json, go.mod, pyproject.toml) and, for runtime and hosting, from Datadog service tags. <button class="linkb" data-itab="stack">Whole stack, across repos →</button></p></div>`;
 }
 
+/**
+ * Say how many findings are on the picture and beneath it.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function pictureSummary() {
   const gr = graphOf(S.cur),
     here = F.filter(f => isOpen(f) && boxesIn(f, S.cur)),

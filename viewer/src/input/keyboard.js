@@ -1,3 +1,5 @@
+/** Every shortcut. `shell/shortcuts.js` lists them for the person. */
+
 import { $, reducedMotion } from '../core/dom.js';
 import { announce } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -9,7 +11,7 @@ import { graphOf, kids } from '../model/graph.js';
 import { drawConsole } from '../panels/console.js';
 import { pickFinding } from '../panels/finding-actions.js';
 import { shownFindings } from '../panels/findings-list.js';
-import { setView } from '../panels/outline.js';
+import { showOutline } from '../panels/outline.js';
 import { layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus } from '../shell/menus.js';
@@ -21,18 +23,51 @@ import { viewCentre, zoomTo, zoomToSelection } from '../shell/zoom.js';
 import { MODES, setMode } from '../views/modes.js';
 import { playClose, playGo, playOpen, playToggle } from '../views/play.js';
 
+/**
+ * Tell whether an event happened inside something.
+ *
+ * Parameters
+ * ----------
+ * e : Event
+ *     The event.
+ * selector : string
+ *     What to look for.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it did.
+ */
 const inside = (e, selector) => !!e.target.closest?.(selector);
 
+/** Hide everything but the map, or bring it back. */
 const toggleInterface = () => {
   S.bare = !S.bare;
   layout(true);
 };
+/**
+ * Pick the pointer's tool.
+ *
+ * Parameters
+ * ----------
+ * tool : string
+ *     `select` or `hand`.
+ */
 const setTool = tool => {
   S.tool = tool;
   layout();
 };
+/**
+ * Press a button on the page.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Its id.
+ */
 const press = id => $(id).click();
 
+/** What a single key does, when nothing else wants it. */
 const KEYS = {
   '?': () => showShortcuts(),
   '`': () => {
@@ -44,7 +79,7 @@ const KEYS = {
   '[': () => stepFinding(-1),
   ']': () => stepFinding(1),
   o: () => {
-    if (S.mobile) return setView('out');
+    if (S.mobile) return showOutline();
     S.lp = !S.lp;
     layout(true);
   },
@@ -61,12 +96,22 @@ const KEYS = {
   ...Object.fromEntries(MODES.map(([mode, , key]) => [key, () => setMode(mode)])),
 };
 
+/** What a key does while the player is open. */
 const PLAY_KEYS = {
   ' ': () => playToggle(),
   Home: () => playGo(0),
   End: () => playGo(1e9),
 };
 
+/**
+ * Decide what a key does. The first of these takes it: Escape, a menu, a chord, the player, the hand, the selected
+ * box, a single key.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ */
 function onKey(e) {
   if (['INPUT', 'TEXTAREA'].includes(e.target.tagName)) return;
   if (e.key === 'Escape') return onEscape(e);
@@ -77,6 +122,14 @@ function onKey(e) {
   KEYS[e.key.toLowerCase()]?.();
 }
 
+/**
+ * Close the topmost thing that is open, or else step back: the selection first, then a layer.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ */
 function onEscape(e) {
   if ($('dlg').classList.contains('on')) return $('dlg').classList.remove('on');
   if (!$('pal').hidden) return closePalette();
@@ -99,13 +152,28 @@ function onEscape(e) {
   goUp();
 }
 
+/** Go up a layer, and put the focus on the map once it is there. */
 function goUp() {
   up();
   setTimeout(focusFirstBox, reducedMotion ? 0 : 600);
 }
 
+/** Put the focus on the map's current box. */
 const focusFirstBox = () => world.querySelector('.n[tabindex="0"]')?.focus();
 
+/**
+ * Run a shortcut of several keys: search, hide the interface, or zoom.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it was one.
+ */
 function onChord(e) {
   const mod = e.ctrlKey || e.metaKey,
     zoomKey = { '=': 1.3, '+': 1.3, '-': 1 / 1.3 }[e.key];
@@ -128,6 +196,19 @@ function onChord(e) {
   return true;
 }
 
+/**
+ * Run a key of the player.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it was one.
+ */
 function onPlayKey(e) {
   if (inside(e, 'button,select,a,summary,input')) return false;
   if (e.key === ' ') e.preventDefault();
@@ -138,12 +219,28 @@ function onPlayKey(e) {
   return true;
 }
 
+/**
+ * Use the hand while Space is down.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ */
 function holdHand(e) {
   e.preventDefault();
   S.space = true;
   $('board').classList.add('space');
 }
 
+/**
+ * Go to the next or the last finding in the list.
+ *
+ * Parameters
+ * ----------
+ * by : number
+ *     1 or -1.
+ */
 function stepFinding(by) {
   const list = shownFindings();
   if (!list.length) return;
@@ -151,6 +248,7 @@ function stepFinding(by) {
   pickFinding(list[(at + by + list.length) % list.length].id);
 }
 
+/** Listen for keys anywhere on the page. */
 export function initKeyboard() {
   document.addEventListener('keydown', onKey);
   document.addEventListener('keyup', e => {
@@ -160,6 +258,14 @@ export function initKeyboard() {
   });
 }
 
+/**
+ * Run a key pressed on the map itself: go up, zoom, open a box, or move to the next one.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ */
 function onMapKey(e) {
   if (e.key === 'Backspace') {
     e.preventDefault();
@@ -181,6 +287,14 @@ function onMapKey(e) {
   if (next) focusBox(next.id);
 }
 
+/**
+ * Open a box, or select it when there is nothing inside.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     The box.
+ */
 function openOrSelect(n) {
   if (kids(n).length) {
     enter(n.id);
@@ -193,6 +307,21 @@ function openOrSelect(n) {
   world.querySelector(`.n[data-id="${CSS.escape(n.id)}"]`)?.focus();
 }
 
+/**
+ * Find the nearest box in a direction.
+ *
+ * Parameters
+ * ----------
+ * from : Object
+ *     The box to start at.
+ * direction : Array<number>
+ *     Which way: x and y, each -1, 0 or 1.
+ *
+ * Returns
+ * -------
+ * Object|undefined
+ *     The box. One to the side counts as further away than one straight ahead.
+ */
 function neighbour(from, [dx, dy]) {
   const [nearest] = graphOf(S.cur)
     .nodes.filter(n => n !== from)
@@ -207,6 +336,14 @@ function neighbour(from, [dx, dy]) {
   return nearest?.n;
 }
 
+/**
+ * Put the focus on a box, and read it out.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The box's id.
+ */
 function focusBox(id) {
   S.focus = id;
   world.querySelectorAll('.n').forEach(el => el.setAttribute('tabindex', el.dataset.id === id ? 0 : -1));
@@ -215,6 +352,7 @@ function focusBox(id) {
   announce(el.getAttribute('aria-label'));
 }
 
+/** Listen for keys on the map. */
 export function initMapKeys() {
   svg.addEventListener('keydown', onMapKey);
 }

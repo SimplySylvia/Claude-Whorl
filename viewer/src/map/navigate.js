@@ -1,3 +1,5 @@
+/** Going from one picture to another, and the zooming that takes you there. */
+
 import { reducedMotion } from '../core/dom.js';
 import { announce } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -6,7 +8,6 @@ import { centre } from '../layout/geometry.js';
 import { BOX_H, BOX_W } from '../layout/sizes.js';
 import { boxesIn, isOpen } from '../model/findings.js';
 import { defaultTrail, graphOf, kids, parentBox } from '../model/graph.js';
-import { setView } from '../panels/outline.js';
 import { refresh } from '../shell/header.js';
 import { syncMode } from '../views/modes.js';
 import { boxRadius } from './boxes.js';
@@ -31,6 +32,17 @@ import { drawEffects } from './effects.js';
 import { render } from './render.js';
 import { fx, svg, world } from './surface.js';
 
+/**
+ * Show a picture.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Its id.
+ * o : Object, optional
+ *     How it was reached. `how` is `in` or `out`, `trail` the pictures above it, `from` the box it was opened from,
+ *     `via` the box to come out of, `node` a box to select, and `keepFrom` whether to keep the last `from`.
+ */
 export function setGraph(id, o = {}) {
   if (!G[id]) return;
   S.cur = id;
@@ -88,6 +100,18 @@ export function setGraph(id, o = {}) {
   );
 }
 
+/**
+ * Open a box and go down to the picture inside it.
+ *
+ * Parameters
+ * ----------
+ * nid : string
+ *     Id of a box on the current picture. A box with nothing inside does nothing.
+ *
+ * Notes
+ * -----
+ * The camera dives into the box while the rest fades, and a veil in the box's colour covers the change.
+ */
 export function enter(nid) {
   const n = graphOf(S.cur).nodes.find(m => m.id === nid);
   if (!n || !kids(n).length || busy) return;
@@ -97,7 +121,6 @@ export function enter(nid) {
     go();
     return;
   }
-  /* going down: everything but the box fades, the camera dives into it, and a veil in the box's colour covers the swap */
   const el = world.querySelector(`.n[data-id="${CSS.escape(nid)}"]`);
   if (el) el.classList.add('portal');
   svg.classList.add('leaving');
@@ -123,6 +146,13 @@ export function enter(nid) {
   );
 }
 
+/**
+ * Go up to the picture this one was opened from.
+ *
+ * Notes
+ * -----
+ * This picture shrinks into the box it came from, and then the one above pulls back out around it.
+ */
 export function up() {
   if (S.trail.length < 2 || busy) return;
   const t = S.trail.slice(0, -1),
@@ -136,7 +166,6 @@ export function up() {
     go();
     return;
   }
-  /* going up: this layer shrinks and fades into its parent box, then the parent layer pulls back out around it */
   svg.classList.add('leaving');
   tween(
     {
@@ -162,8 +191,23 @@ export function up() {
   );
 }
 
+/** Empties a box's ring when the wheel stops turning. */
 let chargeTimer = null;
 
+/**
+ * Zoom around a point on screen. Far enough in it opens a box, and far enough out it goes up a layer.
+ *
+ * Parameters
+ * ----------
+ * px : number
+ *     The point's x on screen.
+ * py : number
+ *     Its y.
+ * f : number
+ *     How much to multiply the zoom by.
+ * src : string, optional
+ *     `touch` for a pinch, which only changes layer when the fingers lift.
+ */
 export function zoomAt(px, py, f, src) {
   if (busy || performance.now() < zoomQuietUntil) return;
   const k = clampZoom(view.k * f),
@@ -175,11 +219,17 @@ export function zoomAt(px, py, f, src) {
   if (k > deepest) {
     const target = nearestDoor((px - view.x) / k, (py - view.y) / k);
     putView(scaledAbout(deepest, px, py));
-    if (target) return chargeDoor(target.id, f, touch);
+    if (target) {
+      chargeDoor(target.id, f, touch);
+      return;
+    }
   }
   if (k < widest) {
     const canGoUp = S.trail.length > 1;
-    if (canGoUp && !touch) return up();
+    if (canGoUp && !touch) {
+      up();
+      return;
+    }
     putView(scaledAbout(widest, px, py));
     if (canGoUp) {
       S.upc = Math.min(1, (S.upc || 0) + Math.max(0, -Math.log(f)) / Math.log(1.6));
@@ -191,6 +241,21 @@ export function zoomAt(px, py, f, src) {
   applyView();
 }
 
+/**
+ * Find the box to open when zooming in at a point.
+ *
+ * Parameters
+ * ----------
+ * x : number
+ *     The point's x on the map.
+ * y : number
+ *     Its y.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     The nearest box with something inside, or null when none is close.
+ */
 function nearestDoor(x, y) {
   const away = n => Math.hypot(centre(n).x - x, centre(n).y - y),
     [nearest] = graphOf(S.cur)
@@ -199,6 +264,18 @@ function nearestDoor(x, y) {
   return nearest && away(nearest) < BOX_W * 0.9 ? nearest : null;
 }
 
+/**
+ * Fill the ring on a box a little more, and open the box once it is full.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The box's id.
+ * f : number
+ *     How much the zoom was multiplied by.
+ * touch : boolean
+ *     Whether it was a pinch.
+ */
 function chargeDoor(id, f, touch) {
   if (S.charge?.id !== id) S.charge = { id, p: 0 };
   const more = touch ? Math.max(0, Math.log(f)) / Math.log(1.8) : 0.2;
@@ -217,7 +294,16 @@ function chargeDoor(id, f, touch) {
   enter(id);
 }
 
+/**
+ * Show a box on its own picture, from anywhere.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of the picture.
+ * nid : string
+ *     Id of the box.
+ */
 export function goToBox(gid, nid) {
-  if (S.view !== 'map') setView('map');
   setGraph(gid, { node: nid });
 }

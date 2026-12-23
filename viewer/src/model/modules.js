@@ -1,7 +1,22 @@
+/** Modules: the folders the code lives in, or on the System picture the repo each service lives in. */
+
 import { REPO, TECH } from '../data/index.js';
 
-/* the detail strip: kind first, then what the box does, in priority order, while it fits */
-/* modules: folders on Flow/Function layers; on the System layer the repo each service lives in (the indexer reads several repos) */
+/**
+ * Name the module a box belongs to.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * n : Object
+ *     A box on it.
+ *
+ * Returns
+ * -------
+ * string|null
+ *     A folder, a repo, or `external` for a service nobody here wrote.
+ */
 export function moduleOf(gid, n) {
   return gid === 'system'
     ? REPO[n.id]
@@ -12,6 +27,22 @@ export function moduleOf(gid, n) {
     : n.mod || null;
 }
 
+/**
+ * List the modules on a picture and give each a colour.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `list`, each module's `name`, `ids` and colour `c` from 0 to 7, by name, and `of`, the colour of each box by its
+ *     id.
+ */
 export function modulesOf(gid, gr) {
   const by = {};
   gr.nodes.forEach(n => {

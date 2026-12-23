@@ -1,4 +1,9 @@
-// Interface icons: Lucide 1.88 (ISC License), the design system's set, drawn as strokes in the text's own colour.
+/**
+ * The icons of buttons and menus: Lucide 1.88 (ISC License), the design system's set, drawn as strokes in the text's
+ * own colour.
+ */
+
+/** The inside of each icon, on a grid of 24. */
 const ICONS = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   plus: '<path d="M5 12h14M12 5v14"/>',
@@ -34,10 +39,25 @@ const ICONS = {
   eye: '<path d="M2.06 12.35a1 1 0 0 1 0-.7 10.75 10.75 0 0 1 19.88 0 1 1 0 0 1 0 .7 10.75 10.75 0 0 1-19.88 0"/><circle cx="12" cy="12" r="3"/>',
 };
 
-/** An icon beside a label, or alone in a button that has its own name. */
+/**
+ * Write an icon, to go beside a label or in a button that has its own name.
+ *
+ * Parameters
+ * ----------
+ * name : string
+ *     Its name in `ICONS`.
+ * size : number, optional
+ *     Its size in pixels. By default 16.
+ *
+ * Returns
+ * -------
+ * string
+ *     An `<svg>`, which a screen reader skips.
+ */
 export const icon24 = (name, size = 16) =>
   `<svg class="ic" width="${size}" height="${size}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[name]}</svg>`;
 
+/** Put an icon in place of every `data-ic` in the page. */
 export function initIcons() {
   document.querySelectorAll('[data-ic]').forEach(el => (el.outerHTML = icon24(el.dataset.ic, el.dataset.size)));
 }

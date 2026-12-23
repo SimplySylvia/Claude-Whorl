@@ -1,6 +1,9 @@
+/** What each part is built with, and which logo stands for it. */
+
 import { TECH } from '../data/index.js';
 import { parentsOf } from './graph.js';
 
+/** The name and colour of each language or store, by the short name used in `TECH`. */
 export const LANGUAGES = {
   ts: ['TypeScript', '#3178c6'],
   node: ['Node.js', '#5fa04e'],
@@ -11,6 +14,7 @@ export const LANGUAGES = {
   ext: ['External', '#8b95a1'],
 };
 
+/** The logo of each language or store, by the same short name. */
 export const LANGUAGE_LOGOS = {
   ts: 'typescript',
   node: 'nodedotjs',
@@ -20,6 +24,7 @@ export const LANGUAGE_LOGOS = {
   redis: 'redis',
 };
 
+/** Which logo a piece of technology gets, by how its name begins. The first match wins. */
 const LOGO_RULES = [
   [/^React/, 'react'],
   [/^TypeScript/, 'typescript'],
@@ -43,13 +48,54 @@ const LOGO_RULES = [
   [/^FastAPI/, 'fastapi'],
 ];
 
+/**
+ * Find the logo for a piece of technology.
+ *
+ * Parameters
+ * ----------
+ * t : string
+ *     Its name and version, such as `Fastify 5`.
+ *
+ * Returns
+ * -------
+ * string|null
+ *     The logo's name in `LOGO`, or null.
+ */
 export const logoFor = t => {
   for (const [r, sl] of LOGO_RULES) if (r.test(t)) return sl;
   return null;
 };
 
+/**
+ * Look up what a service is built with.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * n : Object
+ *     A box on it.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     The service's entry in `TECH`. Only boxes on the System picture have one.
+ */
 export const techOf = (gid, n) => (gid === 'system' ? TECH[n.id] : null);
 
+/**
+ * List the services a picture is part of.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     Ids of boxes on the System picture, nearest first.
+ */
 export const servicesAbove = gid => {
   if (gid === 'system') return [];
   const out = [],

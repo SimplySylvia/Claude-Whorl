@@ -1,3 +1,5 @@
+/** Fit a box's name and the line below it into the box, near and far. */
+
 import { esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { centre } from '../layout/geometry.js';
@@ -7,10 +9,42 @@ import { boxLogo, logo } from './icons.js';
 import { LOGO } from './logos.js';
 import { wrapLines } from './text.js';
 
+/**
+ * Fit a box's name at the current level of detail.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ * badges : number
+ *     How many badges share its first line.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `size`, the size of the letters, `lines`, and `y`, the first line's baseline.
+ */
 export function boxTitle(n, gr, badges) {
   return S.far ? farTitle(n, gr) : nearTitle(n, badges);
 }
 
+/**
+ * Fit the name into the strip across the top, smaller if it must be, and then over two lines.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * badges : number
+ *     How many badges share its first line.
+ *
+ * Returns
+ * -------
+ * Object
+ *     As `boxTitle`.
+ */
 function nearTitle(n, badges) {
   const room = BOX_W - 38 - badges * 34,
     top = centre(n).y - BOX_H / 2;
@@ -23,6 +57,21 @@ function nearTitle(n, badges) {
   return { size, lines, y: top + TITLE_H / 2 + 5 };
 }
 
+/**
+ * Fit the name into the whole box, as large as it goes: one line, or two, or three.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     As `boxTitle`.
+ */
 function farTitle(n, gr) {
   const capitals = (n.label.match(/[A-Z_]/g) || []).length / n.label.length,
     top = centre(n).y - BOX_H / 2;
@@ -42,6 +91,23 @@ function farTitle(n, gr) {
   return { size, lines, y: top + (gr._dir === 'TB' ? 37 : 34) + size * 0.35 - ((lines.length - 1) * size * 1.1) / 2 };
 }
 
+/**
+ * Draw a box's name.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * title : Object
+ *     From `boxTitle`.
+ * drop : number
+ *     How far to move it down, for a cylinder's lid.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function titleSVG(n, title, drop) {
   const { size, lines, y } = title,
     x = centre(n).x - BOX_W / 2,
@@ -65,6 +131,23 @@ export function titleSVG(n, title, drop) {
   );
 }
 
+/**
+ * Draw the line below a box's name: what it is built with, or else its own description.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * title : Object
+ *     From `boxTitle`.
+ * drop : number
+ *     How far to move it down, for a cylinder's lid.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. Nothing when the name takes both lines.
+ */
 export function subtitleSVG(n, title, drop) {
   const tech = techOf(S.cur, n),
     stack = tech ? tech.s.slice(0, 3).join(' · ') : '',

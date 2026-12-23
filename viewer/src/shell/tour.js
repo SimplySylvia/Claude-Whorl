@@ -1,7 +1,16 @@
+/** The tour for someone who is new here. */
+
 import { $, MODK } from '../core/dom.js';
 import { S } from '../core/state.js';
 
-/* tour */
+/**
+ * List the steps, which differ on a phone.
+ *
+ * Returns
+ * -------
+ * Array<Array<string>>
+ *     What each points at, its title and its text.
+ */
 const tourSteps = () =>
   S.mobile
     ? [
@@ -41,6 +50,14 @@ const tourSteps = () =>
         ['#bSearch', MODK + 'K finds anything', 'Boxes, findings, files and every command, from the keyboard.'],
       ];
 
+/**
+ * Show a step of the tour. Beyond the last one it ends, and isn't offered again in this browser.
+ *
+ * Parameters
+ * ----------
+ * i : number
+ *     The step's number, from 0.
+ */
 export function tour(i) {
   const tb = $('tour'),
     TS = tourSteps();

@@ -1,7 +1,30 @@
+/**
+ * Place the boxes. The map gives each box a column and a row; this turns those into positions with enough space
+ * between them.
+ */
+
 import { cycles } from '../model/graph.js';
 import { reserveOf, wireText } from './reserve.js';
 import { BOX_H, BOX_W, SPACE, labelWidth } from './sizes.js';
 
+/**
+ * Give every box of a picture its position.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture. Each box gets `_res`, the space it needs, and `_p`, its centre.
+ * gid : string
+ *     Its id.
+ * TB : boolean
+ *     Whether to turn the picture so that it runs from top to bottom.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The layout: `vg` and `hg`, the gutters wires run in, `frames` around groups and their `heads`, `dir`, and `ext`,
+ *     the outer edges.
+ */
 export function placeBoxes(gr, gid, TB) {
   gr.nodes.forEach(n => (n._res = reserveOf(gid, n, gr)));
   const grid = readGrid(gr, gid, TB),
@@ -23,6 +46,24 @@ export function placeBoxes(gr, gid, TB) {
   };
 }
 
+/**
+ * Read a picture's columns, rows and labelled wires.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * gid : string
+ *     Its id.
+ * TB : boolean
+ *     Whether columns and rows are swapped.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `column` and `row`, which read a box's place, `by`, the boxes by id, `wires`, the ones with a label,
+ *     `lastColumn` and `lastRow`.
+ */
 function readGrid(gr, gid, TB) {
   const column = n => (TB ? n.y : n.x),
     row = n => (TB ? n.x : n.y),
@@ -48,6 +89,25 @@ function readGrid(gr, gid, TB) {
   };
 }
 
+/**
+ * Decide how far apart the columns are.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * grid : Object
+ *     From `readGrid`.
+ *
+ * Returns
+ * -------
+ * Array<number>
+ *     The space to the right of each column.
+ *
+ * Notes
+ * -----
+ * A gap grows to hold the widest label that has to sit in it, and the chips that stick out of the boxes to its left.
+ */
 function columnGaps(gr, { column, wires, lastColumn }) {
   const gaps = Array(lastColumn + 1).fill(SPACE.col);
   for (const w of wires) if (w.level && w.to - w.from === 1) gaps[w.from] = Math.max(gaps[w.from], w.width + 28);
@@ -72,6 +132,25 @@ function columnGaps(gr, { column, wires, lastColumn }) {
   return gaps;
 }
 
+/**
+ * Decide how far apart the rows are.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * grid : Object
+ *     From `readGrid`.
+ *
+ * Returns
+ * -------
+ * Array<number>
+ *     The space below each row.
+ *
+ * Notes
+ * -----
+ * A gap grows to hold the chips under one row and over the next, and the title and edges of a group.
+ */
 function rowGaps(gr, { row, by, lastRow }) {
   const inRow = j => gr.nodes.filter(n => Math.floor(row(n)) === j);
   const gaps = Array.from(
@@ -91,6 +170,23 @@ function rowGaps(gr, { row, by, lastRow }) {
   return gaps;
 }
 
+/**
+ * Turn gaps into positions.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * grid : Object
+ *     From `readGrid`.
+ * gaps : Object
+ *     `columns` and `rows`.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `lefts`, where each column begins, and `tops`, where each row does.
+ */
 function trackStarts(gr, { column, row, wires, lastColumn, lastRow }, gaps) {
   const usedColumns = new Set(gr.nodes.map(n => Math.floor(column(n)))),
     usedRows = new Set(gr.nodes.map(n => Math.floor(row(n)))),
@@ -107,11 +203,47 @@ function trackStarts(gr, { column, row, wires, lastColumn, lastRow }, gaps) {
   return { lefts, tops };
 }
 
+/**
+ * Read a position that may lie between two columns or rows.
+ *
+ * Parameters
+ * ----------
+ * starts : Array<number>
+ *     Where each column or row begins.
+ * at : number
+ *     The place on the grid, such as 1.5.
+ *
+ * Returns
+ * -------
+ * number
+ *     The position.
+ */
 function between(starts, at) {
   const whole = Math.floor(at);
   return starts[whole] + (at - whole) * (starts[whole + 1] - starts[whole]);
 }
 
+/**
+ * Find the lines between the columns and rows, where wires run.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture whose boxes are placed.
+ * grid : Object
+ *     From `readGrid`.
+ * gaps : Object
+ *     `columns` and `rows`.
+ * lefts : Array<number>
+ *     Where each column begins.
+ * tops : Array<number>
+ *     Where each row begins.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `vg`, the x of each upright gutter, and `hg`, the y of each level one.
+ */
 function gutters(gr, { row, lastColumn, lastRow }, gaps, lefts, tops) {
   const top = n => n._p.y - BOX_H / 2 - n._res.t,
     bottom = n => n._p.y + BOX_H / 2 + n._res.b,
@@ -129,6 +261,19 @@ function gutters(gr, { row, lastColumn, lastRow }, gaps, lefts, tops) {
   return { vg, hg };
 }
 
+/**
+ * List the rectangles a box takes up: itself, and the chips above and below it.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A placed box.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     Rectangles with `l`, `r`, `t` and `b`.
+ */
 function rects(n) {
   const { x, y } = n._p,
     { t, b, w, wt } = n._res,
@@ -141,6 +286,19 @@ function rects(n) {
   return out;
 }
 
+/**
+ * Find the rectangle around some others.
+ *
+ * Parameters
+ * ----------
+ * list : Array<Object>
+ *     Rectangles.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `l`, `r`, `t` and `b`.
+ */
 const bounds = list => ({
   l: Math.min(...list.map(r => r.l)),
   r: Math.max(...list.map(r => r.r)),
@@ -148,6 +306,21 @@ const bounds = list => ({
   b: Math.max(...list.map(r => r.b)),
 });
 
+/**
+ * Draw a frame around each group of boxes.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture whose boxes are placed.
+ * by : Object
+ *     Its boxes, by id.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The groups, each with its edges and `n`, how many boxes are in it.
+ */
 function groupFrames(gr, by) {
   const frames = [];
   for (const c of gr.comments ?? []) {

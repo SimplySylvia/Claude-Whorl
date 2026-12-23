@@ -1,3 +1,5 @@
+/** Every click on something with a `data-` name, anywhere on the page. */
+
 import { $ } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -18,12 +20,22 @@ import { closeMenus, openSystemMenu } from '../shell/menus.js';
 import { openMachine, setMode } from '../views/modes.js';
 import { playOpen } from '../views/play.js';
 
+/** Draw the map and the panels again. */
 const redraw = () => {
   render();
   refresh();
 };
+/**
+ * Get the chosen finding.
+ *
+ * Returns
+ * -------
+ * Object|undefined
+ *     The finding.
+ */
 const picked = () => F.find(f => f.id === S.sel);
 
+/** What a click does, by the name after `data-`. Each gets the element's data, and the event. */
 const CLICKS = {
   trail({ trail: at }) {
     const i = +at;
@@ -72,7 +84,6 @@ const CLICKS = {
       S.cons = false;
       return layout(true);
     }
-    S.dtab = tab;
     drawConsole();
   },
   sib: ({ sib: gid }) => setGraph(gid, { trail: [...S.trail.slice(0, -1), gid], keepFrom: true }),
@@ -106,10 +117,12 @@ const CLICKS = {
   copy: () =>
     copy('service:shopfront-payments resource_name:"POST /checkout" @duration:>3s env:prod', 'the Datadog query'),
 };
+/** A selector for all of them. */
 const CLICKABLE = Object.keys(CLICKS)
   .map(name => `[data-${name}]`)
   .join();
 
+/** Listen for clicks. The nearest element with one of these names decides. */
 export function initClicks() {
   document.addEventListener('click', e => {
     const data = e.target.closest(CLICKABLE)?.dataset,

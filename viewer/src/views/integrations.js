@@ -1,9 +1,11 @@
+/** The dialog about where production data comes from. */
+
 import { esc } from '../core/dom.js';
 import { dialog } from '../core/messages.js';
 import { INTEG, SAMPLE } from '../data/index.js';
 import { closeMenus } from '../shell/menus.js';
 
-/* ---------- integrations and the system switcher ---------- */
+/** Open the list of sources, and what each is asked for. */
 export function showIntegrations() {
   closeMenus();
   dialog(

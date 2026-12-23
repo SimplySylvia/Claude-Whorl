@@ -1,3 +1,5 @@
+/** The frame of the page: which panels are open, how large, and what is left for the map. */
+
 import { $, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { G } from '../data/index.js';
@@ -8,18 +10,49 @@ import { inspectorWidth } from './inspector.js';
 import { placeSelectionBar } from './selection-bar.js';
 import { drawTabs } from './tabs.js';
 
+/** The page's outermost element. */
 export const app = $('app');
 
+/** An invisible element as large as the phone's notch and home bar, to measure them by. */
 const probe = document.createElement('div');
 
+/**
+ * Measure what a phone's own parts cover.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `t` at the top and `b` at the bottom, in pixels.
+ */
 export const safeArea = () => ({ b: probe.offsetHeight || 0, t: probe.offsetWidth || 0 });
 
+/**
+ * Tell how high the sheet is.
+ *
+ * Parameters
+ * ----------
+ * s : string
+ *     `peek`, `half` or `full`.
+ *
+ * Returns
+ * -------
+ * number
+ *     The height in pixels.
+ */
 export function sheetHeight(s) {
   const H = app.clientHeight,
     sa = safeArea();
   return s === 'full' ? H - sa.t - 66 : s === 'half' ? Math.round(H * 0.52) : 100 + sa.b;
 }
 
+/**
+ * Measure what the panels cover on each side of the map.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `l`, `r`, `t` and `b`, in pixels.
+ */
 export function insets() {
   const sa = safeArea(),
     cn = $('cnote'),
@@ -27,7 +60,7 @@ export function insets() {
   if (S.mobile) {
     const sh = Math.min(S.snap === 'peek' ? sheetHeight('peek') : sheetHeight('half'), app.clientHeight * 0.55),
       o = { l: 8, r: 8, t: Math.max(sa.t + 70, top), b: sh + (S.snap === 'peek' ? 70 : 14) };
-    /* on a phone the header, tabs and toolbar sit on solid bands, so the map never peeks around them */
+    // On a phone the header, tabs and toolbar sit on solid bands, so the map never peeks around them.
     app.style.setProperty('--tb', o.t - 6 + 'px');
     app.style.setProperty('--bb', o.b - 4 + 'px');
     return o;
@@ -44,7 +77,18 @@ export function insets() {
   };
 }
 
-/* v4.26: side panels slide and fade in and out (Web Animations, so it works in every browser); the panel keeps its width while it leaves */
+/**
+ * Slide a side panel in or out. It keeps its width while it leaves.
+ *
+ * Parameters
+ * ----------
+ * el : HTMLElement
+ *     The panel.
+ * show : boolean
+ *     Whether it should be there.
+ * dir : number
+ *     The side it comes from: -1 for the left, 1 for the right.
+ */
 function slidePanel(el, show, dir) {
   const was = !el.hidden && !el._closing;
   if (show === was) return;
@@ -72,9 +116,18 @@ function slidePanel(el, show, dir) {
   }
 }
 
+/** The direction pictures were laid out in for the last frame. */
 let drawnKey = null,
   placed = false;
 
+/**
+ * Arrange the page to fit its size and what is open.
+ *
+ * Parameters
+ * ----------
+ * refit : boolean, optional
+ *     Whether to fit the map into what is left.
+ */
 export function layout(refit) {
   remeasureBoxes();
   movePanels();
@@ -89,6 +142,7 @@ export function layout(refit) {
   placeSelectionBar();
 }
 
+/** Lay every picture out again when the page turns from wide to upright or back. */
 function remeasureBoxes() {
   const key = viewKey();
   if (key === drawnKey) return;
@@ -99,6 +153,7 @@ function remeasureBoxes() {
   render();
 }
 
+/** Move the tree and the drawer into the sheet on a phone, and back out on a wider page. */
 function movePanels() {
   const was = S.mobile;
   S.mobile = app.clientWidth <= 760;
@@ -115,10 +170,27 @@ function movePanels() {
   }
 }
 
+/**
+ * Tell how wide the tree on the left is.
+ *
+ * Returns
+ * -------
+ * number
+ *     The width in pixels, 0 when it is closed.
+ */
 const outlineWidth = () => (!S.mobile && S.lp && !S.bare ? 280 : 0);
 
+/**
+ * Tell how much the panel on the right takes.
+ *
+ * Returns
+ * -------
+ * number
+ *     The width in pixels, 0 when it is closed.
+ */
 const inspectorSpace = () => (!S.mobile && S.rp && !S.bare ? S.rpw : 0);
 
+/** Give every panel its size, and show or hide it. */
 function sizePanels() {
   const css = app.style,
     sheet = S.mobile ? sheetHeight(S.snap) : null;
@@ -138,6 +210,7 @@ function sizePanels() {
   $('drawer').classList.toggle('closed', !S.mobile && !S.cons);
 }
 
+/** Show on the buttons what is open and which tool is in use. */
 function showPressed() {
   const pressed = { bInsp: S.rp, bLayers: S.lp, bCons: S.cons, tSel: S.tool === 'select', tHand: S.tool === 'hand' };
   Object.entries(pressed).forEach(([id, on]) => $(id).setAttribute('aria-pressed', on));
@@ -149,6 +222,7 @@ function showPressed() {
   $('pcap').hidden = !phone;
 }
 
+/** Keep the toolbar clear of the header, and drop its words when there is little room. */
 function fitToolbar() {
   const bar = $('tbar');
   bar.style.left = '';
@@ -164,8 +238,8 @@ function fitToolbar() {
   if (rect.left - page.left < headerEnd + 8) bar.style.left = `${headerEnd + 8 + bar.offsetWidth / 2}px`;
 }
 
+/** Set the state this folder keeps in `S`, and measure the phone's own parts. */
 export function initFrame() {
-  /* ================= APP SHELL: panels, sheet, menus, palette ================= */
   Object.assign(S, {
     lp: innerWidth >= 1280,
     rp: true,

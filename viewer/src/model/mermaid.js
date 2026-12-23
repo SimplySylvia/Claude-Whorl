@@ -1,8 +1,18 @@
+/** The current picture as Mermaid text. */
+
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
 import { boxesIn, isOpen } from './findings.js';
 import { backWires, graphOf } from './graph.js';
 
+/**
+ * Write the current picture as a Mermaid flowchart.
+ *
+ * Returns
+ * -------
+ * string
+ *     The flowchart. Wires that lead back or run on their own are dotted, and boxes with an open finding are red.
+ */
 export const mermaid = () => {
   const gr = graphOf(S.cur),
     id = s => s.replace(/[^A-Za-z0-9_]/g, '_');

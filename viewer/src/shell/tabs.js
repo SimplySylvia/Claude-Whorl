@@ -1,3 +1,5 @@
+/** The tabs of the panel on the right, which are the sheet's on a phone. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
@@ -11,10 +13,20 @@ import { layout } from './frame.js';
 import { icon24 } from './icons.js';
 import { drawHeatKey } from './lens-keys.js';
 
+/** The element of each tab. */
 const PANELS = { find: 'pFind', code: 'pCode', health: 'pHealth', stack: 'pStack', layers: 'pLayers', cons: 'pCons' };
 
+/**
+ * Get the chosen finding.
+ *
+ * Returns
+ * -------
+ * Object|undefined
+ *     The finding.
+ */
 const selected = () => F.find(f => f.id === S.sel);
 
+/** Draw the tabs, show the open one and draw what only it needs. */
 export function drawTabs() {
   const f = selected();
   $('itabs').innerHTML =
@@ -29,6 +41,14 @@ export function drawTabs() {
   drawPeekLine();
 }
 
+/**
+ * List the tabs.
+ *
+ * Returns
+ * -------
+ * Array<Array<string>>
+ *     Each one's id, name and mark. A phone has two more.
+ */
 function tabList() {
   const open = F.filter(isOpen).length,
     failing = heatRank().filter(x => x.h.b >= 3).length,
@@ -42,10 +62,31 @@ function tabList() {
   return S.mobile ? [...tabs, ['layers', 'Layers', ''], ['cons', 'Console', '']] : tabs;
 }
 
+/**
+ * Write a tab.
+ *
+ * Parameters
+ * ----------
+ * tab : Array<string>
+ *     From `tabList`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function tabButton([id, name, mark]) {
   return `<button role="tab" data-itab="${id}" aria-selected="${S.itab === id}" aria-controls="${PANELS[id]}">${name}${mark}</button>`;
 }
 
+/**
+ * Write the button that opens the panel over the whole page.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function fullScreenButton() {
   const [title, label, icon] = S.rpFull
     ? ['Exit full screen (Esc)', 'Exit full screen', 'shrink']
@@ -53,6 +94,7 @@ function fullScreenButton() {
   return `<button class="rpx" id="bRpFull" aria-pressed="${!!S.rpFull}" title="${title}" aria-label="${label}">${icon24(icon)}</button>`;
 }
 
+/** Draw the line that stays when the sheet is down. */
 function drawPeekLine() {
   const open = F.filter(isOpen),
     count = severity => open.filter(f => severityOf(f).s === severity).length;
@@ -60,6 +102,16 @@ function drawPeekLine() {
     `<span><b class="c">${count('high')}</b> high</span><span><b class="w">${count('med')}</b> medium</span>${S.diff ? `<span><b class="n">${open.filter(f => f.isNew).length}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc(selected()?.rule || '') : '611 loops'}</span>`;
 }
 
+/**
+ * Open a tab, and the panel with it.
+ *
+ * Parameters
+ * ----------
+ * t : string
+ *     Its id.
+ * o : Object, optional
+ *     `snap`, a height for the sheet, and `refit`, whether to fit the map again.
+ */
 export function showTab(t, o = {}) {
   S.itab = t;
   if (S.mobile) {
@@ -68,8 +120,8 @@ export function showTab(t, o = {}) {
   layout(o.refit);
 }
 
-export function openConsole(tab) {
-  if (tab) S.dtab = tab;
+/** Open the drawer that shows what Claude sees. */
+export function openConsole() {
   if (S.mobile) {
     S.itab = 'cons';
     if (S.snap === 'peek') S.snap = 'half';

@@ -1,3 +1,5 @@
+/** The menus: the app's, the zoom's, the canvas's, a box's own, and the list of systems. */
+
 import { $, MODK, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -20,7 +22,14 @@ import { placeSelectionBar } from './selection-bar.js';
 import { openConsole, showTab } from './tabs.js';
 import { zoomToSelection } from './zoom.js';
 
-/* menus */
+/**
+ * Close every menu.
+ *
+ * Parameters
+ * ----------
+ * except : string, optional
+ *     Id of one to leave as it is.
+ */
 export function closeMenus(except) {
   if (except !== 'ctx') $('ctx').dataset.sys = '';
   ['appm', 'zmenu', 'ctx', 'cvmenu'].forEach(id => {
@@ -34,6 +43,16 @@ export function closeMenus(except) {
   placeSelectionBar();
 }
 
+/**
+ * Open a menu, or close it when it is open.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The menu's id.
+ * focus : boolean, optional
+ *     Whether to put the focus on its first item. By default it does.
+ */
 export function openMenu(id, focus = true) {
   closeMenus(id);
   const m = $(id);
@@ -43,6 +62,14 @@ export function openMenu(id, focus = true) {
   if (!m.hidden && focus) setTimeout(() => m.querySelector('button:not(:disabled):not([hidden])')?.focus(), 0);
 }
 
+/**
+ * Move through a menu with the arrow keys, and leave it with Escape.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ */
 function menuKeys(e) {
   const m = e.target.closest('.menu');
   if (!m) return;
@@ -59,7 +86,18 @@ function menuKeys(e) {
   }
 }
 
-/* context menu (right-click, long-press, or the ⋯ on the selection bar) */
+/**
+ * Open the menu of a box, or of the map when it isn't on one.
+ *
+ * Parameters
+ * ----------
+ * x : number
+ *     Where, from the left of the page.
+ * y : number
+ *     Where, from the top.
+ * nid : string|null
+ *     The box's id.
+ */
 export function openBoxMenu(x, y, nid) {
   const gr = graphOf(S.cur),
     n = nid && gr.nodes.find(m => m.id === nid);
@@ -99,6 +137,16 @@ export function openBoxMenu(x, y, nid) {
   setTimeout(() => m.querySelector('button:not(:disabled)')?.focus({ preventScroll: true }), 0);
 }
 
+/**
+ * Open the list of systems and other maps.
+ *
+ * Parameters
+ * ----------
+ * x : number
+ *     Where, from the left of the page.
+ * y : number
+ *     Where, from the top.
+ */
 export function openSystemMenu(x, y) {
   const m = $('ctx');
   const sys = G.system.nodes.filter(n => kids(n).length);
@@ -136,6 +184,7 @@ export function openSystemMenu(x, y) {
   setTimeout(() => m.querySelector('button')?.focus({ preventScroll: true }), 0);
 }
 
+/** Listen to the buttons that open menus, to a box's menu, and to clicks outside. */
 export function initMenus() {
   ['appm', 'zmenu', 'ctx', 'cvmenu'].forEach(id => $(id).addEventListener('keydown', menuKeys));
   $('bCanvas').onclick = () => openMenu('cvmenu', false);
@@ -158,7 +207,7 @@ export function initMenus() {
     if (k === 'open') enter(id);
     else if (k.startsWith('f:')) selectFinding(k.slice(2));
     else if (k === 'zoomsel') zoomToSelection();
-    else if (k === 'ctxjson') openConsole('ctx');
+    else if (k === 'ctxjson') openConsole();
     else if (k === 'copyref') copy(`${S.cur}#${id}`, 'the reference');
     else if (k === 'fit') {
       putFitView(fit());
@@ -171,6 +220,7 @@ export function initMenus() {
   });
 }
 
+/** Listen to the list of systems. */
 export function initSystemMenu() {
   $('ctx').addEventListener('click', e => {
     const b = e.target.closest('[data-cx]');

@@ -1,3 +1,5 @@
+/** The Findings tab: a count, filters, and the list. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, G, LOOPS, RULES, SAMPLE } from '../data/index.js';
@@ -6,7 +8,7 @@ import { SEVERITIES, SEVERITY_NAMES, isOpen, severityOf, status, visible } from 
 import { graphsUnder } from '../model/graph.js';
 import { drawDetail } from './detail.js';
 
-/* ================= FINDINGS PANEL ================= */
+/** The tabs above the list: an id and a name. */
 const TABS = [
   ['new', 'New on branch'],
   ['open', 'Open'],
@@ -15,6 +17,21 @@ const TABS = [
   ['fixed', 'Fixed'],
 ];
 
+/**
+ * Tell whether a finding belongs under a tab.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ * t : string
+ *     The tab.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it does.
+ */
 function inTab(f, t) {
   const s = status(f);
   if (!visible(f)) return false;
@@ -29,6 +46,14 @@ function inTab(f, t) {
           : s === 'fixed';
 }
 
+/**
+ * List the findings that pass the tab and the filters.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The findings, most severe first, and new ones first among equals.
+ */
 export function shownFindings() {
   const inv = S.fs.inview ? graphsUnder(S.cur) : null;
   return F.filter(
@@ -40,6 +65,7 @@ export function shownFindings() {
   ).sort((a, b) => SEVERITIES.indexOf(severityOf(b).s) - SEVERITIES.indexOf(severityOf(a).s) || b.isNew - a.isNew);
 }
 
+/** Draw the whole tab, details included. */
 export function drawFindings() {
   if (!S.diff && S.tab === 'new') S.tab = 'open';
   const list = shownFindings();
@@ -50,6 +76,7 @@ export function drawFindings() {
   drawDetail();
 }
 
+/** Draw the counts at the top. */
 function drawTally() {
   const open = F.filter(isOpen),
     count = severity => open.filter(f => severityOf(f).s === severity).length;
@@ -59,6 +86,7 @@ function drawTally() {
     `<div><b>${LOOPS}</b>loop${LOOPS === 1 ? '' : 's'} checked</div>`;
 }
 
+/** Draw the tabs and the filters. */
 function drawFilters() {
   const tab = ([id, name]) => {
     const n = F.filter(f => inTab(f, id)).length;
@@ -76,6 +104,14 @@ function drawFilters() {
     `<button class="chip" data-group aria-pressed="false">Group: ${S.group === 'rule' ? 'by rule' : 'by place'}</button>`;
 }
 
+/**
+ * Say why the list is empty.
+ *
+ * Returns
+ * -------
+ * string
+ *     A sentence.
+ */
 function whyEmpty() {
   const hidden = F.filter(f => inTab(f, S.tab)).length;
   if (hidden) return `No findings match these filters. ${hidden} hidden; clear a filter to see them.`;
@@ -85,6 +121,19 @@ function whyEmpty() {
   return 'No findings here. 24 rules ran over 611 loops.';
 }
 
+/**
+ * Write the list, by place or by rule.
+ *
+ * Parameters
+ * ----------
+ * list : Array<Object>
+ *     The findings.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function groupedRows(list) {
   const groupOf = f =>
     S.group === 'rule' ? `${f.rule} · ${RULES[f.rule].t}` : G[f.stack[Math.min(1, f.stack.length - 1)][0]].title;
@@ -98,8 +147,22 @@ function groupedRows(list) {
     .join('');
 }
 
+/** The class and word of the label for each status but open. */
 const PILLS = { baselined: ['base', 'baselined'], dismissed: ['dis', 'dismissed'], fixed: ['fixed', 'fixed'] };
 
+/**
+ * Write one finding.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function findingRow(f) {
   const { s: severity, unc } = severityOf(f),
     now = status(f),

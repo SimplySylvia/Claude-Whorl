@@ -1,9 +1,13 @@
+/** The card that explains a mark on the map. */
+
 import { esc } from '../core/dom.js';
 import { svg } from '../map/surface.js';
 
+/**
+ * Show an element's `data-tip`, a title and a detail with a `|` between them, after a short rest on it. Not for
+ * fingers.
+ */
 export function initTooltip() {
-  /* hover details (v4.17): any map element with data-tip="title|detail" shows a small card after a short pause; mouse and pen only */
-
   const tip = document.createElement('div');
   tip.id = 'tip';
   tip.setAttribute('role', 'tooltip');

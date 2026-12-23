@@ -1,3 +1,5 @@
+/** Start the viewer: once the fonts are here, run every step below in order. */
+
 import { exposeForTests, offerTour, openFirstPicture } from './boot.js';
 import { initShortcutLabels } from './core/dom.js';
 import { initDialog } from './core/messages.js';
@@ -28,6 +30,7 @@ import { initWireMenu } from './shell/wire-menu.js';
 import { initModes } from './views/modes.js';
 import { initPlayer } from './views/play.js';
 
+/** What has to happen, in order. A step can count on everything above it. */
 const STEPS = [
   initIcons,
   initTheme,
@@ -74,5 +77,6 @@ const STEPS = [
   initInspectorFade,
 ];
 
+/** The fonts that text is measured in. Layout needs them before it can place a box. */
 const FONTS = ['600 17px Urbanist', '500 12px "Atkinson Hyperlegible Mono"'];
 Promise.all(FONTS.map(font => document.fonts.load(font))).then(() => STEPS.forEach(step => step()));

@@ -1,19 +1,93 @@
-// Turns graph.json and findings.json into the short-keyed tables the viewer's drawing code reads.
-//
-// The drawing code came from the v4.28 demo, whose tables are G (pictures), F (findings), SMW (state writes) and so on.
-// Keeping those shapes means that code could move over unchanged. fixtures/shopfront/from-demo.mjs does the reverse.
+/**
+ * Turn graph.json and findings.json into the short-keyed tables the viewer reads.
+ *
+ * Notes
+ * -----
+ * The tables keep the shape they had in the v4.28 demo, so that its drawing code could move over unchanged.
+ * `fixtures/shopfront/from-demo.mjs` does the reverse, and a test holds the two together.
+ */
 
+/**
+ * Take a box's id apart.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     `picture#box`.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     The picture's id and the box's own.
+ */
 const split = id => { const i = id.indexOf('#'); return [id.slice(0, i), id.slice(i + 1)]; };
+/**
+ * Get a box's own id.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     `picture#box`.
+ *
+ * Returns
+ * -------
+ * string
+ *     The part after the `#`.
+ */
 const local = id => split(id)[1];
-/** Drop keys with no value: the drawing code tests for presence. */
+/**
+ * Drop the keys with no value. The viewer tests whether a key is there.
+ *
+ * Parameters
+ * ----------
+ * o : Object
+ *     An object.
+ *
+ * Returns
+ * -------
+ * Object
+ *     A copy without them.
+ */
 const tidy = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+/**
+ * Write yes or no the way the tables do.
+ *
+ * Parameters
+ * ----------
+ * v : *
+ *     A value.
+ *
+ * Returns
+ * -------
+ * number|undefined
+ *     1, or nothing.
+ */
 const flag = v => (v ? 1 : undefined);
 
+/** The tables' name for each kind of box in graph.json. */
 const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', state: 'state', 'loop-head': 'loop' };
+/** The tags in graph.json that are a kind of box in the tables. */
 const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
+/** The tables' name for the kinds of wire that differ. */
 const EDGE_KIND = { http_call: 'http', async_call: 'async' };
+/** The lens each kind of picture is. The others are part of the logic map. */
 const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
 
+/**
+ * Turn a map into tables.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ * findings : Object
+ *     The parsed findings.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The tables, by name.
+ */
 export function load(graph, findings) {
   const runtime = graph.runtime ?? {};
   return {
@@ -32,6 +106,19 @@ export function load(graph, findings) {
   };
 }
 
+/**
+ * Read the pictures, with their boxes and wires.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `G`.
+ */
 function pictures(graph) {
   const G = {}, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
   for (const g of graph.graphs) {
@@ -47,7 +134,7 @@ function pictures(graph) {
     const [gid, id] = split(n.id), g = G[gid];
     const state = machines[gid]?.states.find(s => s.name === id);
     g.nodes.push(tidy({
-      id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n, g), lines: n.lines,
+      id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n), lines: n.lines,
       ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }),
       io: flag(n.tags?.includes('io')), possible: flag(n.tags?.includes('possible')), traceOnly: flag(n.source === 'trace'),
       mod: n.module, go: n.same_as?.replace('#', ':'),
@@ -65,7 +152,20 @@ function pictures(graph) {
   return G;
 }
 
-function nodeKind(n, g) {
+/**
+ * Tell which kind a box is in the tables.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box in graph.json.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     The kind, or nothing for an ordinary one.
+ */
+function nodeKind(n) {
   const tag = n.tags?.find(t => TAG_KINDS.includes(t));
   if (tag) return tag;
   // Inside a flow, a function box has its own look; on a function picture every box is part of one.
@@ -73,6 +173,19 @@ function nodeKind(n, g) {
   return NODE_KIND[n.kind];
 }
 
+/**
+ * Read a finding.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding in findings.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     An entry of `F`.
+ */
 function finding(f) {
   const cite = id => split(id), t = f.triage ?? {};
   return tidy({
@@ -84,7 +197,21 @@ function finding(f) {
   });
 }
 
-/** Marks on lines this map carries the source of. A mark elsewhere still counts; there is no line here to draw it on. */
+/**
+ * Read the marks on lines this map carries the code of. A mark elsewhere has no line here to be drawn on.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ * findings : Object
+ *     The parsed findings.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `MARKS`.
+ */
 function marks(graph, findings) {
   const has = m => {
     const s = graph.sources?.[m.file];
@@ -100,12 +227,38 @@ function marks(graph, findings) {
   })]).filter(([, list]) => list.length));
 }
 
+/**
+ * Read which boxes the branch touches.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `BLAST`.
+ */
 function blast(graph) {
   const out = {};
   for (const id of graph.changed ?? []) { const [gid, n] = split(id); (out[gid] ??= []).push(n); }
   return out;
 }
 
+/**
+ * Read what the services are built with, and where they live.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `TECH`, `REPO`, `SYSLOGO` and `SYSICO`.
+ */
 function system(graph) {
   const out = { TECH: {}, REPO: {}, SYSLOGO: {}, SYSICO: {} };
   for (const n of graph.nodes) {
@@ -119,6 +272,19 @@ function system(graph) {
   return out;
 }
 
+/**
+ * Read the state machines, and the code that changes them.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `SMW`, `SMLOOP`, `SMSYS`, `SMFN` and `SMFNS`.
+ */
 function machines(graph) {
   const out = { SMW: {}, SMLOOP: {}, SMSYS: {}, SMFN: {}, SMFNS: {} };
   for (const m of graph.machines ?? []) {
@@ -135,6 +301,19 @@ function machines(graph) {
   return out;
 }
 
+/**
+ * Read what production has measured.
+ *
+ * Parameters
+ * ----------
+ * rt : Object
+ *     The `runtime` part of graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `RT`, `RTE`, `LOGS`, `DBQ`, `QCHIP`, `TABLES` and `TRACE`.
+ */
 function production(rt) {
   const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACE: null };
   for (const m of rt.metrics ?? []) {
@@ -162,6 +341,19 @@ function production(rt) {
   return out;
 }
 
+/**
+ * Read the play-throughs.
+ *
+ * Parameters
+ * ----------
+ * graph : Object
+ *     The parsed graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `PLAY` and `PLAYFOR`.
+ */
 function play(graph) {
   const PLAY = {}, PLAYFOR = {};
   for (const p of graph.playthroughs ?? []) {

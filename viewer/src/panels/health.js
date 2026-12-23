@@ -1,3 +1,5 @@
+/** The Health tab. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { focusOn, tween, view } from '../map/camera.js';
@@ -7,7 +9,7 @@ import { HEAT_WORDS, heatRank } from '../model/health.js';
 import { layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 
-/* ---------- Health tab: the heat map as a ranked list for this layer ---------- */
+/** Draw the current picture's boxes as a list, worst first, with an average on top. */
 export function drawHealth() {
   const gr = graphOf(S.cur),
     R = heatRank(),

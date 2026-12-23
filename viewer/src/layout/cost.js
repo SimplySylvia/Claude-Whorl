@@ -1,6 +1,37 @@
+/** Score a path. Lower is better, and a path through a box costs so much that it only wins when there is no other. */
+
 import { pathLength, segCross, segHits, sharedRun } from './geometry.js';
 import { BOX_H, BOX_W, SPACE } from './sizes.js';
 
+/**
+ * Score one path for a wire.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * A : Object
+ *     The box the wire leaves.
+ * B : Object
+ *     The box it reaches.
+ * pts : Array<Object>
+ *     The path.
+ * others : Array<Array<Object>>
+ *     The paths of the other wires.
+ * borders : Array<Object>
+ *     The outlines of the loops.
+ * limit : number
+ *     The best score so far. Counting stops once the path is worse.
+ *
+ * Returns
+ * -------
+ * number
+ *     The score.
+ *
+ * Notes
+ * -----
+ * It adds up the length, the corners, the sides used, and everything the path crosses, runs along or shares.
+ */
 export function routeCost(gr, A, B, pts, others, borders, limit) {
   const { heads, frames, rects, dir } = gr._lay;
   let cost = pathLength(pts) + 26 * (pts.length - 2) + pinCost(A, B, pts, dir);
@@ -22,6 +53,26 @@ export function routeCost(gr, A, B, pts, others, borders, limit) {
   return cost;
 }
 
+/**
+ * Score the sides a wire leaves and arrives by.
+ *
+ * Parameters
+ * ----------
+ * A : Object
+ *     The box the wire leaves.
+ * B : Object
+ *     The box it reaches.
+ * pts : Array<Object>
+ *     The path.
+ * dir : string
+ *     `LR` or `TB`, the way the picture runs.
+ *
+ * Returns
+ * -------
+ * number
+ *     0 for a wire that goes with the picture: out of the right and in at the left, or out of the bottom and in at the
+ *     top.
+ */
 function pinCost(A, B, pts, dir) {
   const from = sideOf(A, pts[0]),
     to = sideOf(B, pts.at(-1));
@@ -42,6 +93,21 @@ function pinCost(A, B, pts, dir) {
   return cost;
 }
 
+/**
+ * Tell which side of a box a point is on.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A placed box.
+ * p : Object
+ *     A point.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `x`, L, R or null, and `y`, T, B or null.
+ */
 function sideOf(n, p) {
   const on = (a, b) => Math.abs(a - b) < 0.5,
     { x, y } = n._p;
@@ -51,6 +117,23 @@ function sideOf(n, p) {
   };
 }
 
+/**
+ * Score a line that runs close beside an outline, where the two look like one.
+ *
+ * Parameters
+ * ----------
+ * p : Object
+ *     One end of the line.
+ * q : Object
+ *     The other end.
+ * border : Object
+ *     The outline.
+ *
+ * Returns
+ * -------
+ * number
+ *     The score.
+ */
 function alongBorder(p, q, border) {
   const upright = p.x === q.x;
   if (!upright && p.y !== q.y) return 0;
@@ -68,6 +151,25 @@ function alongBorder(p, q, border) {
   return cost;
 }
 
+/**
+ * Score what one line does to another: sharing its way, following it closely, or crossing it.
+ *
+ * Parameters
+ * ----------
+ * p : Object
+ *     One end of the first line.
+ * q : Object
+ *     Its other end.
+ * s : Object
+ *     One end of the second line.
+ * u : Object
+ *     Its other end.
+ *
+ * Returns
+ * -------
+ * number
+ *     The score.
+ */
 function betweenWires(p, q, s, u) {
   const overlap = sharedRun(p, q, s, u),
     near = overlap ? 0 : sharedRun(p, q, s, u, 10);

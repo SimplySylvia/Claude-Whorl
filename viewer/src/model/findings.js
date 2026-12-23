@@ -1,19 +1,80 @@
+/** Questions about findings: how severe, whether open, and which boxes they touch. */
+
 import { S, STATUS } from '../core/state.js';
 import { F, G, MARKS, RULES } from '../data/index.js';
 import { graphsUnder, kids, parentsOf } from './graph.js';
 
+/**
+ * Look up where a finding stands.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     open, dismissed, baselined or fixed.
+ */
 export const status = f => STATUS[f.id];
 
+/**
+ * Tell whether a finding belongs on the map now.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     False only for one the branch fixes, while the branch isn't compared with main.
+ */
 export const visible = f => !(f.branchFixed && !S.diff);
 
+/**
+ * Tell whether a finding is on the map and still open.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it is.
+ */
 export const isOpen = f => visible(f) && status(f) === 'open';
 
+/** The severities, least first. */
 export const SEVERITIES = ['low', 'med', 'high'];
 
+/** How each severity is written. */
 export const SEVERITY_NAMES = { high: 'High', med: 'Medium', low: 'Low' };
 
+/** The CSS class each severity is drawn with. */
 export const SEVERITY_CLASSES = { high: 'crit', med: 'warn', low: 'info' };
 
+/**
+ * Work out how severe a finding is, and why.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `s`, the severity, `unc`, whether it is unconfirmed, and `expl`, the sum in words.
+ *
+ * Notes
+ * -----
+ * It starts at the rule's own severity and goes down a step for code only tests reach, and another for low confidence.
+ */
 export function severityOf(f) {
   let i = SEVERITIES.indexOf(f.base),
     unc = false;
@@ -30,28 +91,100 @@ export function severityOf(f) {
   };
 }
 
+/**
+ * List the boxes a finding touches on one picture.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ * gid : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Set<string>|null
+ *     The boxes' ids, or null when the finding isn't on that picture.
+ */
 export const boxesIn = (f, gid) => {
   const e = f.stack.find(s => s[0] === gid);
   return e ? new Set(e[1]) : null;
 };
 
+/**
+ * Count the open findings on some pictures, by severity.
+ *
+ * Parameters
+ * ----------
+ * gids : Set<string>
+ *     Ids of the pictures.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `high`, `med` and `low`.
+ */
 function countOpen(gids) {
   const c = { high: 0, med: 0, low: 0 };
   for (const f of F) if (isOpen(f) && f.stack.some(s => gids.has(s[0]))) c[severityOf(f).s]++;
   return c;
 }
 
+/**
+ * Count the open findings in everything a box opens, all the way down.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `high`, `med` and `low`.
+ */
 export function findingsBeneath(n) {
   const set = new Set();
   for (const c of kids(n)) graphsUnder(c).forEach(x => set.add(x));
   return countOpen(set);
 }
 
+/**
+ * List the open findings that touch a box.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * nid : string
+ *     Id of a box on it.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The findings.
+ */
 export function findingsAt(gid, nid) {
   return F.filter(f => isOpen(f) && boxesIn(f, gid)?.has(nid));
 }
 
-/** The finding as text, to paste into Quorum or anywhere else: what is wrong, where, and what was checked. */
+/**
+ * Write a finding as text, to paste into Quorum or anywhere else.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     Markdown: what is wrong, where in the code, what the rule checked and why it might be wrong.
+ *
+ * Notes
+ * -----
+ * It says what is there and what isn't. It never says what to write instead.
+ */
 export function findingText(f) {
   const at = m => `${m.f.replace('@main', '')}:${m.span ? m.span.join('-') : m.l}`;
   const marks = (MARKS[f.id] || []).filter(m => m.note);
@@ -69,6 +202,7 @@ export function findingText(f) {
   ].join('\n\n');
 }
 
+/** Note where each finding stands, and which boxes open each picture. */
 export function initModel() {
   F.forEach(f => (STATUS[f.id] = f.status));
   for (const [id, gr] of Object.entries(G))

@@ -1,3 +1,5 @@
+/** The chips around the boxes: state machines, queries and production data. */
+
 import { esc } from '../core/dom.js';
 import { runtimeText } from '../core/format.js';
 import { S } from '../core/state.js';
@@ -9,10 +11,33 @@ import { MACHINE_SHORT, machineHealth } from '../model/machines.js';
 import { textWidth } from './text.js';
 import { wirePath } from './wires.js';
 
+/** The font of a chip. */
 const CHIP_FONT = '550 12.5px Urbanist';
 
+/** The font of a chip when zoomed out. */
 const CHIP_FONT_FAR = '600 15px Urbanist';
 
+/**
+ * Draw a chip.
+ *
+ * Parameters
+ * ----------
+ * x : number
+ *     Its left edge.
+ * y : number
+ *     Its top edge.
+ * txt : string
+ *     Its text. It is cut at 33 letters, and far out only the sign or the first part stays.
+ * cls : string
+ *     Its CSS classes.
+ * attr : string
+ *     More attributes, already written as HTML.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function chip(x, y, txt, cls, attr) {
   if (S.far) {
     const t = /^[◆⛁]/.test(txt) ? txt[0] : txt.split(' · ')[0],
@@ -24,6 +49,19 @@ function chip(x, y, txt, cls, attr) {
   return `<g class="chipg ${cls}" ${attr}><rect x="${x}" y="${y}" width="${w}" height="18" rx="9"/><text x="${x + 10}" y="${y + 13}">${esc(txt)}</text></g>`;
 }
 
+/**
+ * Draw everything around the boxes of a picture.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function overlay(gr) {
   const shown = gr.nodes.filter(n => !S._hide?.has(n.id));
   return (
@@ -33,6 +71,19 @@ export function overlay(gr) {
   );
 }
 
+/**
+ * Mark a state machine: its score, where it starts, and the states it ends in.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The machine's picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function machineMarks(gr) {
   const frame = hullRect(gr, new Set(gr.nodes.map(n => n.id)), 44),
     health = machineHealth([S.cur]);
@@ -49,6 +100,19 @@ function machineMarks(gr) {
   return out;
 }
 
+/**
+ * Draw a band under each wire, wider the more often production takes it.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function traffic(gr) {
   return gr.edges
     .map(e => ({ e, rate: RTE[`${S.cur}#${e.f}>${e.t}`] }))
@@ -60,6 +124,21 @@ function traffic(gr) {
     .join('');
 }
 
+/**
+ * Draw the chips below one box, and what production says above it.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ * n : Object
+ *     The box.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function boxChips(gr, n) {
   const { x, y } = centre(n),
     left = x - BOX_W / 2,
@@ -79,6 +158,21 @@ function boxChips(gr, n) {
   return out;
 }
 
+/**
+ * List the state machine chips of a box: the state it writes, the machines it owns, and how healthy they are.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ * n : Object
+ *     The box.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     Chips with `text`, `bad` and `attr`.
+ */
 function machineChips(gr, n) {
   const gid = S.cur,
     chips = [],
@@ -118,11 +212,45 @@ function machineChips(gr, n) {
   return chips;
 }
 
+/**
+ * Draw the change of state a loop makes.
+ *
+ * Parameters
+ * ----------
+ * x0 : number
+ *     The left edge.
+ * y : number
+ *     The top edge.
+ * loop : Array<string>
+ *     The machine's id, and the states it goes from and to. `*` is any state.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function transitionChip(x0, y, [m, a, b]) {
   const bad = a === '*';
   return `<g class="smmini${bad ? ' ung' : ''}" data-csm="${m}|${b}" role="button" tabindex="-1"><rect x="${x0}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 32}" y="${y + 14}" text-anchor="middle">${esc(bad ? 'any' : a)}</text><path d="M${x0 + 66} ${y + 10}h22" marker-end="url(#ar)"/><rect x="${x0 + 92}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 124}" y="${y + 14}" text-anchor="middle">${esc(b)}</text><text class="cap" x="${x0 + 162}" y="${y + 14}">◆ ${esc(MACHINE_SHORT[m] || G[m].title)}</text></g>`;
 }
 
+/**
+ * Draw the chip of a box that queries the database. It leads to the table on the data map.
+ *
+ * Parameters
+ * ----------
+ * x : number
+ *     Its left edge.
+ * y : number
+ *     Its top edge.
+ * n : Object
+ *     The box.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function queryChip(x, y, n) {
   const key = `${S.cur}#${n.id}`,
     [text, severity] = QCHIP[key],
@@ -136,6 +264,23 @@ function queryChip(x, y, n) {
   );
 }
 
+/**
+ * Mark a box that is over its budget, and far out write its runtime above it.
+ *
+ * Parameters
+ * ----------
+ * left : number
+ *     The box's left edge.
+ * top : number
+ *     Its top edge.
+ * r : Object
+ *     The box's entry in `RT`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function runtimeMarks(left, top, r) {
   const over = r.budget && r.p95 > r.budget,
     glow = `<rect class="heat" x="${left - 6}" y="${top - 6}" width="${BOX_W + 12}" height="${BOX_H + 12}" rx="22"/>`;

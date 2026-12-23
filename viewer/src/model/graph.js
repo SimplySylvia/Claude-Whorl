@@ -1,8 +1,37 @@
+/** Questions about the pictures themselves: what is in them, what opens what, and where they loop. */
+
 import { G, LAYERS } from '../data/index.js';
 import { layoutGraph } from '../layout/index.js';
 
+/**
+ * Get a picture with its boxes placed and its wires routed.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The picture.
+ */
 export const graphOf = id => layoutGraph(G[id], id);
 
+/**
+ * Get the code a picture is drawn from.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     `lines`, `start` (the first line's number), `file` and `src` (the picture that holds the code), or null when
+ *     there is none.
+ */
 export const codeOf = id => {
   const b = G[id];
   if (!b) return null;
@@ -11,12 +40,42 @@ export const codeOf = id => {
   return { lines: G[src].code, start: G[src].start, file: G[src].file, src };
 };
 
+/**
+ * List the pictures a box opens.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     Their ids. Most boxes open one or none.
+ */
 export const kids = n => n.flows || (n.child ? [n.child] : []);
 
+/** The boxes that open each picture, as `{ g, n }` by the picture's id. `initModel` fills it. */
 export const parentsOf = {};
 
+/** What `graphsUnder` has worked out so far. */
 const underCache = {};
 
+/**
+ * Collect a picture and everything below it.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ * seen : Set<string>, optional
+ *     The pictures collected so far.
+ *
+ * Returns
+ * -------
+ * Set<string>
+ *     The same set, filled.
+ */
 function under(id, seen = new Set()) {
   if (seen.has(id)) return seen;
   seen.add(id);
@@ -24,8 +83,34 @@ function under(id, seen = new Set()) {
   return seen;
 }
 
+/**
+ * List a picture and every picture below it.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Set<string>
+ *     Their ids.
+ */
 export const graphsUnder = id => underCache[id] || (underCache[id] = under(id));
 
+/**
+ * Find the box that was opened to get to the end of a trail.
+ *
+ * Parameters
+ * ----------
+ * t : Array<string>
+ *     Ids of pictures, from the top down.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     `g`, the picture above, and `n`, the box on it, or null at the top.
+ */
 export function parentBox(t) {
   if (t.length < 2) return null;
   const p = t[t.length - 2],
@@ -33,6 +118,19 @@ export function parentBox(t) {
   return n ? { g: p, n: n.id } : null;
 }
 
+/**
+ * Find a way down to a picture, for when nobody walked there.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     Ids of pictures from the top to this one, by the first box that opens each.
+ */
 export function defaultTrail(id) {
   const t = [id];
   let p;
@@ -44,6 +142,23 @@ export function defaultTrail(id) {
   return t;
 }
 
+/**
+ * Find the wires that lead back, which are drawn going round.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ *
+ * Returns
+ * -------
+ * Set<Object>
+ *     The wires that close a loop, and every wire of a kind that says so (back, retry, continue).
+ *
+ * Notes
+ * -----
+ * A depth-first walk from the top left: a wire to a box the walk is still inside leads back.
+ */
 export function backWires(gr) {
   const order = {};
   let i = 0;
@@ -71,6 +186,23 @@ export function backWires(gr) {
   return out;
 }
 
+/**
+ * Find the loops in a picture.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ *
+ * Returns
+ * -------
+ * Array<Array<string>>
+ *     The boxes of each loop, by id. A box that only calls itself isn't one.
+ *
+ * Notes
+ * -----
+ * Tarjan's strongly connected components.
+ */
 export function cycles(gr) {
   const adj = {},
     idx = {},
@@ -108,6 +240,19 @@ export function cycles(gr) {
   return out;
 }
 
+/**
+ * Name the layer a picture is on.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     System, Flow, Function or Loop, or the name of its lens: State machine, States or Data.
+ */
 export function layerName(gr) {
   return gr.lens === 'state'
     ? 'State machine'

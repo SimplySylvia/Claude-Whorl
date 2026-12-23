@@ -1,3 +1,5 @@
+/** Zooming by button, by shortcut and to a selection. */
+
 import { $ } from '../core/dom.js';
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -11,7 +13,7 @@ import { graphOf } from '../model/graph.js';
 import { app, insets } from './frame.js';
 import { placeSelectionBar } from './selection-bar.js';
 
-/* zoom helpers */
+/** Zoom to the selected box, or else to the chosen finding's boxes. */
 export function zoomToSelection() {
   const gr = graphOf(S.cur);
   let ns = [];
@@ -40,21 +42,45 @@ export function zoomToSelection() {
   tween({ k, x: ins.l + W / 2 - ((x0 + x1) / 2) * k, y: ins.t + H / 2 - ((y0 + y1) / 2) * k }, 240);
 }
 
+/**
+ * Zoom to a level, around the middle.
+ *
+ * Parameters
+ * ----------
+ * k : number
+ *     The zoom. 1 is 100%.
+ */
 export function zoomTo(k) {
   tween(scaledAbout(k, ...viewCentre()), 200);
 }
 
+/** Bring what follows the camera up to date: the zoom's number and the selection bar. */
 export function cameraMoved() {
   $('zpctv').textContent = Math.round(view.k * 100) + '%';
   placeSelectionBar();
 }
 
+/**
+ * Find the middle of what the panels leave free.
+ *
+ * Returns
+ * -------
+ * Array<number>
+ *     Its x and y.
+ */
 export const viewCentre = () => {
   const i = insets();
   return [i.l + (svg.clientWidth - i.l - i.r) / 2, i.t + (svg.clientHeight - i.t - i.b) / 2];
 };
 
-/* v4.25: zoom buttons glide instead of jumping */
+/**
+ * Zoom in or out a step, smoothly.
+ *
+ * Parameters
+ * ----------
+ * f : number
+ *     How much to multiply the zoom by.
+ */
 export const zoomGlide = f => {
   if (busy) return;
   tween(scaledAbout(clampZoom(view.k * f), ...viewCentre()), 200);

@@ -1,9 +1,38 @@
+/**
+ * How the map changes from one drawing to the next: a crossfade, or a lens that comes and goes. `render` draws
+ * everything afresh, so each change compares now with last time.
+ */
+
 import { reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { busy, detailLock } from './camera.js';
 import { svg, world } from './surface.js';
 
-/* crossfade for a detail-level switch while the person zooms: a copy of the old drawing sits on top and fades out over the new one */
+/** The lenses that are drawn on the map, besides hiding wires. */
+const LENSES = ['heat', 'mod', 'only'];
+
+/** What the last drawing showed: the picture, its place and its lenses. */
+let look = null;
+/** Which lenses the last drawing had on. */
+let lenses = null;
+/** Ends the entrance of a lens. */
+let lensTimer = 0;
+/** Ends the pulse of a selected box. */
+let selectTimer = 0;
+/** The box that was selected in the last drawing. */
+let lastSelected;
+/** The groups of wires being shown again, or null. */
+export let wiresEntering = null;
+/** The boxes that a lens had dimmed and that now come back, or null. */
+let undimmed = null;
+
+/**
+ * Fade the old drawing out over the new one.
+ *
+ * Notes
+ * -----
+ * It puts a copy of the old drawing on top, so call it before the new one is drawn.
+ */
 function crossfade() {
   svg.querySelectorAll('g.xold').forEach(o => o.remove());
   const o = world.cloneNode(true);
@@ -20,8 +49,21 @@ function crossfade() {
   a.onfinish = () => o.remove();
 }
 
-/* v4.28: a lens switched off leaves the way it came. A copy of the old drawing shows only the lens parts and plays the entrance backwards over the new drawing;
-   boxes and wires that were dimmed or stepped back by the lens ease back to full strength */
+/**
+ * Take a lens away the way it came, while the new drawing is already below.
+ *
+ * Parameters
+ * ----------
+ * off : Array<string>
+ *     The lenses switched off.
+ * wout : Array<string>
+ *     The groups of wires being hidden.
+ *
+ * Notes
+ * -----
+ * A copy of the old drawing shows only the parts the lens added, and plays its entrance backwards. Boxes the lens had
+ * dimmed ease back to full strength.
+ */
 function playLensExit(off, wout) {
   svg.querySelectorAll('g.xold').forEach(o => o.remove());
   const o = world.cloneNode(true);
@@ -47,14 +89,7 @@ function playLensExit(off, wout) {
     });
 }
 
-let look = null;
-let lenses = null;
-let lensTimer = 0;
-let selectTimer = 0;
-let lastSelected;
-export let wiresEntering = null;
-let undimmed = null;
-
+/** Play what changed since the last drawing. `render` calls it first. */
 export function playChanges() {
   const before = lenses,
     now = { heat: !!S.heat, mod: !!S.mod, only: !!S.only, hiddenWires: new Set(S.wHide || []) };
@@ -67,8 +102,21 @@ export function playChanges() {
   }
 }
 
-const LENSES = ['heat', 'mod', 'only'];
-
+/**
+ * Play what is going away.
+ *
+ * Parameters
+ * ----------
+ * before : Object|null
+ *     The lenses that were on.
+ * now : Object
+ *     The lenses that are on.
+ *
+ * Notes
+ * -----
+ * A lens that went away on its own plays its own exit. Any other change of the same picture crossfades. A new picture
+ * has the camera's own move, and nothing plays here.
+ */
 function playExit(before, now) {
   const place = [S.cur, S.mode, !!S.diff, !!S.far, !!S.vfar].join('|'),
     lens = [!!S.heat, !!S.mod, S.modF || '', !!S.only, [...(S.wHide || [])].join(',')].join('|'),
@@ -83,6 +131,16 @@ function playExit(before, now) {
   else crossfade();
 }
 
+/**
+ * Play the entrance of the lenses that came on.
+ *
+ * Parameters
+ * ----------
+ * before : Object
+ *     The lenses that were on.
+ * now : Object
+ *     The lenses that are on.
+ */
 function playEntrance(before, now) {
   const on = LENSES.filter(k => now[k] && !before[k]);
   wiresEntering = new Set([...before.hiddenWires].filter(kind => !now.hiddenWires.has(kind)));
@@ -97,6 +155,7 @@ function playEntrance(before, now) {
   }, 1100);
 }
 
+/** Pulse the box that was just selected. */
 function pulseSelection() {
   svg.classList.remove('selx');
   void svg.getBoundingClientRect;
@@ -105,6 +164,13 @@ function pulseSelection() {
   selectTimer = setTimeout(() => svg.classList.remove('selx'), 400);
 }
 
+/**
+ * Keep the flowing dashes in step across a redraw.
+ *
+ * Notes
+ * -----
+ * A new drawing would start every animation again. Each loop's delay is set to where the clock is in it.
+ */
 export function keepPhase() {
   const t = performance.now();
   svg.style.setProperty('--fd16', (-(t % 1600)).toFixed(0) + 'ms');
@@ -114,9 +180,13 @@ export function keepPhase() {
   svg.style.setProperty('--fd08', (-(t % 800)).toFixed(0) + 'ms');
 }
 
+/** The picture whose opening is playing. */
 let introOf = null;
+/** When it began. */
 let introStart = 0;
+/** Ends it. */
 let introTimer = 0;
+/** Play a picture's opening, in which boxes appear and wires draw themselves, once for each visit. */
 export function playIntro() {
   if (introOf !== S.cur) {
     introOf = S.cur;

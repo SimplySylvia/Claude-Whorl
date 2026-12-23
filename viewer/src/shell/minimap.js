@@ -1,3 +1,5 @@
+/** The small map in the corner. */
+
 import { $, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { LAYERS } from '../data/index.js';
@@ -10,10 +12,17 @@ import { findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
 import { graphOf, kids } from '../model/graph.js';
 import { insets } from './frame.js';
 
-/* v4.23 minimap: VS Code style. Shows the whole current layer, highlights the part on screen, click to jump, drag the window to pan. */
+/** Its width, and the most and least height, in pixels. */
 const MINIMAP = { W: 232, Hmax: 156, Hmin: 80 };
 
-/* the part of the canvas not covered by floating panels, in screen px */
+/**
+ * Measure the part of the map no panel covers.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `x`, `y`, `w` and `h`, in pixels.
+ */
 function openArea() {
   const W = svg.clientWidth || 600,
     H = svg.clientHeight || 400,
@@ -25,6 +34,19 @@ function openArea() {
   return { x: l, y: t, w: Math.max(80, W - l - r), h: Math.max(80, H - t - b) };
 }
 
+/**
+ * Find the rectangle around a picture.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `l`, `r`, `t` and `b`, in map units.
+ */
 function minimapBounds(gr) {
   let l = 1e9,
     t = 1e9,
@@ -53,6 +75,7 @@ function minimapBounds(gr) {
   return { l: l - pd, t: t - pd - 20, r: r + pd, b: b + pd };
 }
 
+/** Draw the current picture small, with the boxes that have findings in their colour. */
 export function drawMinimap() {
   const el = $('mini');
   if (!el) return;
@@ -98,6 +121,7 @@ export function drawMinimap() {
   moveMinimapWindow();
 }
 
+/** Move the window that shows what is on screen. */
 export function moveMinimapWindow() {
   const r = $('mmv'),
     m = S._mm;
@@ -120,15 +144,29 @@ export function moveMinimapWindow() {
   S._mmv = { x, y, w, h };
 }
 
-/* centre the main view on a minimap point (minimap px) */
+/**
+ * Move the map to a point of the minimap.
+ *
+ * Parameters
+ * ----------
+ * mx : number
+ *     The point's x on the minimap.
+ * my : number
+ *     Its y.
+ * ms : number, optional
+ *     How long to take. By default, no time.
+ */
 function centreOnMinimap(mx, my, ms) {
   if (!S._mm) return;
   const to = viewCentredOn(mx, my, view.k);
-  if (ms && !reducedMotion) return tween(to, ms);
-  putView(to);
-  applyView();
+  if (ms && !reducedMotion) tween(to, ms);
+  else {
+    putView(to);
+    applyView();
+  }
 }
 
+/** Listen to the pointer, the wheel and the keyboard on the minimap. */
 export function initMinimap() {
   const mini = $('mini');
   dragMinimap(mini);
@@ -136,11 +174,32 @@ export function initMinimap() {
   mini.addEventListener('keydown', panFromMinimap);
 }
 
+/**
+ * Find where on the minimap a pointer is.
+ *
+ * Parameters
+ * ----------
+ * ev : PointerEvent
+ *     The event.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `x` and `y`.
+ */
 function pointOnMinimap(ev) {
   const r = $('mini').getBoundingClientRect();
   return { x: ev.clientX - r.left, y: ev.clientY - r.top };
 }
 
+/**
+ * Move the map by dragging the window, or jump to where the minimap is clicked.
+ *
+ * Parameters
+ * ----------
+ * mini : HTMLElement
+ *     The minimap.
+ */
 function dragMinimap(mini) {
   let drag = null;
   mini.addEventListener('pointerdown', ev => {
@@ -180,6 +239,23 @@ function dragMinimap(mini) {
   mini.addEventListener('pointercancel', end);
 }
 
+/**
+ * Work out the view with a point of the minimap in the middle.
+ *
+ * Parameters
+ * ----------
+ * mx : number
+ *     The point's x on the minimap.
+ * my : number
+ *     Its y.
+ * k : number
+ *     The zoom.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The view.
+ */
 function viewCentredOn(mx, my, k) {
   const m = S._mm,
     area = openArea(),
@@ -188,6 +264,14 @@ function viewCentredOn(mx, my, k) {
   return { k, x: area.x + area.w / 2 - x * k, y: area.y + area.h / 2 - y * k };
 }
 
+/**
+ * Zoom around the point under the pointer.
+ *
+ * Parameters
+ * ----------
+ * ev : WheelEvent
+ *     The event.
+ */
 function zoomFromMinimap(ev) {
   if (!S._mm) return;
   ev.preventDefault();
@@ -197,8 +281,17 @@ function zoomFromMinimap(ev) {
   applyView();
 }
 
+/** How far each arrow key moves the map. */
 const PAN_KEYS = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
 
+/**
+ * Move the map with the arrow keys, four times as far with Shift.
+ *
+ * Parameters
+ * ----------
+ * ev : KeyboardEvent
+ *     The key.
+ */
 function panFromMinimap(ev) {
   const step = PAN_KEYS[ev.key];
   if (!step) return;

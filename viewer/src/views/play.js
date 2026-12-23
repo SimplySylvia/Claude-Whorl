@@ -1,3 +1,5 @@
+/** The play-through: a request walked across the map, step by step, by hand or on its own. */
+
 import { $, esc, reducedMotion } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
 import { announce, toast } from '../core/messages.js';
@@ -13,13 +15,30 @@ import { app, insets, layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus } from '../shell/menus.js';
 
-/* ---------- play-through ---------- */
+/**
+ * Get the step the play-through is on.
+ *
+ * Returns
+ * -------
+ * Object|null|undefined
+ *     The step. Nothing when none is playing.
+ */
 export const playStep = () => S.play && PLAY[S.play.k].steps[S.play.i];
 
+/** Goes to the next step. */
 let playTimer = null;
 
+/** Moves the token. */
 let tokenFrame = null;
 
+/**
+ * Open the player on a scenario.
+ *
+ * Parameters
+ * ----------
+ * k : string, optional
+ *     The scenario. By default, the one that fits the current picture.
+ */
 export function playOpen(k) {
   closeMenus();
   k = k || PLAYFOR(S.cur);
@@ -35,6 +54,7 @@ export function playOpen(k) {
   setTimeout(() => $('pPlay').focus({ preventScroll: true }), 0);
 }
 
+/** Close the player and clear the map of it. */
 export function playClose() {
   clearTimeout(playTimer);
   cancelAnimationFrame(tokenFrame);
@@ -47,6 +67,14 @@ export function playClose() {
   layout();
 }
 
+/**
+ * Go to a step, on whichever picture it is.
+ *
+ * Parameters
+ * ----------
+ * i : number
+ *     Its number, from 0. Beyond either end, the first or last.
+ */
 export function playGo(i) {
   const { steps } = PLAY[S.play.k];
   S.play.i = Math.max(0, Math.min(steps.length - 1, i));
@@ -66,6 +94,14 @@ export function playGo(i) {
   scheduleNext(steps.length);
 }
 
+/**
+ * Move the token along the wire to a step's box.
+ *
+ * Parameters
+ * ----------
+ * step : Object
+ *     The step.
+ */
 function moveToken(step) {
   const gr = graphOf(S.cur),
     to = gr.nodes.find(n => n.id === step.n),
@@ -89,6 +125,14 @@ function moveToken(step) {
   tokenFrame = requestAnimationFrame(frame);
 }
 
+/**
+ * Move the camera to a step's box when it is off screen or under a panel.
+ *
+ * Parameters
+ * ----------
+ * step : Object
+ *     The step.
+ */
 function keepInView(step) {
   const n = S.cur === step.g && graphOf(step.g).nodes.find(m => m.id === step.n);
   if (!n) return;
@@ -98,6 +142,14 @@ function keepInView(step) {
   if (x < l || x > app.clientWidth - r || y < t || y > app.clientHeight - b) tween(focusOn(n, view.k), 260);
 }
 
+/**
+ * Go on by itself after a moment, or stop at the end.
+ *
+ * Parameters
+ * ----------
+ * count : number
+ *     How many steps there are.
+ */
 function scheduleNext(count) {
   clearTimeout(playTimer);
   if (!S.play.on) return;
@@ -109,6 +161,7 @@ function scheduleNext(count) {
   drawPlayer();
 }
 
+/** Start or pause. From the last step, start again. */
 export function playToggle() {
   if (!S.play) return;
   S.play.on = !S.play.on;
@@ -119,6 +172,14 @@ export function playToggle() {
   drawPlayer();
 }
 
+/**
+ * Find which state the play-through has reached.
+ *
+ * Returns
+ * -------
+ * string|null
+ *     The state's name, or null before the first one.
+ */
 function machineState() {
   const sc = PLAY[S.play.k];
   let s = null;
@@ -126,6 +187,7 @@ function machineState() {
   return s;
 }
 
+/** Update the player's buttons, text and track. */
 function drawPlayer() {
   if (!S.play) return;
   const sc = PLAY[S.play.k],
@@ -156,6 +218,7 @@ function drawPlayer() {
   $('pSpeed').textContent = S.play.speed + '×';
 }
 
+/** Add the player to the page and wire it up. */
 export function initPlayer() {
   (function () {
     const d = document.createElement('div');

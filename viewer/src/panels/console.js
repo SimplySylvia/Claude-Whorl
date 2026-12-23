@@ -1,3 +1,5 @@
+/** The drawer that shows what Claude gets from Whorl. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, G, QCHIP, RT, SMW } from '../data/index.js';
@@ -5,7 +7,14 @@ import { boxesIn, isOpen, severityOf } from '../model/findings.js';
 import { codeOf, cycles, defaultTrail, graphOf, layerName, parentsOf } from '../model/graph.js';
 import { icon24 } from '../shell/icons.js';
 
-/* ================= WHAT CLAUDE SEES (drawer) ================= */
+/**
+ * Write the call Claude makes about the chosen box, with its answer.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `s`, the call as JSON, `tok`, about how many tokens it takes, and `label`, the box's name.
+ */
 function contextCall() {
   const [gid, nid] = subject(),
     gr = graphOf(gid),
@@ -45,6 +54,14 @@ function contextCall() {
   return { s, tok: Math.round(s.length / 4), label: n.label };
 }
 
+/**
+ * Find the box the call is about: the selected one, else the chosen finding's, else the first on the picture.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     The picture's id and the box's.
+ */
 function subject() {
   if (S.selNode) return [S.cur, S.selNode];
   const f = F.find(x => x.id === S.sel);
@@ -54,6 +71,21 @@ function subject() {
   return here ? [S.cur, here] : [graph, boxes[0] || graphOf(graph).nodes[0].id];
 }
 
+/**
+ * Describe the loops a box is in.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ * nid : string
+ *     The box's id.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     How many boxes each has, how many ways out, and whether something limits it.
+ */
 function loopsThrough(gr, nid) {
   return cycles(gr)
     .filter(cycle => cycle.includes(nid))
@@ -64,6 +96,21 @@ function loopsThrough(gr, nid) {
     }));
 }
 
+/**
+ * List the open findings on a box, short.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     The picture's id.
+ * nid : string
+ *     The box's id.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     Their id, rule, severity and confidence.
+ */
 function openFindings(gid, nid) {
   return F.filter(f => isOpen(f) && boxesIn(f, gid)?.has(nid)).map(f => ({
     id: f.id,
@@ -73,6 +120,7 @@ function openFindings(gid, nid) {
   }));
 }
 
+/** Draw the drawer. */
 export function drawConsole() {
   $('dtabs').innerHTML =
     `<button role="tab" aria-selected="true" data-dt="ctx">What Claude sees</button>` +

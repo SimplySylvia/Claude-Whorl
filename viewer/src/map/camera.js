@@ -1,3 +1,13 @@
+/**
+ * The camera: which part of the map is on screen, and how large. A view is `{ k, x, y }`: a zoom, and where the map's
+ * origin is on screen.
+ *
+ * Notes
+ * -----
+ * An imported name can't be assigned to, so the other files change `view`, `fitView` and the rest through the
+ * functions here.
+ */
+
 import { $, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F } from '../data/index.js';
@@ -11,40 +21,98 @@ import { cameraMoved } from '../shell/zoom.js';
 import { render } from './render.js';
 import { fx, svg, world } from './surface.js';
 
+/** What the camera shows now. */
 export let view = { k: 1, x: 0, y: 0 };
 
+/** The view that shows the whole picture. */
 export let fitView = { k: 1, x: 0, y: 0 };
 
+/** Whether the camera is moving by itself. Zooming and changing layers wait for it. */
 export let busy = false;
 
+/** When the wheel counts again. Turns left over from the last layer must not zoom the next. */
 export let zoomQuietUntil = 0;
 
-/* v4.25: the detail level (far at 72%, very far at 25%) only changes with hysteresis, and is frozen at the target level while a camera tween runs,
-   so a zoom or layer change re-renders at most once instead of popping in, out and in again */
+/**
+ * The zoom that decides how much detail is drawn while the camera moves, or null to use the real one.
+ *
+ * Notes
+ * -----
+ * Without it, a move from one zoom to another would draw the map again at each level in between.
+ */
 export let detailLock = null;
 
-/** An imported name can't be assigned to, so other files set it here. */
+/**
+ * Set the view without drawing it.
+ *
+ * Parameters
+ * ----------
+ * v : Object
+ *     The view.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The same.
+ */
 export function putView(v) {
   return (view = v);
 }
 
-/** An imported name can't be assigned to, so other files set it here. */
+/**
+ * Set the view that shows the whole picture.
+ *
+ * Parameters
+ * ----------
+ * v : Object
+ *     The view.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The same.
+ */
 export function putFitView(v) {
   return (fitView = v);
 }
 
+/**
+ * Keep the detail of one zoom, whatever the camera does.
+ *
+ * Parameters
+ * ----------
+ * k : number
+ *     The zoom.
+ */
 export function holdDetail(k) {
   detailLock = k;
 }
 
+/** Let the detail follow the camera again. */
 export function releaseDetail() {
   detailLock = null;
 }
 
+/**
+ * Ignore zooming for a while.
+ *
+ * Parameters
+ * ----------
+ * ms : number
+ *     For how long.
+ */
 export function quietZoom(ms) {
   zoomQuietUntil = performance.now() + ms;
 }
 
+/**
+ * Move the map, its background and everything that follows it to the current view.
+ *
+ * Notes
+ * -----
+ * Below 70% zoom a box shows large chips in place of its details, and below 23% groups close up. Each step back
+ * happens a little higher, at 75% and 27%, so the map doesn't flicker when it rests near one.
+ */
 export function applyView() {
   const kk = detailLock != null ? detailLock : view.k,
     far = S.far ? kk < 0.75 : kk < 0.7;
@@ -84,6 +152,19 @@ export function applyView() {
   moveMinimapWindow();
 }
 
+/**
+ * Work out the view that shows the whole picture in the space the panels leave.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The view.
+ *
+ * Notes
+ * -----
+ * It never goes below a size that can be read. When the picture is larger than the screen at that size, the selected
+ * box is centred, or else the selected finding's boxes, or else the ones with findings.
+ */
 export function fit() {
   const gr = graphOf(S.cur),
     ins = insets(),
@@ -100,8 +181,8 @@ export function fit() {
   let k = Math.min(W / (x1 - x0), H / (y1 - y0), 1.25),
     cx = (x0 + x1) / 2,
     cy = (y0 + y1) / 2;
-  /* phone: never fit below a readable size; centre on what matters instead (selection, then the worst finding here) */
-  /* desktop never fits below .33, where far-zoom titles (26 px) would drop under 8.5 px on screen */
+  // On a phone it keeps a size that can be read, and centres on what matters.
+  // On a wide page it stops at 33%, below which far titles, 26 units high, would be under 8.5 px.
   if (S.mobile) {
     k = Math.max(0.28, Math.min(1, W / (x1 - x0)));
   } else k = Math.max(0.33, k);
@@ -133,6 +214,26 @@ export function fit() {
   return { k, x: ins.l + W / 2 - cx * k, y: ins.t + H / 2 - cy * k };
 }
 
+/**
+ * Move the camera smoothly.
+ *
+ * Parameters
+ * ----------
+ * to : Object
+ *     The view to end at.
+ * ms : number
+ *     How long it takes.
+ * done : Function, optional
+ *     What to do on arrival.
+ * lock : number, optional
+ *     The zoom whose detail to draw on the way.
+ * hold : boolean, optional
+ *     Whether to keep that detail afterwards.
+ *
+ * Notes
+ * -----
+ * For someone who asked for less motion, it jumps there.
+ */
 export function tween(to, ms, done, lock, hold) {
   if (reducedMotion) {
     view = { ...to };
@@ -162,6 +263,21 @@ export function tween(to, ms, done, lock, hold) {
   requestAnimationFrame(step);
 }
 
+/**
+ * Work out the view with a box in the middle.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * k : number
+ *     The zoom.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The view.
+ */
 export function focusOn(n, k) {
   const ins = insets(),
     W = svg.clientWidth - ins.l - ins.r,
@@ -170,11 +286,54 @@ export function focusOn(n, k) {
   return { k, x: ins.l + W / 2 - p.x * k, y: ins.t + H / 2 - p.y * k };
 }
 
+/**
+ * Work out the view after zooming around a point, which stays where it is.
+ *
+ * Parameters
+ * ----------
+ * k : number
+ *     The new zoom.
+ * px : number
+ *     The point's x on screen.
+ * py : number
+ *     Its y.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The view.
+ */
 export function scaledAbout(k, px, py) {
   const f = k / view.k;
   return { k, x: px - (px - view.x) * f, y: py - (py - view.y) * f };
 }
 
+/**
+ * Keep a zoom within what the map allows: 12% to 400%, or 250% on a phone.
+ *
+ * Parameters
+ * ----------
+ * k : number
+ *     A zoom.
+ *
+ * Returns
+ * -------
+ * number
+ *     The nearest one allowed.
+ */
 export const clampZoom = k => Math.min(S.mobile ? 2.5 : 4, Math.max(0.12, k));
 
+/**
+ * Ease a movement in and out.
+ *
+ * Parameters
+ * ----------
+ * t : number
+ *     How far through it is, from 0 to 1.
+ *
+ * Returns
+ * -------
+ * number
+ *     How far along it should be.
+ */
 export const easeInOut = t => (t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2);

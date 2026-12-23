@@ -1,18 +1,35 @@
+/** Code as HTML: coloured, with line numbers and a finding's marks. */
+
 import { esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { CODE, MARKS } from '../data/index.js';
 import { severityIcon } from '../map/severity.js';
 import { severityOf } from '../model/findings.js';
 
+/** The words of the language, for colouring. */
 const KEYWORDS = new Set(
   'export async function const let var while for of in if else return await try catch throw new do break continue import from type interface typeof instanceof true false null undefined'.split(
     ' ',
   ),
 );
 
+/** One piece of code: a comment, a string, a number, a tag, a name, a space or a sign. */
 const TOKEN =
   /(\/\/.*$)|("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`)|(\b\d[\d_]*(?:\.\d+)?\b)|(<\/?[A-Z][\w.]*)|([A-Za-z_$][\w$]*)|(\s+)|([^\w\s])/gy;
 
+/**
+ * Split a line of code into coloured pieces.
+ *
+ * Parameters
+ * ----------
+ * line : string
+ *     The line.
+ *
+ * Returns
+ * -------
+ * Array<Array>
+ *     The start, end and CSS class of each piece.
+ */
 function tokens(line) {
   const out = [];
   TOKEN.lastIndex = 0;
@@ -34,8 +51,25 @@ function tokens(line) {
   return out;
 }
 
+/**
+ * Colour a line of code, with marks across it.
+ *
+ * Parameters
+ * ----------
+ * line : string
+ *     The line.
+ * ranges : Array<Array>, optional
+ *     Each mark as its start, its end, a 0 and the mark itself.
+ * cur : number|null, optional
+ *     The chosen step.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function highlightLine(line, ranges = [], cur = null) {
-  /* ranges: [start,end,markIndex,mark] */
+  // Ranges: [start,end,markIndex,mark].
   const cuts = new Set([0, line.length]);
   const tk = tokens(line);
   tk.forEach(t => {
@@ -70,8 +104,22 @@ function highlightLine(line, ranges = [], cur = null) {
   return html;
 }
 
-/* render a block of source with overlays.
-   opts: {file, from, to, marks, sev, cur (selected step), other:[{line,f}], witness:Set(lines), hover:Set(lines), lineAttr} */
+/**
+ * Draw a piece of code.
+ *
+ * Parameters
+ * ----------
+ * src : Object
+ *     `start`, the first line's number, and `lines`.
+ * o : Object
+ *     `file`, `from` and `to`, the lines to show, `marks`, `sev`, their severity, `cur`, the chosen step, `other`,
+ *     findings to point at from the margin, `witness` and `hover`, lines to light, by number.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. A mark for something that isn't there gets a line of its own, below the line it belongs to.
+ */
 export function sourceHTML(src, o) {
   const { start, lines } = src,
     from = o.from ?? start,
@@ -129,6 +177,19 @@ export function sourceHTML(src, o) {
   return `<pre class="code" tabindex="0">${h}</pre>`;
 }
 
+/**
+ * Draw the lines each of a finding's marks is on, file by file.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing when the map holds no code for them.
+ */
 export function findingExcerpts(f) {
   const ms = MARKS[f.id] || [];
   const files = [...new Set(ms.map(m => m.f))];
@@ -147,4 +208,5 @@ export function findingExcerpts(f) {
     .join('');
 }
 
+/** The key to the marks. */
 export const OVERLAY_KEY = `<span class="ovleg"><mark class="ov cause med">cause</mark> <mark class="ov effect med">consequence</mark> <span class="ghost">not there</span> <span class="lpk">┃ loop body ↺</span> <mark class="ov guard">guard</mark></span>`;

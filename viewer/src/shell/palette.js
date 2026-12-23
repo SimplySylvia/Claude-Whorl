@@ -1,3 +1,5 @@
+/** Search and commands. */
+
 import { $, MODK, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -10,7 +12,7 @@ import { SEVERITIES, severityOf, status, visible } from '../model/findings.js';
 import { layerName } from '../model/graph.js';
 import { mermaid } from '../model/mermaid.js';
 import { selectFinding } from '../panels/finding-actions.js';
-import { setView } from '../panels/outline.js';
+import { showOutline } from '../panels/outline.js';
 import { showIntegrations } from '../views/integrations.js';
 import { setMode } from '../views/modes.js';
 import { playOpen } from '../views/play.js';
@@ -23,7 +25,7 @@ import { tour } from './tour.js';
 import { toggleWireMenu } from './wire-menu.js';
 import { zoomTo, zoomToSelection } from './zoom.js';
 
-/* command palette */
+/** Every command: its name, its shortcut and what it does. */
 const COMMANDS = [
   [
     'Zoom to fit',
@@ -65,7 +67,7 @@ const COMMANDS = [
     '',
     () => document.querySelector(`[data-theme-set=${v}]`).click(),
   ]),
-  ['Show layers panel', 'O', () => setView('out')],
+  ['Show layers panel', 'O', showOutline],
   ['What Claude sees', '`', () => openConsole()],
   ['Show code', '', () => showTab('code')],
   [
@@ -91,8 +93,10 @@ const COMMANDS = [
   ['Scroll wheel zooms (instead of pans)', '', () => setWheelZoom(!S.wheelZoom)],
 ];
 
+/** What had the focus before, to give it back. */
 let lastFocus = null;
 
+/** Open the search. */
 export function openPalette() {
   closeMenus();
   lastFocus = document.activeElement;
@@ -102,19 +106,35 @@ export function openPalette() {
   $('q').focus();
 }
 
+/** Close it, and give the focus back. */
 export function closePalette() {
   $('pal').hidden = true;
   $('sbox').setAttribute('aria-expanded', 'false');
   (lastFocus && lastFocus.isConnected ? lastFocus : svg).focus?.({ preventScroll: true });
 }
 
-/* search and commands (palette) */
+/** Every box on the map, ready to search. */
 const BOX_INDEX = [];
 
+/** What the search found. */
 let matches = [];
 
+/** Which of them is chosen, by its number. */
 let chosen = 0;
 
+/**
+ * Find what fits the text: boxes, findings and commands.
+ *
+ * Parameters
+ * ----------
+ * q : string
+ *     The text, in small letters. With none, it gives the worst findings and a few commands.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     At most 12, the ones that begin with the text first. An item with only `h` is a heading.
+ */
 function paletteItems(q) {
   const fs = F.filter(f => visible(f)).map(f => ({
     k: 'Finding',
@@ -144,6 +164,7 @@ function paletteItems(q) {
     .slice(0, 12);
 }
 
+/** Search for what was typed, and list what fits. */
 function search() {
   const q = $('q').value.trim().toLowerCase(),
     items = paletteItems(q);
@@ -163,6 +184,14 @@ function search() {
   $('q').setAttribute('aria-activedescendant', 'r' + chosen);
 }
 
+/**
+ * Run a command, or go to a finding or a box.
+ *
+ * Parameters
+ * ----------
+ * i : number
+ *     Its number in the list.
+ */
 function pick(i) {
   const r = matches[i];
   if (!r) return;
@@ -175,6 +204,7 @@ function pick(i) {
   }
 }
 
+/** Show which one is chosen. */
 function markChosen() {
   $('results')
     .querySelectorAll('[data-ri]')
@@ -183,6 +213,7 @@ function markChosen() {
   $('r' + chosen)?.scrollIntoView({ block: 'nearest' });
 }
 
+/** Open the search with its button, and close it with a click outside. */
 export function initPaletteFrame() {
   $('pal').addEventListener('pointerdown', e => {
     if (e.target.id === 'pal') closePalette();
@@ -190,6 +221,7 @@ export function initPaletteFrame() {
   $('bSearch').onclick = openPalette;
 }
 
+/** List every box, and listen to the search field. */
 export function initPalette() {
   for (const [gid, gr] of Object.entries(G))
     for (const n of gr.nodes)

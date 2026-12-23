@@ -1,3 +1,5 @@
+/** The small bar above the selected box. */
+
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { centre } from '../layout/geometry.js';
@@ -12,7 +14,7 @@ import { app, safeArea } from './frame.js';
 import { openBoxMenu } from './menus.js';
 import { openConsole, showTab } from './tabs.js';
 
-/* selection toolbar above the selected box */
+/** Show the bar above the selected box, or below it when there is no room, or hide it. */
 export function placeSelectionBar() {
   const el = $('seltb');
   const gr = graphOf(S.cur),
@@ -52,6 +54,7 @@ export function placeSelectionBar() {
   el.style.top = y + 'px';
 }
 
+/** Listen to the bar's buttons. */
 export function initSelectionBar() {
   $('seltb').addEventListener('click', e => {
     const b = e.target.closest('[data-sb]');
@@ -65,7 +68,7 @@ export function initSelectionBar() {
       drawFindings();
       $('ibody').scrollTop = 0;
     } else if (k === 'code') showTab('code');
-    else if (k === 'ctx') openConsole('ctx');
+    else if (k === 'ctx') openConsole();
     else if (k === 'more') {
       const r = b.getBoundingClientRect(),
         a = app.getBoundingClientRect();

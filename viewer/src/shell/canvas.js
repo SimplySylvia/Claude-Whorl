@@ -1,7 +1,10 @@
+/** The ground under the map: its pattern and its colour, kept in this browser. */
+
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { closeMenus, openMenu } from './menus.js';
 
+/** Show the chosen pattern and colour, and tick them in the menu. */
 function applyCanvas() {
   const bd = $('board');
   bd.dataset.bg = S.bg;
@@ -10,8 +13,8 @@ function applyCanvas() {
   document.querySelectorAll('button[data-bgc]').forEach(b => b.setAttribute('aria-checked', b.dataset.bgc === S.bgc));
 }
 
+/** Read the choice, and listen to the menu. */
 export function initCanvas() {
-  /* canvas pattern and colour (v4.16), remembered on this device */
   S.bg = localStorage.getItem('whorl-bg') || 'dots';
   S.bgc = localStorage.getItem('whorl-bgc') || 'neutral';
   document.querySelectorAll('[data-bg]').forEach(
@@ -33,6 +36,7 @@ export function initCanvas() {
   applyCanvas();
 }
 
+/** Lead the app menu's item to the canvas part of the zoom menu. */
 export function initCanvasShortcut() {
   $('bCanvasM').onclick = () => {
     closeMenus();

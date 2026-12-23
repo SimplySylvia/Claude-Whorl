@@ -1,3 +1,5 @@
+/** The sheet that holds the panels on a phone. It stops at three heights: peek, half and full. */
+
 import { $ } from '../core/dom.js';
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -7,9 +9,17 @@ import { pickFinding } from '../panels/finding-actions.js';
 import { app, layout, sheetHeight } from './frame.js';
 import { drawTabs, showTab } from './tabs.js';
 
-/* sheet drag (phone) */
+/** The drag of the sheet, or null. */
 let sheetDrag = null;
 
+/**
+ * Let the sheet go to the nearest height. A flick goes one further, and a tap on the handle goes to the next.
+ *
+ * Parameters
+ * ----------
+ * e : PointerEvent
+ *     The event.
+ */
 const endSheetDrag = e => {
   if (!sheetDrag || e.pointerId !== sheetDrag.id) return;
   $('side').classList.remove('dragging');
@@ -30,14 +40,25 @@ const endSheetDrag = e => {
   setSnap(s);
 };
 
-/* the sheet's own content scrolls; a pull down at the top of the content lowers the sheet */
+/** Where a pull on content that is scrolled to its top began, or null. */
 let pullDown = null;
 
+/**
+ * Set the sheet to a height.
+ *
+ * Parameters
+ * ----------
+ * s : string
+ *     `peek`, `half` or `full`.
+ * refit : boolean, optional
+ *     Whether to fit the map again. By default it does.
+ */
 function setSnap(s, refit = true) {
   S.snap = s;
   layout(refit);
 }
 
+/** Listen to drags on the sheet's handle and tabs, and to a pull at the top of its content. */
 export function initSheet() {
   $('side').addEventListener('pointerdown', e => {
     if (!S.mobile || !e.target.closest('.grab,.peekline,.itabs')) return;
@@ -84,9 +105,8 @@ export function initSheet() {
   );
 }
 
+/** Listen to swipes across the sheet: the next finding while one is open, else the next tab. */
 export function initSheetSwipe() {
-  /* swipe sideways on the bottom sheet: change tab, or step through findings when one is open */
-
   const body = $('ibody');
   let st = null;
   body.addEventListener('pointerdown', e => {

@@ -1,4 +1,12 @@
-/* brand marks from Simple Icons 16.40 (CC0-1.0, simpleicons.org); trademarks belong to their owners and are shown only to name the software in use */
+/** The brand logos the map can show. */
+
+/**
+ * Each logo's name, colour and path on a grid of 24, by its Simple Icons name.
+ *
+ * Notes
+ * -----
+ * The paths are from Simple Icons (CC0). The marks belong to their owners.
+ */
 export const LOGO = {
   react: [
     'React',

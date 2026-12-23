@@ -1,3 +1,5 @@
+/** Everything above the map, and the one function that brings all panels up to date. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { APP, BLAST, F, G, LAYERS } from '../data/index.js';
@@ -15,8 +17,14 @@ import { drawMinimap } from './minimap.js';
 import { placeSelectionBar } from './selection-bar.js';
 import { drawTabs } from './tabs.js';
 
-/* ================= CHROME AROUND THE MAP ================= */
-/** The boxes this branch touches, by name, the top layer's first. */
+/**
+ * Name the boxes the branch touches.
+ *
+ * Returns
+ * -------
+ * string
+ *     The first four, the top layer's first, and how many more.
+ */
 function blastRadius() {
   const all = Object.entries(BLAST).flatMap(([gid, ids]) => ids.map(id => G[gid].nodes.find(n => n.id === id).label)),
     names = [...new Set(all)],
@@ -24,6 +32,7 @@ function blastRadius() {
   return (names.slice(0, 4).join(', ') || 'none') + (more > 0 ? ` and ${more} more` : '');
 }
 
+/** Draw everything around the map again. `render` draws the map itself. */
 export function refresh() {
   const gr = graphOf(S.cur);
   drawCrumbs(gr);
@@ -42,6 +51,14 @@ export function refresh() {
   placeSelectionBar();
 }
 
+/**
+ * Draw the way from the top to this picture, and the four layers.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The current picture.
+ */
 function drawCrumbs(gr) {
   const last = S.trail.length - 1,
     down = icon24('down', 14),
@@ -64,6 +81,14 @@ function drawCrumbs(gr) {
   }).join('');
 }
 
+/**
+ * Say where this picture comes from: its entry point, the boxes that share it, and the flows beside it.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The current picture.
+ */
 function drawContext(gr) {
   const labelOf = p => esc(G[p.g].nodes.find(n => n.id === p.n).label),
     parents = parentsOf[S.cur] ?? [],
@@ -85,6 +110,7 @@ function drawContext(gr) {
   $('tag').innerHTML = parts.join('');
 }
 
+/** Show on the buttons and the map which lenses are on. */
 function markLenses() {
   $('bMod').setAttribute('aria-pressed', S.mod);
   $('bOnly').setAttribute('aria-pressed', S.only);
@@ -96,6 +122,7 @@ function markLenses() {
   drawHeatKey();
 }
 
+/** Compare the branch with main: what is new, what is fixed, and what it touches. */
 function drawBranch() {
   const open = F.filter(isOpen),
     fresh = open.filter(f => f.isNew).length,

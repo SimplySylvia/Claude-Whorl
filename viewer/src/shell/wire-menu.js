@@ -1,3 +1,5 @@
+/** The menu that hides kinds of wire. */
+
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { render } from '../map/render.js';
@@ -7,6 +9,7 @@ import { graphOf } from '../model/graph.js';
 import { refresh } from './header.js';
 import { closeMenus } from './menus.js';
 
+/** The key to the wires, as HTML. */
 const WIRE_KEY = [
   ['k-c', 'Solid', 'a call that waits for the answer'],
   ['k-a', 'Dotted', 'an event or a queue: nobody waits'],
@@ -19,6 +22,7 @@ const WIRE_KEY = [
   )
   .join('');
 
+/** Draw the menu, with how many wires of each kind are here. */
 function drawWireMenu() {
   const el = $('wpop'),
     gr = graphOf(S.cur),
@@ -50,6 +54,7 @@ function drawWireMenu() {
   $('wpx').onclick = () => toggleWireMenu(false);
 }
 
+/** Remember in this browser which kinds are hidden, and draw the map again. */
 function saveWires() {
   localStorage.setItem('whorl-whide', JSON.stringify([...S.wHide]));
   $('bWires').classList.toggle('dot', S.wHide.size > 0);
@@ -57,6 +62,14 @@ function saveWires() {
   refresh();
 }
 
+/**
+ * Open or close the menu.
+ *
+ * Parameters
+ * ----------
+ * on : boolean, optional
+ *     Whether to open it. By default, the other way from now.
+ */
 export function toggleWireMenu(on) {
   const el = $('wpop');
   on = on ?? el.hidden;
@@ -71,8 +84,8 @@ export function toggleWireMenu(on) {
   }
 }
 
+/** Read which kinds are hidden, and listen to the buttons and to W. */
 export function initWireMenu() {
-  /* wire visibility (v4.20): toggle groups of wires; remembered on this device */
   S.wHide = new Set(JSON.parse(localStorage.getItem('whorl-whide') || '[]'));
   $('bWires').onclick = () => toggleWireMenu();
   $('bWiresM').onclick = () => {

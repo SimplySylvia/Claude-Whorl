@@ -1,3 +1,5 @@
+/** The Stack tab: what this part of the app is built with, and then the whole app across its repos. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { G, REPO, SYSICO, SYSLOGO, TECH } from '../data/index.js';
@@ -9,7 +11,7 @@ import { LANGUAGES, LANGUAGE_LOGOS, logoFor, servicesAbove } from '../model/tech
 import { layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 
-/* ---------- Stack tab (v4.16): the tech stack of this part of the codebase, then of the whole system, joined across repos ---------- */
+/** The headings, and which pieces go under each. The first match wins. */
 const STACK_GROUPS = [
   ['Languages and runtimes', /^(Node|Go |Python|TypeScript)/],
   ['Frameworks', /^(React|Express|Fastify|NestJS|FastAPI|Vite|TanStack|chi|node-cron|Jinja)/],
@@ -18,6 +20,14 @@ const STACK_GROUPS = [
   ['Libraries', /./],
 ];
 
+/**
+ * List every piece of technology every service uses.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     `id`, the service, `x`, the piece as written, and its `name` and `ver` apart.
+ */
 function stackItems() {
   const out = [];
   for (const [id, t] of Object.entries(TECH)) {
@@ -33,17 +43,74 @@ function stackItems() {
   return out;
 }
 
+/**
+ * Name a service.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Its id.
+ *
+ * Returns
+ * -------
+ * string
+ *     The name on its box, or the id when it has none.
+ */
 const serviceLabel = id => {
   const n = G.system.nodes.find(m => m.id === id);
   return n ? n.label : id;
 };
 
+/**
+ * Add a value to a list in a group.
+ *
+ * Parameters
+ * ----------
+ * groups : Object
+ *     Lists by key.
+ * key : string
+ *     The group.
+ * value : *
+ *     What to add.
+ *
+ * Returns
+ * -------
+ * number
+ *     How many the list holds.
+ */
 const pushTo = (groups, key, value) => (groups[key] ??= []).push(value);
 
+/**
+ * Drop repeats from a list.
+ *
+ * Parameters
+ * ----------
+ * list : Array
+ *     The list.
+ *
+ * Returns
+ * -------
+ * Array
+ *     The same, each value once.
+ */
 const unique = list => [...new Set(list)];
 
+/**
+ * Write a logo, or an empty space as large as one.
+ *
+ * Parameters
+ * ----------
+ * logo : string|null
+ *     The logo's name in `LOGO`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 const logoSlot = logo => (logo ? logoTag(logo) : '<span class="lgt none"></span>');
 
+/** Draw the tab. */
 export function drawStack() {
   const items = stackItems(),
     here = S.cur === 'system' ? [S.selNode].filter(Boolean) : servicesAbove(S.cur),
@@ -64,10 +131,36 @@ export function drawStack() {
     .forEach(b => (b.onclick = () => showService(b.dataset.sgo)));
 }
 
+/**
+ * Write a button that shows a service on the map.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The service's id.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. It only works on the System picture.
+ */
 function serviceButton(id) {
   return `<button class="ssvc" data-sgo="${esc(id)}"${S.cur === 'system' ? '' : ' disabled'}>${SYSLOGO[id] ? logoTag(SYSLOGO[id], 'sm') : ''}${esc(serviceLabel(id))}</button>`;
 }
 
+/**
+ * Write what one service is built with and what it talks to.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The service's id.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function serviceCard(id) {
   const t = TECH[id],
     [repo, folder, branch] = REPO[id] || [],
@@ -83,14 +176,43 @@ function serviceCard(id) {
   ${talks.length ? `<h4>Talks to</h4><div class="schips">${talks.map(serviceButton).join('')}</div>` : ''}</div>`;
 }
 
+/**
+ * List the services nobody here wrote.
+ *
+ * Returns
+ * -------
+ * Array<Array>
+ *     Their ids and entries in `TECH`.
+ */
 const externals = () => Object.entries(TECH).filter(([, t]) => t.l === 'ext');
 
+/**
+ * List the repos and the services in each.
+ *
+ * Returns
+ * -------
+ * Array<Array>
+ *     Each repo's name and its services' ids.
+ */
 function reposById() {
   const repos = {};
   Object.entries(REPO).forEach(([id, [repo]]) => pushTo(repos, repo, id));
   return Object.entries(repos);
 }
 
+/**
+ * Write the four numbers at the top.
+ *
+ * Parameters
+ * ----------
+ * items : Array<Object>
+ *     From `stackItems`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function totals(items) {
   const languages = new Set(items.filter(i => /^(TypeScript|Go |Python)/.test(i.x)).map(i => i.name.split(' ')[0])),
     external = externals().length;
@@ -99,6 +221,19 @@ function totals(items) {
   return `<div class="ssum">${cell(reposById().length, 'repos')}${cell(Object.keys(TECH).length - external, 'services')}${cell(languages.size, 'languages')}${cell(external, 'external APIs')}</div>`;
 }
 
+/**
+ * List what runs in more than one version.
+ *
+ * Parameters
+ * ----------
+ * items : Array<Object>
+ *     From `stackItems`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing when every version agrees.
+ */
 function versionDrift(items) {
   const byName = {};
   items.filter(i => i.ver).forEach(i => pushTo(byName, i.name, i));
@@ -108,6 +243,19 @@ function versionDrift(items) {
   return `<div class="fact sdrift"><div class="lab"><b>Version drift across repos</b></div><ul class="why">${drifted.map(row).join('')}</ul></div>`;
 }
 
+/**
+ * Say which services are on which version, the odd ones out first.
+ *
+ * Parameters
+ * ----------
+ * uses : Array<Object>
+ *     The items of one piece of technology.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function whoRunsWhat(uses) {
   const byVersion = {};
   uses.forEach(i => pushTo(byVersion, i.ver, serviceLabel(i.id)));
@@ -120,6 +268,19 @@ function whoRunsWhat(uses) {
     .join(', ');
 }
 
+/**
+ * Write everything under its headings.
+ *
+ * Parameters
+ * ----------
+ * items : Array<Object>
+ *     From `stackItems`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function categories(items) {
   let left = items;
   return STACK_GROUPS.map(([title, pattern]) => {
@@ -131,6 +292,19 @@ function categories(items) {
   }).join('');
 }
 
+/**
+ * Write one piece of technology and who uses it.
+ *
+ * Parameters
+ * ----------
+ * entry : Array
+ *     Its name and its items.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function techRow([name, uses]) {
   const versions = unique(uses.map(i => i.ver).filter(Boolean)),
     tag = versions.length
@@ -143,6 +317,14 @@ function techRow([name, uses]) {
     .join('')}</span></div>`;
 }
 
+/**
+ * Write the list of external services.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function externalServices() {
   const pictogram = id => {
     const d = PICTOGRAMS[SYSICO[id]];
@@ -153,9 +335,18 @@ function externalServices() {
   return `<section class="scat"><h4>External services</h4>${externals().map(row).join('')}</section>`;
 }
 
+/** The sign for a repo. */
 const BRANCH_ICON =
   '<span class="lgt gen"><svg viewBox="0 0 24 24"><path d="M6 3v12M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM18 9a9 9 0 0 1-9 9"/></svg></span>';
 
+/**
+ * Write the list of repos.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 function reposRead() {
   const row = ([repo, ids]) =>
     `<div class="srow">${BRANCH_ICON}<span class="snm"><b>${esc(repo)}</b><span class="sver">${unique(
@@ -166,6 +357,14 @@ function reposRead() {
   return `<section class="scat"><h4>Repos read</h4>${reposById().map(row).join('')}</section>`;
 }
 
+/**
+ * Select a service on the map and move to it.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The service's id.
+ */
 function showService(id) {
   const n = graphOf(S.cur).nodes.find(m => m.id === id);
   if (!n) return;

@@ -1,10 +1,30 @@
+/** The heat map: a soft field of colour under the boxes, and the ring that shows a score. */
+
 import { S } from '../core/state.js';
 import { RT } from '../data/index.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_W } from '../layout/sizes.js';
 import { healthOf } from '../model/health.js';
 
-/* v4.14 heat field, built the way map heatmaps are: every box adds a soft kernel whose weight is how badly it is doing and whose radius grows with its traffic; the kernels blend into one field, and a filter maps the blended density onto one colour ramp (dark, magenta, red, orange, pale yellow: lightness rises with heat, so it reads in grey and for red-green colour blindness). Healthy boxes add nothing; they get a calm ring instead. */
+/**
+ * Work out how much heat a box gives off.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * n : Object
+ *     A box on it.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     `w`, how strong, `rad`, how far, and `h`, its health, or null for a healthy box.
+ *
+ * Notes
+ * -----
+ * The worse a box is doing the stronger it is, and the busier it is the further it reaches.
+ */
 function heatWeight(gid, n) {
   const h = healthOf(gid, n);
   if (h.b === 0) return null;
@@ -13,6 +33,24 @@ function heatWeight(gid, n) {
   return { w: Math.min(1, Math.pow(h.bad, 1.15)), rad: BOX_W * 0.48 + t * BOX_W * 0.42 + h.bad * 30, h };
 }
 
+/**
+ * Draw the field.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * hide : Set<string>
+ *     Boxes in a closed group, which give off no heat of their own.
+ * cols : Array<Object>
+ *     The closed groups. Each gives off the heat of its worst box.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. Every box is a soft white patch, and the filter `#hmf` in `index.html` blends them and turns their strength
+ *     into colour.
+ */
 export function heatLayer(gr, hide, cols) {
   let o = '<g class="hmapf" filter="url(#hmf)" aria-hidden="true">';
   const k = (x, y, v, sx = 1, sy = 1) => {
@@ -46,7 +84,25 @@ export function heatLayer(gr, hide, cols) {
   return o + '</g>';
 }
 
-/* score ring: a small gauge, the arc is the score out of 100 (X-Ray / Grafana node-graph style ring) */
+/**
+ * Draw a health score as a ring that is as full as the score.
+ *
+ * Parameters
+ * ----------
+ * cx : number
+ *     The middle's x.
+ * cy : number
+ *     Its y.
+ * r : number
+ *     The radius.
+ * h : Object
+ *     From `healthOf`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function scoreRing(cx, cy, r, h) {
   const a = Math.max(0.02, h.score / 100),
     C = 2 * Math.PI * r;

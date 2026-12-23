@@ -1,3 +1,5 @@
+/** What happens once the page is wired up: open the first picture, offer the tour, and let the tests in. */
+
 import { S } from './core/state.js';
 import { FIRST_FLOW, G, START } from './data/index.js';
 import { place } from './input/history.js';
@@ -14,6 +16,7 @@ import { app, layout } from './shell/frame.js';
 import { tour } from './shell/tour.js';
 import { setMode } from './views/modes.js';
 
+/** Fits the picture again whenever the page changes size. */
 const resizing = new ResizeObserver(() => {
   layout();
   if (!busy) {
@@ -23,9 +26,17 @@ const resizing = new ResizeObserver(() => {
   }
 });
 
-/* boot */
+/** Whether this browser has been through the tour. */
 let seen = false;
 
+/**
+ * Lay out every picture and show the one the page should start at.
+ *
+ * Notes
+ * -----
+ * The first of these that names something on this map wins: the page's address (`#picture:box`), the place
+ * `/whorl:open` was asked for, the System picture, the first flow.
+ */
 export function openFirstPicture() {
   resizing.observe(app);
   const start = place(location.hash.slice(1)) ?? place(START) ?? (G.system ? null : { g: FIRST_FLOW });
@@ -41,6 +52,7 @@ export function openFirstPicture() {
   drawConsole();
 }
 
+/** Start the tour, half a second in, for someone who hasn't seen it in this browser. */
 export function offerTour() {
   try {
     seen = localStorage.getItem('whorl-tour') === '1';
@@ -48,8 +60,8 @@ export function offerTour() {
   if (!seen) setTimeout(() => tour(0), 500);
 }
 
+/** Put a few functions on `window.__whorl`, for the browser tests to measure and move the map with. */
 export function exposeForTests() {
-  /* test hook: lets the demo's automated checks measure overlaps */
   window.__whorl = {
     G,
     g: graphOf,

@@ -1,3 +1,5 @@
+/** What a person can do with a finding. */
+
 import { $ } from '../core/dom.js';
 import { copy, toast } from '../core/messages.js';
 import { S, STATUS } from '../core/state.js';
@@ -13,6 +15,18 @@ import { drawCode } from './code.js';
 import { drawDetail } from './detail.js';
 import { drawFindings } from './findings-list.js';
 
+/**
+ * Choose a finding: light it on the map and open its details.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The finding's id.
+ *
+ * Notes
+ * -----
+ * When it isn't on the current picture, the deepest picture it is on opens.
+ */
 export function pickFinding(id) {
   const f = F.find(x => x.id === id);
   if (!f) return;
@@ -42,6 +56,14 @@ export function pickFinding(id) {
   }
 }
 
+/**
+ * Choose a finding on the map. A second click on it brings its details back.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     The finding's id.
+ */
 export function selectFinding(id) {
   if (S.sel === id) {
     S.drill = true;
@@ -53,6 +75,14 @@ export function selectFinding(id) {
   pickFinding(id);
 }
 
+/**
+ * Run one of the buttons in a finding's details.
+ *
+ * Parameters
+ * ----------
+ * a : string
+ *     The button's `data-act`.
+ */
 export function runAction(a) {
   const f = F.find(x => x.id === S.sel);
   if (a === 'handoff') copy(findingText(f), 'the finding, with its evidence');
@@ -80,7 +110,7 @@ export function runAction(a) {
     toast('Restored. It will show on the next rebuild too.');
   } else if (a === 'mer') copy(mermaid(), 'Mermaid for this layer');
   else if (a === 'ctx') {
-    openConsole('ctx');
+    openConsole();
   } else if (a === 'back') {
     S.drill = false;
     S.step = null;
@@ -90,6 +120,7 @@ export function runAction(a) {
   }
 }
 
+/** Listen to the dismiss form and to the two switches in the panels. */
 export function initFindingForms() {
   document.addEventListener('submit', e => {
     e.preventDefault();

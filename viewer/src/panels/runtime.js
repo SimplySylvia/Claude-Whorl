@@ -1,8 +1,24 @@
+/** Production data in the panels. */
+
 import { esc } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
 import { PLAYFOR, RTEV, TRACE } from '../data/index.js';
 
-/* ---------- inspector additions ---------- */
+/**
+ * Draw a small line for the last 24 hours.
+ *
+ * Parameters
+ * ----------
+ * seed : number
+ *     Picks the line. The shape is made up from it, for the sample.
+ * hot : boolean
+ *     Whether it climbs at the end.
+ *
+ * Returns
+ * -------
+ * string
+ *     An `<svg>`.
+ */
 export function spark(seed, hot) {
   let v = [],
     x = (seed % 7) + 3;
@@ -14,6 +30,14 @@ export function spark(seed, hot) {
   return `<svg class="spark" viewBox="0 0 120 28" aria-hidden="true"><polyline points="${v.map((y, i) => `${(i * 5).toFixed(0)},${(26 - (y / mx) * 22).toFixed(1)}`).join(' ')}" fill="none" stroke="${hot ? 'var(--fill-warning)' : 'var(--fill-accent)'}" stroke-width="1.6"/></svg>`;
 }
 
+/**
+ * Draw the slowest trace, a bar for each span.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. A click on a span shows its box.
+ */
 export function waterfall() {
   const T = TRACE;
   return `<div class="wf"><div class="wfh"><b>${esc(T.title)}</b><span class="meta">trace ${T.id} · ${formatMs(T.total)} · ${esc(T.when)}</span></div>
@@ -26,6 +50,19 @@ export function waterfall() {
  <div class="acts"><button class="go2" data-play="declined">▶ Play this trace on the map</button><button class="go2" data-copy="ddq">Copy Datadog query</button></div></div>`;
 }
 
+/**
+ * Say what production shows about a finding.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     A finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing when there is no data on it.
+ */
 export function runtimeEvidence(f) {
   const ev = RTEV[f.id];
   if (!ev) return '';

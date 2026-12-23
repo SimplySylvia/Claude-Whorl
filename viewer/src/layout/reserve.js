@@ -1,8 +1,27 @@
+/** Work out the space around a box before anything is placed, so that chips and labels have room of their own. */
+
 import { formatRate, runtimeText } from '../core/format.js';
 import { G, QCHIP, RT, RTE, SMFNS, SMLOOP, SMSYS, SMW } from '../data/index.js';
 import { MACHINE_SHORT } from '../model/machines.js';
 import { BOX_W, chipWidth } from './sizes.js';
 
+/**
+ * Measure the chips above and below a box.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ * n : Object
+ *     A box on it.
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `t` and `b`, the height needed above and below, and `wt` and `w`, the width needed there.
+ */
 export function reserveOf(gid, n, gr) {
   const k = gid + '#' + n.id;
   let b = 0,
@@ -41,6 +60,21 @@ export function reserveOf(gid, n, gr) {
   return { t, b: b ? b + 6 : 0, w, wt };
 }
 
+/**
+ * Write a wire's label.
+ *
+ * Parameters
+ * ----------
+ * e : Object
+ *     A wire.
+ * gid : string
+ *     Id of its picture. Without it, the rate is left out.
+ *
+ * Returns
+ * -------
+ * string
+ *     Its text, the most times it repeats, and how often production takes it. Empty when it has none of them.
+ */
 export function wireText(e, gid) {
   const base = (e.l || '') + (e.max ? ' (max ' + e.max + ')' : '');
   const r = gid && RTE[gid + '#' + e.f + '>' + e.t];

@@ -1,3 +1,13 @@
+/**
+ * The row of chips at the bottom of a box. Near, they are small and say what the box does. Far, they are large and
+ * only say what matters.
+ *
+ * Notes
+ * -----
+ * A chip is `{ t, cl, health }`: its text, its CSS classes, and the health it shows a ring for, if any. Chips are
+ * listed most important first, and the row stops at the first that doesn't fit.
+ */
+
 import { esc } from '../core/dom.js';
 import { formatMs, formatRate } from '../core/format.js';
 import { S } from '../core/state.js';
@@ -14,7 +24,25 @@ import { LOGO } from './logos.js';
 import { severityShape } from './severity.js';
 import { MONO, textWidth } from './text.js';
 
-/* hover text for each chip on a box: title|detail */
+/**
+ * Write the note for a chip on a box.
+ *
+ * Parameters
+ * ----------
+ * t : string
+ *     The chip's text.
+ * cl : string
+ *     Its classes.
+ * n : Object
+ *     The box.
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     A title and a detail, with a `|` between them.
+ */
 function chipTip(t, cl, n, gr) {
   t = String(t).trim();
   if (/^hm/.test(cl))
@@ -33,12 +61,64 @@ function chipTip(t, cl, n, gr) {
   return t;
 }
 
+/** The kinds of wire that lead back. */
 const LOOP_KINDS = ['back', 'retry', 'continue'];
 
+/**
+ * Tell whether a wire that leads back touches a box.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * n : Object
+ *     A box on it.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether one does.
+ */
 const inLoop = (gr, n) => gr.edges.some(e => (e.f === n.id || e.t === n.id) && LOOP_KINDS.includes(e.k));
 
+/**
+ * Count the boxes on the picture a box opens.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * number|undefined
+ *     How many, or undefined when it opens none.
+ */
 const boxesInside = n => G[kids(n)[0]]?.nodes?.length;
 
+/**
+ * Draw the row of small chips.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ * x : number
+ *     The row's left edge.
+ * y : number
+ *     The baseline of its text.
+ * wmax : number
+ *     The width there is.
+ * isNew : boolean
+ *     Whether the box has a finding that isn't on main.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function detailStrip(n, gr, x, y, wmax, isNew) {
   let o = '',
     cx = x;
@@ -52,6 +132,24 @@ export function detailStrip(n, gr, x, y, wmax, isNew) {
   return `<g class="kb">${o}</g>`;
 }
 
+/**
+ * List the small chips: what kind of box it is, its health, what the branch did, and then what production or the code
+ * says.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ * isNew : boolean
+ *     Whether the box has a finding that isn't on main.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The chips.
+ */
 function detailChips(n, gr, isNew) {
   const module = S.mod && moduleOf(S.cur, n),
     chips = [module ? { t: module, cl: `mchip m${S._mods?.of[n.id] ?? 0}` } : { t: kindBadge(n, gr), cl: 'kind' }];
@@ -65,6 +163,19 @@ function detailChips(n, gr, isNew) {
   return chips.concat(runtime ? runtimeChips(runtime) : logicChips(n, gr));
 }
 
+/**
+ * List what production says about a box.
+ *
+ * Parameters
+ * ----------
+ * r : Object
+ *     The box's entry in `RT`.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     Chips for its p95, its rate and its errors.
+ */
 function runtimeChips(r) {
   const over = r.budget && r.p95 > r.budget,
     times = over ? ` · ${Math.round(r.p95 / r.budget)}×` : '';
@@ -74,6 +185,21 @@ function runtimeChips(r) {
   return chips;
 }
 
+/**
+ * List what the code says about a box.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     Chips for its worst finding, whether it is in a loop, what is inside, and its wires in and out.
+ */
 function logicChips(n, gr) {
   const chips = [],
     found = findingsAt(S.cur, n.id),
@@ -92,6 +218,27 @@ function logicChips(n, gr) {
   return chips;
 }
 
+/**
+ * Draw one small chip.
+ *
+ * Parameters
+ * ----------
+ * chip : Object
+ *     The chip.
+ * x : number
+ *     Its left edge.
+ * y : number
+ *     The baseline of its text.
+ * w : number
+ *     Its width.
+ * tip : string
+ *     From `chipTip`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function detailChip({ t, cl, health }, x, y, w, tip) {
   const open = `<g class="dc${cl ? ` ${cl}` : ''}${health ? ' hrc' : ''}" data-tip="${esc(tip)}"><rect x="${x}" y="${y - 14}" width="${w}" height="20" rx="10"/>`;
   if (cl.startsWith('mchip'))
@@ -101,7 +248,29 @@ function detailChip({ t, cl, health }, x, y, w, tip) {
   return `${open}<text x="${x + w / 2}" y="${y}" text-anchor="middle">${esc(t)}</text></g>`;
 }
 
-/* zoomed out, the box keeps its key facts as large icon chips: findings by severity, runtime, loop, state, depth */
+/**
+ * Draw the row of large chips.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ * x : number
+ *     The row's left edge.
+ * y : number
+ *     The bottom of its text.
+ * wmax : number
+ *     The width there is.
+ * isNew : boolean
+ *     Whether the box has a finding that isn't on main.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function farStrip(n, gr, x, y, wmax, isNew) {
   let o = '',
     cx = x;
@@ -116,8 +285,38 @@ export function farStrip(n, gr, x, y, wmax, isNew) {
   return `<g class="fstrip">${o}</g>`;
 }
 
+/**
+ * Tell whether a chip counts findings.
+ *
+ * Parameters
+ * ----------
+ * cl : string
+ *     The chip's classes.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it does.
+ */
 const isSeverity = cl => cl === 'high' || cl === 'med';
 
+/**
+ * List the large chips.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ * isNew : boolean
+ *     Whether the box has a finding that isn't on main.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The chips.
+ */
 function farChips(n, gr, isNew) {
   const chips = [],
     k = `${S.cur}#${n.id}`,
@@ -143,6 +342,19 @@ function farChips(n, gr, isNew) {
   return chips;
 }
 
+/**
+ * Count a box's findings: the ones beneath it, or its own when it opens nothing.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `high` and `med`.
+ */
 function findingCounts(n) {
   if (kids(n).length) return findingsBeneath(n);
   const found = findingsAt(S.cur, n.id),
@@ -150,6 +362,27 @@ function findingCounts(n) {
   return { high, med: found.length - high };
 }
 
+/**
+ * Draw one large chip.
+ *
+ * Parameters
+ * ----------
+ * chip : Object
+ *     The chip.
+ * x : number
+ *     Its left edge.
+ * y : number
+ *     The bottom of its text.
+ * w : number
+ *     Its width.
+ * logo : string|null
+ *     The logo to show in it.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function farChip({ cl, t, health }, x, y, w, logo) {
   const frame = `<rect x="${x}" y="${y - 19}" width="${w}" height="24" rx="12"/>`;
   if (logo && LOGO[logo])

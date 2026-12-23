@@ -1,8 +1,43 @@
+/**
+ * Arithmetic on boxes, lines and paths. A path is a list of corners, `{ x, y }`, joined by level and upright lines.
+ */
+
 import { BOX_H, BOX_W, GRID_H, GRID_W, SPACE } from './sizes.js';
 
+/**
+ * Get the middle of a box.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `x` and `y`. A box that isn't placed yet is read off the grid.
+ */
 export const centre = n => n._p || { x: n.x * GRID_W + BOX_W / 2, y: n.y * GRID_H + BOX_H / 2 };
 
-/* ---------- geometry helpers ---------- */
+/**
+ * Tell whether a line goes through a rectangle.
+ *
+ * Parameters
+ * ----------
+ * p : Object
+ *     One end of a level or upright line.
+ * q : Object
+ *     The other end.
+ * b : Object
+ *     A rectangle with `l`, `r`, `t` and `b`.
+ * pad : number
+ *     How far to grow the rectangle first. Below zero, it shrinks.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it does. Touching the edge doesn't count.
+ */
 export const segHits = (p, q, b, pad) => {
   const l = b.l - pad,
     r = b.r + pad,
@@ -20,6 +55,27 @@ export const segHits = (p, q, b, pad) => {
   return x > l && x < r && y1 > t && y0 < bt;
 };
 
+/**
+ * Measure how far two lines run on top of each other.
+ *
+ * Parameters
+ * ----------
+ * p : Object
+ *     One end of the first line.
+ * q : Object
+ *     Its other end.
+ * s : Object
+ *     One end of the second line.
+ * u : Object
+ *     Its other end.
+ * slack : number, optional
+ *     How much longer to take the first line at each end. By default 0.
+ *
+ * Returns
+ * -------
+ * number
+ *     The length they share, or 0 when they are further apart than a lane.
+ */
 export function sharedRun(p, q, s, u, slack = 0) {
   const level = p.y === q.y && s.y === u.y,
     upright = p.x === q.x && s.x === u.x;
@@ -31,6 +87,25 @@ export function sharedRun(p, q, s, u, slack = 0) {
   return Math.max(0, end - start);
 }
 
+/**
+ * Tell whether a level line and an upright one cross.
+ *
+ * Parameters
+ * ----------
+ * p : Object
+ *     One end of the first line.
+ * q : Object
+ *     Its other end.
+ * s : Object
+ *     One end of the second line.
+ * u : Object
+ *     Its other end.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether they do. Lines that only touch at an end don't.
+ */
 export const segCross = (p, q, s, u) => {
   const h1 = p.y === q.y,
     h2 = s.y === u.y;
@@ -44,6 +119,19 @@ export const segCross = (p, q, s, u) => {
   );
 };
 
+/**
+ * Round a path to a tenth of a unit, and drop the corners where it doesn't turn.
+ *
+ * Parameters
+ * ----------
+ * pts : Array<Object>
+ *     A path.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The same path, with as few corners as it needs.
+ */
 export function tidyPath(pts) {
   const o = [];
   for (const p of pts) {
@@ -64,6 +152,21 @@ export function tidyPath(pts) {
   return o;
 }
 
+/**
+ * Write a path for SVG, with rounded corners.
+ *
+ * Parameters
+ * ----------
+ * pts : Array<Object>
+ *     A path.
+ * r : number, optional
+ *     The radius of a corner. By default `SPACE.r`.
+ *
+ * Returns
+ * -------
+ * string
+ *     The `d` of a `<path>`. A corner between two short lines is rounded less.
+ */
 export function pathD(pts, r = SPACE.r) {
   let d = `M${pts[0].x} ${pts[0].y}`;
   for (let i = 1; i < pts.length; i++) {
@@ -84,12 +187,40 @@ export function pathD(pts, r = SPACE.r) {
   return d;
 }
 
+/**
+ * Measure a path.
+ *
+ * Parameters
+ * ----------
+ * pts : Array<Object>
+ *     A path.
+ *
+ * Returns
+ * -------
+ * number
+ *     Its length.
+ */
 export const pathLength = pts => {
   let s = 0;
   for (let i = 1; i < pts.length; i++) s += Math.abs(pts[i].x - pts[i - 1].x) + Math.abs(pts[i].y - pts[i - 1].y);
   return s;
 };
 
+/**
+ * Find a point part of the way along a path.
+ *
+ * Parameters
+ * ----------
+ * pts : Array<Object>
+ *     A path.
+ * u : number
+ *     How far along, from 0 to 1.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The point.
+ */
 export function along(pts, u) {
   const L = pathLength(pts);
   let d = u * L;

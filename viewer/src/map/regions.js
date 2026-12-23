@@ -1,3 +1,5 @@
+/** What lies behind the boxes: the edge of the picture, groups, modules and the outlines of loops. */
+
 import { esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, G } from '../data/index.js';
@@ -9,6 +11,19 @@ import { modulesOf } from '../model/modules.js';
 import { view } from './camera.js';
 import { textWidth } from './text.js';
 
+/**
+ * Draw the faint edge around a picture, with the name of the box it is inside.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. Nothing on the System picture, which isn't inside anything.
+ */
 export function layerFrame({ gr, frames }) {
   if (!gr.layer) return '';
   const all = hullRect(gr, new Set(gr.nodes.map(n => n.id)), 44);
@@ -27,11 +42,41 @@ export function layerFrame({ gr, frames }) {
   return out;
 }
 
+/**
+ * Cut a group's title to fit.
+ *
+ * Parameters
+ * ----------
+ * c : Object
+ *     The group.
+ * w : number
+ *     The width there is.
+ * size : number
+ *     The size of the letters.
+ *
+ * Returns
+ * -------
+ * string
+ *     The title, ending in … when it was cut.
+ */
 const shorten = (c, w, size) => {
   const max = Math.max(4, Math.floor(w / (size * 0.6)));
   return c.title.length > max ? c.title.slice(0, max - 1) + '…' : c.title;
 };
 
+/**
+ * Draw each open group as a frame with its title across the top edge.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function openGroups({ frames, isCollapsed }) {
   let out = '';
   for (const c of frames) {
@@ -51,6 +96,19 @@ export function openGroups({ frames, isCollapsed }) {
   return out;
 }
 
+/**
+ * Draw each closed group as one large card, in place of its boxes.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. The title is as large as fits, with the number of boxes and open findings below it.
+ */
 export function collapsedGroups({ frames, isCollapsed }) {
   let out = '';
   for (const c of frames) {
@@ -82,6 +140,19 @@ export function collapsedGroups({ frames, isCollapsed }) {
   return out;
 }
 
+/**
+ * Colour the ground under each module's boxes and the wires between them.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. Nothing while the module lens is off.
+ */
 export function moduleRegions({ gr, hidden }) {
   if (!S.mod) return '';
   const M = modulesOf(S.cur, gr);
@@ -116,6 +187,19 @@ export function moduleRegions({ gr, hidden }) {
   return out;
 }
 
+/**
+ * Draw a dashed outline around each loop.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. A loop with a finding has the finding's colour. The others are blue, with a caption that says how they end.
+ */
 export function loopOutlines({ gr, loops, picked, lit }) {
   const covered = new Set();
   let out = '';

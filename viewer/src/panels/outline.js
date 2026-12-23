@@ -1,3 +1,5 @@
+/** The map as a tree, for the keyboard and for screen readers. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { G, LAYERS, SAMPLE } from '../data/index.js';
@@ -8,18 +10,45 @@ import { kids } from '../model/graph.js';
 import { layout } from '../shell/frame.js';
 import { showTab } from '../shell/tabs.js';
 
-/* ================= OUTLINE (ARIA tree) ================= */
+/** The keys of the rows that are open. */
 export const EXPANDED = new Set(SAMPLE ? ['n:system:pay', 'n:system:ow', 'g:f-checkout'] : []);
 
+/** The key of the row that has the focus. */
 let treeFocus = 'n:system:' + (SAMPLE ? 'pay' : G.system?.nodes[0]?.id);
 
+/** The rows as they were last drawn, top to bottom. */
 export let treeRows = [];
 
-/** An imported name can't be assigned to, so other files set it here. */
+/**
+ * Move the focus to a row, without drawing. An imported name can't be assigned to, so the other files set it here.
+ *
+ * Parameters
+ * ----------
+ * v : string
+ *     The row's key.
+ *
+ * Returns
+ * -------
+ * string
+ *     The same.
+ */
 export function putTreeFocus(v) {
   return (treeFocus = v);
 }
 
+/**
+ * List the rows below a row.
+ *
+ * Parameters
+ * ----------
+ * item : Object
+ *     A row: a picture (`type` g) or a box (`type` n).
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The boxes on a picture, or the pictures a box opens.
+ */
 function treeKids(item) {
   const out = [];
   if (item.type === 'g') {
@@ -32,6 +61,19 @@ function treeKids(item) {
   return out;
 }
 
+/**
+ * Write a row.
+ *
+ * Parameters
+ * ----------
+ * it : Object
+ *     A row.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `t`, its name, `s`, the note beside it, and `w`, its worst finding.
+ */
 function itemLabel(it) {
   if (it.type === 'g') {
     const gr = G[it.gid];
@@ -57,6 +99,7 @@ function itemLabel(it) {
   };
 }
 
+/** Draw the tree. It follows the box selected on the map, while its picture is open in the tree. */
 export function drawOutline() {
   const rows = [];
   if (S.selNode) {
@@ -89,6 +132,14 @@ export function drawOutline() {
   treeRows = rows;
 }
 
+/**
+ * Move through the tree with the arrow keys, and open or show a row.
+ *
+ * Parameters
+ * ----------
+ * e : KeyboardEvent
+ *     The key.
+ */
 function onTreeKey(e) {
   const li = e.target.closest('[role=treeitem]');
   if (!li) return;
@@ -125,23 +176,30 @@ function onTreeKey(e) {
   el && el.focus();
 }
 
+/**
+ * Show a row on the map.
+ *
+ * Parameters
+ * ----------
+ * it : Object
+ *     The row.
+ */
 export function showItem(it) {
-  setView('map');
   if (it.type === 'g') setGraph(it.gid);
   else setGraph(it.gid, { node: it.nid });
 }
 
-export function setView(v) {
-  S.view = 'map';
-  if (v === 'out') {
-    if (S.mobile) showTab('layers', { snap: 'half' });
-    else {
-      S.lp = true;
-      layout(true);
-    }
+/** Open the tree, which is a tab of the sheet on a phone. */
+export function showOutline() {
+  if (S.mobile) {
+    showTab('layers', { snap: 'half' });
+    return;
   }
+  S.lp = true;
+  layout(true);
 }
 
+/** Listen to the keyboard in the tree. */
 export function initOutline() {
   $('outline').addEventListener('keydown', onTreeKey);
 }

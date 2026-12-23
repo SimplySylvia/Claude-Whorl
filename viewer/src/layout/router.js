@@ -1,3 +1,13 @@
+/**
+ * Route the wires: try every sensible path for each and keep the one that costs least.
+ *
+ * Notes
+ * -----
+ * The method follows ELK Layered and Graphviz dot, simplified for small pictures. Space is reserved before anything is
+ * routed, wires run through the gutters between rows and columns, and labels sit on their wires. `candidates.js` lists
+ * the paths, `cost.js` scores them, `labels.js` places the words.
+ */
+
 import { cycles } from '../model/graph.js';
 import { candidates, selfLoop } from './candidates.js';
 import { routeCost } from './cost.js';
@@ -5,6 +15,19 @@ import { tidyPath } from './geometry.js';
 import { loopHull } from './hulls.js';
 import { placeLabels } from './labels.js';
 
+/**
+ * Route every wire of a picture, then place its labels.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture whose boxes are placed. Each wire gets its corners in `_pts` and its label in `_lab`.
+ *
+ * Notes
+ * -----
+ * The shortest wires go first, and those that lead back go last. Each wire is then routed twice more, against where
+ * the others ended up.
+ */
 export function route(gr) {
   const by = Object.fromEntries(gr.nodes.map(n => [n.id, n])),
     borders = gr._lay.frames.concat(loopBorders(gr));
@@ -27,6 +50,19 @@ export function route(gr) {
   placeLabels(gr);
 }
 
+/**
+ * List the outlines a wire shouldn't run along.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     A rectangle for each loop, with room for its caption below.
+ */
 function loopBorders(gr) {
   return cycles(gr)
     .map(c => loopHull(gr, new Set(c)))
@@ -34,6 +70,27 @@ function loopBorders(gr) {
     .map(r => ({ l: r.x, r: r.x + r.w, t: r.y, b: r.y + r.h + 16 }));
 }
 
+/**
+ * Find the path between two boxes that costs least.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * A : Object
+ *     The box the wire leaves.
+ * B : Object
+ *     The box it reaches.
+ * others : Array<Array<Object>>
+ *     The paths of the other wires.
+ * borders : Array<Object>
+ *     From `loopBorders`.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The path. With no candidate at all, a straight line between the two centres.
+ */
 function bestRoute(gr, A, B, others, borders) {
   if (A === B) return selfLoop(A);
   let best = null,

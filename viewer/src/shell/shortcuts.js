@@ -1,6 +1,9 @@
+/** The list of shortcuts. `input/keyboard.js` is where they work. */
+
 import { MODK } from '../core/dom.js';
 import { dialog } from '../core/messages.js';
 
+/** Open the list. */
 export function showShortcuts() {
   const K = [
     ['Navigate', ''],

@@ -1,3 +1,5 @@
+/** The keys to the two lenses, modules and heat. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { focusOn, tween, view } from '../map/camera.js';
@@ -7,7 +9,7 @@ import { graphOf, kids } from '../model/graph.js';
 import { heatRank } from '../model/health.js';
 import { refresh } from './header.js';
 
-/* module key: one row per module, tap to isolate it (the others fade) */
+/** List the modules on this picture. A click shows one alone. */
 export function drawModuleKey() {
   const el = $('modkey');
   if (!el) return;
@@ -43,6 +45,7 @@ export function drawModuleKey() {
   );
 }
 
+/** Explain the heat, and name the three worst boxes. It is hidden while the Health tab says the same. */
 export function drawHeatKey() {
   const el = $('heatkey');
   if (!el) return;

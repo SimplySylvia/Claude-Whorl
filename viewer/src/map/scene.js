@@ -1,8 +1,27 @@
+/** Read the page's state once per drawing, into everything the drawing parts need to know. */
+
 import { S } from '../core/state.js';
 import { BLAST, F } from '../data/index.js';
 import { SEVERITIES, boxesIn, findingsBeneath, isOpen, severityOf, visible } from '../model/findings.js';
 import { backWires, cycles, graphOf, kids } from '../model/graph.js';
 
+/**
+ * Work out what the current picture looks like now.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The scene, which every part of the drawing takes.
+ *
+ * Notes
+ * -----
+ * `gr` is the picture, `loops` its loops and `back` the wires that lead back. `frames` are its groups, `isCollapsed`
+ * tells whether one is closed, and `hidden` holds the boxes in closed ones.
+ *
+ * `picked` is the chosen finding, `lit` the boxes it touches here, and `stepBox` the box of the chosen step. `through`
+ * is every way through the selected box. `fresh` holds the boxes with a finding that isn't on main. `boxSeverity` and
+ * `wireSeverity` say what colour a finding gives each box and wire.
+ */
 export function readScene() {
   const gr = graphOf(S.cur),
     picked = F.find(x => x.id === S.sel),
@@ -32,6 +51,21 @@ export function readScene() {
   };
 }
 
+/**
+ * Follow the wires from a box in both directions, as far as they go.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * id : string
+ *     Id of a box on it.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `wires` and `boxes`, the sets of everything on a way through that box.
+ */
 function pathsThrough(gr, id) {
   const wires = new Set(),
     boxes = new Set([id]);
@@ -56,6 +90,23 @@ function pathsThrough(gr, id) {
   return { wires, boxes };
 }
 
+/**
+ * Find the worst open finding of each box and wire.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * loops : Array<Array<string>>
+ *     Its loops.
+ * lit : Set<string>|null
+ *     The boxes of the chosen finding.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `boxSeverity`, a map from a box's id, and `wireSeverity`, a map from a wire.
+ */
 function severities(gr, loops, lit) {
   const boxSeverity = new Map(),
     wireSeverity = new Map();

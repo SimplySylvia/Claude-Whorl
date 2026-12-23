@@ -1,6 +1,15 @@
-/* chip widths from the real font, so text never runs past its pill */
+/** Measure and break text, so that it never runs past its box. */
+
+/** The font of code and chips. */
 export const MONO = '"Atkinson Hyperlegible Mono"';
 
+/**
+ * Measure text in the font it will be drawn in. Each answer is kept.
+ *
+ * Notes
+ * -----
+ * It takes the text and a CSS font, and gives the width in pixels.
+ */
 export const textWidth = (() => {
   const cv = document.createElement('canvas').getContext('2d'),
     m = {};
@@ -14,7 +23,22 @@ export const textWidth = (() => {
   };
 })();
 
-/* split a title over two lines at word, camelCase, slash or bracket boundaries; the second line ends in … only if it must */
+/**
+ * Break a name over lines at a space, slash, dot, bracket or capital letter.
+ *
+ * Parameters
+ * ----------
+ * t : string
+ *     The name.
+ * caps : Array<number>
+ *     How many letters fit on each line.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     The lines. The last one ends in … when the name doesn't fit, and a part too long for a line is split with a
+ *     hyphen.
+ */
 export function wrapLines(t, caps) {
   const parts = t.split(/(?<=[\s\/·.])|(?=[A-Z(][a-z(])(?<=[a-z])|(?=\()/).filter(Boolean),
     out = [];

@@ -1,3 +1,5 @@
+/** The buttons of the toolbar, the header and the menus. */
+
 import { $, MODK, esc } from '../core/dom.js';
 import { announce, copy, dialog, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
@@ -20,6 +22,7 @@ import { showTab } from './tabs.js';
 import { tour } from './tour.js';
 import { viewCentre, zoomGlide, zoomTo, zoomToSelection } from './zoom.js';
 
+/** Show the page as a phone would, or stop. */
 export function togglePhonePreview() {
   document.body.classList.toggle('phone');
   closeMenus();
@@ -31,6 +34,14 @@ export function togglePhonePreview() {
   }, 30);
 }
 
+/**
+ * Choose what a mouse wheel does, and remember it in this browser.
+ *
+ * Parameters
+ * ----------
+ * v : boolean
+ *     True to zoom, false to move the map.
+ */
 export function setWheelZoom(v) {
   S.wheelZoom = v;
   try {
@@ -44,6 +55,14 @@ export function setWheelZoom(v) {
   );
 }
 
+/**
+ * Show or hide the minimap, and remember it in this browser.
+ *
+ * Parameters
+ * ----------
+ * on : boolean
+ *     Whether to show it.
+ */
 function showMinimap(on) {
   const m = $('mini');
   m.hidden = !on;
@@ -61,6 +80,7 @@ function showMinimap(on) {
   }
 }
 
+/** What an element with `data-cmd` does. */
 const PAGE_COMMANDS = {
   palette: openPalette,
   phone: togglePhonePreview,
@@ -70,12 +90,14 @@ const PAGE_COMMANDS = {
   about: showAbout,
 };
 
+/** Hide everything but the map. */
 function hideInterface() {
   S.bare = true;
   layout(true);
   toast(`Interface hidden. Press ${MODK.trim()} + \\ to show it.`);
 }
 
+/** Say what this page is. */
 function showAbout() {
   if (SAMPLE) dialog('About this demo', ABOUT_DEMO);
   else
@@ -85,8 +107,10 @@ function showAbout() {
     );
 }
 
+/** The text for the sample app. */
 const ABOUT_DEMO = `<p>An interactive mockup of the whorl viewer, the page that <span class="kbd">/whorl:open</span> serves. It runs on invented sample data.</p><ul class="note"><li>Shopfront, its code and every finding are invented, written by hand to look like what the scripts would extract.</li><li>Claude text, agent activity, token counts and timings are illustrative.</li><li>Severity weights, the 40-node cap and "keep zooming to enter" are first guesses to tune.</li></ul>`;
 
+/** Listen for clicks on tabs, close buttons and page commands. */
 export function initShellClicks() {
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-itab],[data-close],[data-cmd]');
@@ -105,12 +129,14 @@ export function initShellClicks() {
   });
 }
 
+/** Wire up the toolbar, the header and the zoom menu. */
 export function initToolbar() {
   initPanelButtons();
   initMapButtons();
   initViewMenu();
 }
 
+/** Wire up the buttons that open a panel. */
 function initPanelButtons() {
   $('bInsp').onclick = () => {
     S.rp = !S.rp;
@@ -128,11 +154,20 @@ function initPanelButtons() {
   };
 }
 
+/**
+ * Pick the pointer's tool.
+ *
+ * Parameters
+ * ----------
+ * tool : string
+ *     `select` or `hand`.
+ */
 function pickTool(tool) {
   S.tool = tool;
   layout();
 }
 
+/** Wire up the buttons for the map itself. */
 function initMapButtons() {
   $('tSel').onclick = () => pickTool('select');
   $('tHand').onclick = () => pickTool('hand');
@@ -148,11 +183,20 @@ function initMapButtons() {
   $('bPlay').onclick = () => playOpen();
 }
 
+/**
+ * Fit the whole picture on screen.
+ *
+ * Parameters
+ * ----------
+ * ms : number
+ *     How long to take.
+ */
 function fitAll(ms) {
   putFitView(fit());
   tween(fitView, ms);
 }
 
+/** Wire up the zoom menu and its switches. */
 function initViewMenu() {
   const items = {
     zin2: () => zoomAt(...viewCentre(), 1.3),
@@ -176,6 +220,7 @@ function initViewMenu() {
   $('bPhoneX').onclick = togglePhonePreview;
 }
 
+/** Wire up the lenses, and the last items of the app menu. */
 export function initLenses() {
   $('bDiff').onclick = () => {
     S.diff = !S.diff;
@@ -213,12 +258,14 @@ export function initLenses() {
   };
 }
 
+/** Wire up the zoom buttons. */
 export function initZoomButtons() {
   $('zin').onclick = () => zoomGlide(1.3);
   $('zout').onclick = () => zoomGlide(1 / 1.3);
   $('zfit').onclick = () => fitAll(200);
 }
 
+/** Let a button show and hide the key. */
 export function initLegendToggle() {
   $('bKey').onclick = () => {
     const l = $('legend');

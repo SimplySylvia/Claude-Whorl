@@ -1,3 +1,5 @@
+/** Draw the current picture. Everything on the map is drawn again from `S` each time. */
+
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { kids } from '../model/graph.js';
@@ -12,6 +14,7 @@ import { world } from './surface.js';
 import { keepPhase, playChanges, playIntro } from './transitions.js';
 import { wires } from './wires.js';
 
+/** Draw the current picture into the page. */
 export function render() {
   playChanges();
   keepPhase();
@@ -37,6 +40,14 @@ export function render() {
   drawEffects();
 }
 
+/**
+ * Update the layer number and its up and down buttons.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The current picture.
+ */
 function drawLayerSteps(gr) {
   $('lvTxt').textContent = `${gr.layer != null ? gr.layer + 1 : S.trail.length}/4`;
   $('bLUp').disabled = S.trail.length < 2;

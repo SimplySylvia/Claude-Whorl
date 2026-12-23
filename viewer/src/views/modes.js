@@ -1,3 +1,5 @@
+/** The four ways to look at the app: its logic, how it runs, its data and its state machines. */
+
 import { toast } from '../core/messages.js';
 import { S } from '../core/state.js';
 import { DATA_MAP, FIRST_FLOW, G, RT, SMW, STATES_MAP } from '../data/index.js';
@@ -7,6 +9,7 @@ import { defaultTrail } from '../model/graph.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus } from '../shell/menus.js';
 
+/** Each view's id, name and shortcut. */
 export const MODES = [
   ['logic', 'Logic', '1'],
   ['runtime', 'Runtime', '2'],
@@ -14,8 +17,28 @@ export const MODES = [
   ['states', 'States', '4'],
 ];
 
+/**
+ * Tell whether a picture is part of the logic map, and not a lens on it.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it is.
+ */
 const isPlace = id => !G[id].lens;
 
+/**
+ * Make the view follow the picture that is open.
+ *
+ * Notes
+ * -----
+ * It also remembers the last place on the logic map, to come back to.
+ */
 export function syncMode() {
   const l = G[S.cur].lens;
   if (l === 'data') S.mode = 'data';
@@ -26,6 +49,19 @@ export function syncMode() {
   }
 }
 
+/**
+ * Switch to a view.
+ *
+ * Parameters
+ * ----------
+ * m : string
+ *     `logic`, `runtime`, `data` or `states`.
+ *
+ * Notes
+ * -----
+ * When this map has nothing for that view, a message says what is missing and nothing changes. From a box that writes
+ * a state, States opens that state's machine.
+ */
 export function setMode(m) {
   closeMenus();
   const missing = {
@@ -53,16 +89,34 @@ export function setMode(m) {
   }
 }
 
+/**
+ * Open a state machine.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of its picture.
+ * state : string, optional
+ *     A state to select.
+ */
 export function openMachine(gid, state) {
   S.mode = 'states';
   setGraph(gid, { trail: [STATES_MAP, gid].filter(Boolean), node: state || null });
 }
 
+/**
+ * Write the switch between the views.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
 export function viewTabs() {
   return `<div class="vseg" role="tablist" aria-label="View">${MODES.map(([k, l, key]) => `<button role="tab" data-mode="${k}" aria-selected="${S.mode === k}" title="${l} (${key})">${l}</button>`).join('')}</div>`;
 }
 
+/** Set the state this folder keeps in `S`. */
 export function initModes() {
-  /* ================= VIEWS, STATE CALLOUTS, RUNTIME OVERLAY, PLAY-THROUGH ================= */
-  Object.assign(S, { mode: 'logic', play: null, tok: null, wf: false, _place: null });
+  Object.assign(S, { mode: 'logic', play: null, tok: null, _place: null });
 }

@@ -1,10 +1,13 @@
+/** The pill behind the chosen tab, which slides from one to the next, and the panel's own small fade. */
+
 import { $, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { app } from './frame.js';
 
-/* v4.25 tab indicators: one pill that glides to the chosen tab */
+/** Where each row's pill was last, to start from there when the row is drawn again. */
 const lastPill = new Map();
 
+/** Move the pill of every row to its chosen tab. */
 function slidePills() {
   document.querySelectorAll('.vseg,.itabs,.tabs,.dtabs').forEach(tl => {
     if (!tl.offsetParent) return;
@@ -42,6 +45,7 @@ function slidePills() {
   });
 }
 
+/** Move the pills whenever a tab is chosen or the page changes size. */
 export function initTabPill() {
   const mo = new MutationObserver(() => {
     cancelAnimationFrame(slidePills.r);
@@ -57,9 +61,8 @@ export function initTabPill() {
   requestAnimationFrame(slidePills);
 }
 
+/** Fade the inspector's content in when it turns to something else. */
 export function initInspectorFade() {
-  /* v4.25 inspector body: a short fade-up when its content changes to another item */
-
   const ib = $('ibody');
   if (ib && !reducedMotion) {
     let last = '';

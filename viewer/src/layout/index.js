@@ -1,15 +1,42 @@
+/** Lay out a picture: place its boxes, then route its wires. This is the way in to the folder. */
+
 import { G } from '../data/index.js';
 import { app } from '../shell/frame.js';
 import { placeBoxes } from './grid.js';
 import { route } from './router.js';
 import { SPACE } from './sizes.js';
 
-/* orientation: left-to-right everywhere, except on a portrait phone, where a graph is laid out top-to-bottom when that
-   lets it fit the screen at a larger, readable scale (ELK's "direction" option, picked per graph from the viewport) */
+/**
+ * Tell which way pictures are laid out on this screen.
+ *
+ * Returns
+ * -------
+ * string
+ *     `P` on an upright phone, where a picture may run from top to bottom, else `LR`.
+ */
 export function viewKey() {
   return app.clientWidth && app.clientWidth <= 760 && app.clientHeight > app.clientWidth * 1.15 ? 'P' : 'LR';
 }
 
+/**
+ * Lay out a picture, unless it already is for this kind of screen.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * gid : string
+ *     Its id.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The same picture. `_lay` holds the layout, each box has its place in `_p`, and each wire its corners in `_pts`.
+ *
+ * Notes
+ * -----
+ * On an upright phone both directions are tried, and top to bottom wins when it can be shown at least 8% larger.
+ */
 export function layoutGraph(gr, gid) {
   if (!gr?.nodes) return gr;
   const vk = viewKey();
@@ -32,7 +59,19 @@ export function layoutGraph(gr, gid) {
   return gr;
 }
 
-/* every graph is laid out at boot (8-events.js), after all data and chip tables exist */
+/**
+ * Lay out a picture by its id.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The picture.
+ */
 export function ensureLayout(gid) {
   return layoutGraph(G[gid], gid);
 }

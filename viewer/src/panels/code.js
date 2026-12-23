@@ -1,3 +1,5 @@
+/** The Code tab. */
+
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, LAYERS, MARKS } from '../data/index.js';
@@ -5,6 +7,10 @@ import { boxesIn, isOpen, severityOf, status, visible } from '../model/findings.
 import { codeOf, graphOf } from '../model/graph.js';
 import { OVERLAY_KEY, sourceHTML } from './source.js';
 
+/**
+ * Draw the code of the current picture, with the chosen finding's marks and a sign beside each line another finding
+ * starts at.
+ */
 export function drawCode() {
   const gr = graphOf(S.cur),
     c = gr.layer >= 2 ? codeOf(S.cur) : null;

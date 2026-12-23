@@ -1,7 +1,28 @@
+/** The outlines drawn around the boxes of a loop. */
+
 import { centre } from './geometry.js';
 import { BOX_H, BOX_W } from './sizes.js';
 
-/* a loop outline swallows any comment group made only of its own boxes, or one it shares boxes with and would otherwise cut through, so the two dashed edges never cross */
+/**
+ * Find the outline of a loop, so that it never crosses a group's frame.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * ids : Set<string>
+ *     The loop's boxes.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     `x`, `y`, `w` and `h`, or null when none of the boxes are here.
+ *
+ * Notes
+ * -----
+ * The outline grows around a group made only of its own boxes, or one that it shares boxes with and would cut through.
+ * Two dashed edges that cross are hard to read.
+ */
 export function loopHull(gr, ids) {
   const r = hullRect(gr, ids);
   if (!r) return r;
@@ -23,6 +44,23 @@ export function loopHull(gr, ids) {
   return r;
 }
 
+/**
+ * Find the rectangle around some boxes and their chips.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ * ids : Set<string>
+ *     The boxes.
+ * pad : number, optional
+ *     The space to leave around them. By default 16.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     `x`, `y`, `w` and `h`, or null when none of the boxes are here.
+ */
 export function hullRect(gr, ids, pad = 16) {
   const ns = gr.nodes.filter(n => ids.has(n.id));
   if (!ns.length) return null;

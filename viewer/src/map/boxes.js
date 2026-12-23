@@ -1,3 +1,5 @@
+/** Draw the boxes. */
+
 import { esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { G, RT } from '../data/index.js';
@@ -15,12 +17,39 @@ import { LOGO } from './logos.js';
 import { severityShape } from './severity.js';
 import { detailStrip, farStrip } from './strips.js';
 
-/* corner radius of a box card, shared by nodeShape and drawFx so every ring and overlay stays concentric with it */
+/**
+ * Tell how round a box's corners are, so that every ring around it follows them.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * number
+ *     The radius.
+ */
 export function boxRadius(n) {
   return n.kind === 'state' ? 22 : 16;
 }
 
-/** A box: a card tinted by its kind, its outline (which a finding colours) and the ring that shows it is selected. */
+/**
+ * Draw a box's card: a fill in the colour of its kind, an outline a finding can colour, and the ring that shows it is
+ * selected.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * p : Object
+ *     Its centre.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function boxShape(n, p) {
   const x = p.x - BOX_W / 2,
     y = p.y - BOX_H / 2;
@@ -30,7 +59,21 @@ function boxShape(n, p) {
   return `${card('body')}${card('hd')}${card('ol')}<rect class="selr" x="${x - 6}" y="${y - 6}" width="${BOX_W + 12}" height="${BOX_H + 12}" rx="${rx + 6}"/>`;
 }
 
-/** A database is a real cylinder. Its lid is its own ellipse, and the title sits on the drum below it. */
+/**
+ * Draw a database as a cylinder. The title sits on the drum, below the lid.
+ *
+ * Parameters
+ * ----------
+ * x : number
+ *     The left edge.
+ * y : number
+ *     The top edge.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function dbShape(x, y) {
   const R = BOX_W / 2,
     ry = 11,
@@ -39,6 +82,7 @@ function dbShape(x, y) {
   return `<path class="body" d="${d}"/><path class="hd" d="${d}"/><ellipse class="lid" cx="${cx}" cy="${y + ry}" rx="${R - 1}" ry="${ry - 1}"/><path class="ol" d="${d}M${x} ${y + ry}a${R} ${ry} 0 0 0 ${BOX_W} 0"/><rect class="selr" x="${x - 5}" y="${y - 5}" width="${BOX_W + 10}" height="${BOX_H + 10}" rx="16"/>`;
 }
 
+/** The sign for each kind of box, for one with no logo or pictogram. */
 const KIND_GLYPHS = {
   entry: '▶',
   emit: '⇢',
@@ -53,7 +97,19 @@ const KIND_GLYPHS = {
   table: '⛁',
 };
 
-/* node kinds → colour family + badge (Blueprint-style title bars, in our own palette) */
+/**
+ * Tell which colour family a box belongs to.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * string
+ *     The family, used in a CSS class.
+ */
 const kindClass = n =>
   n.kind === 'entry'
     ? 'entry'
@@ -73,13 +129,28 @@ const kindClass = n =>
                   ? 'io'
                   : 'fn';
 
+/**
+ * Name a box's kind in a word, for its first chip.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture it is on.
+ *
+ * Returns
+ * -------
+ * string
+ *     For example QUEUE, or SERVICE or STEP for a box of no special kind.
+ */
 export const kindBadge = (n, gr) =>
   ({
     table: 'TABLE',
     entry: 'ENTRY',
     loop: 'LOOP',
     state: 'STATE',
-    db: n.kind === 'table' ? 'TABLE' : 'DB',
+    db: 'DB',
     queue: 'QUEUE',
     emit: 'EVENT',
     ext: n.traceOnly ? 'TRACE' : 'EXT',
@@ -87,9 +158,21 @@ export const kindBadge = (n, gr) =>
     wait: 'WAIT',
     exit: /^enter/.test(n.label) ? 'ENTER' : 'EXIT',
     fn: 'FN',
-  })[n.kind] || (n.io ? 'I/O' : gr && gr.layer === 0 ? 'SERVICE' : gr && gr.layer === 3 ? 'STEP' : 'STEP');
+  })[n.kind] || (n.io ? 'I/O' : gr?.layer === 0 ? 'SERVICE' : 'STEP');
 
-/* ---------- drawing hooks used by render() ---------- */
+/**
+ * List a box's classes from the play-through, production data and state machines.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * string
+ *     CSS classes.
+ */
 function boxClasses(n) {
   const st = S.play && playStep();
   let c = '';
@@ -105,6 +188,19 @@ function boxClasses(n) {
   return c;
 }
 
+/**
+ * Draw every box that isn't in a closed group.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 export function boxes(scene) {
   return scene.gr.nodes
     .filter(n => !scene.hidden.has(n.id))
@@ -112,6 +208,21 @@ export function boxes(scene) {
     .join('');
 }
 
+/**
+ * List every class a box is drawn with.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * string
+ *     CSS classes.
+ */
 function boxState({ boxSeverity, lit, through, stepBox }, n) {
   const severity = SEVERITY_CLASSES[boxSeverity.get(n.id)],
     opens = kids(n).length > 0,
@@ -133,6 +244,21 @@ function boxState({ boxSeverity, lit, through, stepBox }, n) {
   ].join(' ');
 }
 
+/**
+ * Draw one box: its card, sign, title, line below it, chips and badges.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function box(scene, n) {
   const { gr } = scene,
     p = centre(n),
@@ -161,6 +287,21 @@ function box(scene, n) {
   );
 }
 
+/**
+ * Write what a screen reader says for a box.
+ *
+ * Parameters
+ * ----------
+ * scene : Object
+ *     From `readScene`.
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * string
+ *     Its name, its line below, its worst finding and what it opens.
+ */
 function boxName({ boxSeverity }, n) {
   const severity = SEVERITY_NAMES[boxSeverity.get(n.id)],
     views = kids(n).length;
@@ -172,6 +313,19 @@ function boxName({ boxSeverity }, n) {
   );
 }
 
+/**
+ * Write the note that shows when you rest on a box.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * string
+ *     Its name, its line below, what it is built with, and its health while the heat map is on.
+ */
 function boxTooltip(n) {
   const tech = techOf(S.cur, n),
     parts = [n.label, n.sub, tech?.s.join(', ')];
@@ -182,6 +336,23 @@ function boxTooltip(n) {
   return parts.filter(Boolean).join(' · ');
 }
 
+/**
+ * Draw the sign in a box's top left corner.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * gr : Object
+ *     The picture.
+ * y : number
+ *     The baseline of its title.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG: a logo, else a pictogram, else the sign for its kind.
+ */
 function boxMark(n, gr, y) {
   const x = centre(n).x - BOX_W / 2,
     brand = boxLogo(S.cur, n),
@@ -194,6 +365,19 @@ function boxMark(n, gr, y) {
     : `<text class="gl" x="${x + 12}" y="${y}">${glyph}</text>`;
 }
 
+/**
+ * Draw the count of findings beneath a box, one badge for high and one for medium.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     SVG for each badge.
+ */
 function severityBadges(n) {
   const beneath = findingsBeneath(n),
     { x, y } = centre(n),
@@ -211,6 +395,19 @@ function severityBadges(n) {
     });
 }
 
+/**
+ * Draw the button that opens a box.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box with something inside.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG.
+ */
 function drillButton(n) {
   const x = centre(n).x + BOX_W / 2 - 21,
     y = centre(n).y - BOX_H / 2 + TITLE_H + 52,
@@ -226,4 +423,17 @@ function drillButton(n) {
   );
 }
 
+/**
+ * Tell whether a box is a database or a table.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether it is.
+ */
 const isStore = n => n.kind === 'db' || n.kind === 'table';

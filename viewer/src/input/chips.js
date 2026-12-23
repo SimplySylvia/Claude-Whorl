@@ -1,10 +1,12 @@
+/** Clicks on the chips around the boxes. */
+
 import { setGraph } from '../map/navigate.js';
 import { svg } from '../map/surface.js';
 import { openMachine, setMode } from '../views/modes.js';
 import { moved, pointers, putDrag } from './pointer.js';
 
+/** Listen for chips before the map does, since the map takes any click on a box as selecting it. */
 export function initChipClicks() {
-  /* clicks on SVG chips: the map's own pointer handler selects boxes, so catch chips first */
   svg.addEventListener(
     'pointerup',
     e => {
