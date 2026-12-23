@@ -1,3 +1,5 @@
+/** How Playwright runs the viewer's tests. */
+
 import { defineConfig } from '@playwright/test';
 
 export default defineConfig({

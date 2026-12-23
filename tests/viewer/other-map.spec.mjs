@@ -1,7 +1,9 @@
-// A map that isn't the sample: the smallest app there can be, with none of Shopfront's data. Nothing of Shopfront shows.
+/** The viewer works on a map that isn't the sample. */
+
 import { expect, test } from '@playwright/test';
 import { box, openMap, openViewer, where } from './pages.mjs';
 
+/** The smallest map worth drawing, with one finding. */
 const TINY = {
   graph: {
     schema_version: 1, graph_rev: '1', app: { name: 'Tiny' },

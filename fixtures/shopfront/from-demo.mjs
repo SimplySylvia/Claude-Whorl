@@ -1,20 +1,35 @@
-// Writes graph.json and findings.json from the sample data inside the locked v4.28 demo.
-//
-//   node fixtures/shopfront/from-demo.mjs            write both files here
-//   node fixtures/shopfront/from-demo.mjs --check    fail if they are out of date
-//
-// The demo keeps its data as short-keyed objects (f, t, l, k). This is the one place that knows those keys on the way
-// out; viewer/src/data/load.js is the one that knows them on the way in. The two undo each other, and a test says so.
+/**
+ * Writes `graph.json` and `findings.json` from the sample data inside the locked v4.28 demo.
+ *
+ * Notes
+ * -----
+ * `node fixtures/shopfront/from-demo.mjs` writes both files here. With `--check` it fails if they are out of date.
+ *
+ * The demo keeps its data as short-keyed objects (`f`, `t`, `l`, `k`). This is the one place that knows those keys on
+ * the way out, and `viewer/src/data/load.js` the one that knows them on the way in. The two undo each other, and a
+ * test says so.
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
+/** This folder. */
 const here = path.dirname(fileURLToPath(import.meta.url));
+/** The demo. */
 const DEMO = path.join(here, '../../prototype/whorl-demo-v4.html');
+/** The version of the sample map. Both files carry it. */
 const REV = 'shopfront-1';
 
-/** The demo's sample data, as its own code leaves it once its set-up statements have run. */
+/**
+ * Read the demo's sample data.
+ *
+ * Returns
+ * -------
+ * Object
+ *     Its tables, as its own code leaves them once its set-up statements have run.
+ */
 export function readDemo() {
   const lines = fs.readFileSync(DEMO, 'utf8').split('\n');
   const from = lines.findIndex(l => l.startsWith('const LAYERS='));
@@ -27,24 +42,111 @@ export function readDemo() {
   return JSON.parse(JSON.stringify(vm.runInNewContext(source, {}, { filename: DEMO })));
 }
 
-/** The catalog was renamed from LM (loopmap) to WH, number for number. */
+/**
+ * Rename the demo's rule and finding ids, number for number: LM (loopmap) became WH.
+ *
+ * Parameters
+ * ----------
+ * value : Object
+ *     The demo's tables.
+ *
+ * Returns
+ * -------
+ * Object
+ *     A copy with the new ids.
+ */
 export const renameIds = value => JSON.parse(
   JSON.stringify(value).replace(/\bLM(?=\d{3})/g, 'WH').replace(/\blm-(?=[0-9a-z]{4}\b)/g, 'wh-'));
 
+/**
+ * Name a box on the whole map.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     Id of its picture.
+ * nid : string
+ *     Its id there.
+ *
+ * Returns
+ * -------
+ * string
+ *     `gid#nid`.
+ */
 const at = (gid, nid) => `${gid}#${nid}`;
+
+/**
+ * Split the demo's key for a wire.
+ *
+ * Parameters
+ * ----------
+ * key : string
+ *     `from>to`.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     The two ends.
+ */
 const pair = key => key.split('>');
-/** Drop keys with no value, so an absent field is absent rather than null. */
+
+/**
+ * Drop the keys with no value, so that an absent field is absent and not null.
+ *
+ * Parameters
+ * ----------
+ * o : Object
+ *     An object.
+ *
+ * Returns
+ * -------
+ * Object
+ *     A copy without them.
+ */
 const tidy = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+
+/**
+ * Keep a flag only when it is set.
+ *
+ * Parameters
+ * ----------
+ * v : *
+ *     The demo's value.
+ *
+ * Returns
+ * -------
+ * boolean|undefined
+ *     True, or nothing.
+ */
 const yes = v => (v ? true : undefined);
 
+/**
+ * Name what a picture shows.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Its id. Not used.
+ * g : Object
+ *     The demo's picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     The `kind` of the map format.
+ */
 const GRAPH_KIND = (id, g) =>
   g.lens === 'state' ? 'states' : g.lens === 'index' ? 'states-index' : g.lens === 'data' ? 'data' : ['system', 'flow', 'function', 'loop'][g.layer];
+/** The map format's kind for each of the demo's kinds of box. */
 const NODE_KIND = { ext: 'external', queue: 'queue', db: 'db', table: 'table', state: 'state', loop: 'loop-head', fn: 'function' };
+/** The kind of a box that the demo gives none, by the kind of its picture. */
 const PLAIN_KIND = { system: 'service', flow: 'step', function: 'step', loop: 'block', states: 'state', 'states-index': 'state', data: 'step' };
+/** The demo's kinds of box that are tags in the map format. */
 const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
+/** The map format's kind for the demo's kinds of wire that have another name. */
 const EDGE_KIND = { call: 'call', http: 'http_call', async: 'async_call' };
 
-// Loop records. The demo draws these loops but keeps no list of them.
+/** The loops. The demo draws them but keeps no list of them. */
 const LOOPS = [
   { id: 'lp-charge', kind: 'retry', async: 'async', implemented_by: 'fn-chargeCard' },
   { id: 'lp-pull', kind: 'main', async: 'async', implemented_by: 'fn-pullLoop' },
@@ -52,7 +154,10 @@ const LOOPS = [
   { id: 'lp-sync', kind: 'pagination', async: 'async', implemented_by: 'fn-syncCatalog' },
 ];
 
-// Every finding needs a cause mark (PRD.md, "Findings"). The demo has none for these six, whose files it doesn't quote.
+/**
+ * Where the cause is, for the six findings whose files the demo doesn't quote: file, line, step and note. Every
+ * finding needs a cause mark (PRD.md, "Findings").
+ */
 const CAUSES = {
   'wh-d201': ['cart/validate.ts', 9, 1, 'filters on session_id, which has no index'],
   'wh-d202': ['order-worker/handle.ts', 31, 2, 'UPDATE with no state in its WHERE'],
@@ -62,9 +167,14 @@ const CAUSES = {
   'wh-s304': ['web/CartPage.tsx', 41, 1, 'the view branches on null, not on a status'],
 };
 
-// The demo's sample tells the reader what to write instead. Whorl says what is wrong and what is absent, and stops there
-// (PRD.md, "Whorl surfaces, it does not fix"), so these replace that wording: a finding's reading, its "missing" mark, or a
-// line of what was matched.
+/**
+ * The wording that replaces the demo's where it tells the reader what to write instead.
+ *
+ * Notes
+ * -----
+ * Whorl says what is wrong and what is absent, and stops there (PRD.md, "Whorl surfaces, it does not fix"). An entry
+ * can replace a finding's `reading`, its `missing` mark, one line of `why` it was matched, or an `answer`.
+ */
 const SURFACED = {
   'wh-7f3a': {
     missing: 'nothing limits the attempts, or tells a decline from an outage',
@@ -105,7 +215,24 @@ const SURFACED = {
   'wh-s304': { reading: 'When prices arrive after an error, both are set and the page shows the error over a cart that loaded.' },
 };
 
-/** The demo's data in Whorl's words. It changes nothing but the wording listed above, and drops the key of the fix preview. */
+/**
+ * Put the demo's data in Whorl's words.
+ *
+ * Parameters
+ * ----------
+ * demo : Object
+ *     The demo's tables, which it changes.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The same tables. Only the wording in `SURFACED` differs, and the key of the fix preview is gone.
+ *
+ * Raises
+ * ------
+ * Error
+ *     When a mark for something missing has no wording.
+ */
 export function surface(demo) {
   for (const f of demo.F) {
     delete f.fix;
@@ -122,8 +249,22 @@ export function surface(demo) {
   return demo;
 }
 
+/** The severities, from low to high. */
 const SEVERITIES = ['low', 'med', 'high'];
 
+/**
+ * Turn the demo's data into the two map files.
+ *
+ * Parameters
+ * ----------
+ * demo : Object
+ *     From `readDemo`.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `graph` and `findings`, as the files hold them.
+ */
 export function toWhorl(demo) {
   const d = surface(renameIds(demo));
   const graphs = [], nodes = [], edges = [], machines = [];
@@ -182,12 +323,30 @@ export function toWhorl(demo) {
   return { graph, findings: { schema_version: 1, graph_rev: REV, rules: rules(d), findings: d.F.map(f => finding(d, f)) } };
 }
 
+/** The places that offer each play-through. */
 const STARTS_FOR = {
   replay: ['f-order', 'lp-pull', 'fn-pullLoop'],
   cart: ['f-cart', 'fn-cartEffect', 'st-cart'],
   approved: ['lp-receipt', 'fn-buildReceipt'],
 };
 
+/**
+ * Write a state machine's record.
+ *
+ * Parameters
+ * ----------
+ * d : Object
+ *     The demo's tables.
+ * id : string
+ *     Id of the machine's picture.
+ * g : Object
+ *     The picture.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The record.
+ */
 function machine(d, id, g) {
   const named = Object.entries(d.SMFN).flatMap(([graph, list]) => list.map(f => [graph, f])).filter(([, f]) => f[0] === id);
   const services = Object.entries(d.SMSYS).filter(([, ids]) => ids.includes(id)).map(([n]) => at('system', n));
@@ -211,6 +370,19 @@ function machine(d, id, g) {
   });
 }
 
+/**
+ * Gather what production shows.
+ *
+ * Parameters
+ * ----------
+ * d : Object
+ *     The demo's tables.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The map's `runtime`: numbers, log patterns, the slow trace, queries and tables.
+ */
 function runtime(d) {
   const t = d.TRACE;
   return {
@@ -242,8 +414,36 @@ function runtime(d) {
   };
 }
 
+/**
+ * List the rules that ran.
+ *
+ * Parameters
+ * ----------
+ * d : Object
+ *     The demo's tables.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The title and limits of each, by its id.
+ */
 const rules = d => Object.fromEntries(Object.entries(d.RULES).map(([id, r]) => [id, { title: r.t, limits: r.lim }]));
 
+/**
+ * Write a finding's record.
+ *
+ * Parameters
+ * ----------
+ * d : Object
+ *     The demo's tables.
+ * f : Object
+ *     The demo's finding.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The record.
+ */
 function finding(d, f) {
   const cite = ([g, n]) => at(g, n), c = f.claude;
   const loop = f.stack.map(([g]) => g).find(g => LOOPS.some(l => l.id === g));
@@ -261,12 +461,44 @@ function finding(d, f) {
   });
 }
 
-/** base × reach × confidence, as the demo works it out. */
+/**
+ * Work out a finding's severity from its base, reach and confidence, as the demo does.
+ *
+ * Parameters
+ * ----------
+ * f : Object
+ *     The demo's finding.
+ *
+ * Returns
+ * -------
+ * string
+ *     `low`, `med` or `high`.
+ */
 function severity(f) {
   const i = SEVERITIES.indexOf(f.base) - (f.reach === 'test') - (f.conf === 'low');
   return SEVERITIES[Math.max(0, i)];
 }
 
+/**
+ * Write the marks a finding puts on the code.
+ *
+ * Parameters
+ * ----------
+ * d : Object
+ *     The demo's tables.
+ * id : string
+ *     The finding's id.
+ *
+ * Returns
+ * -------
+ * Array<Object>
+ *     The marks.
+ *
+ * Raises
+ * ------
+ * Error
+ *     When a line doesn't hold the words that are marked.
+ */
 function marks(d, id) {
   if (CAUSES[id]) {
     const [file, line, step, note] = CAUSES[id];
@@ -280,6 +512,19 @@ function marks(d, id) {
   });
 }
 
+/**
+ * Write a file's content.
+ *
+ * Parameters
+ * ----------
+ * value : Object
+ *     What it holds.
+ *
+ * Returns
+ * -------
+ * string
+ *     JSON, with one space for each level and a line break at the end.
+ */
 const text = value => JSON.stringify(value, null, 1) + '\n';
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {

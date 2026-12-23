@@ -1,72 +1,22 @@
-
-
-
-
-
-
-
-
+/* The map as the demo drew it. `drawing.css` comes later and gives it its look. */
 
 .lg-sw{display:inline-block;justify-self:center;width:12px;height:12px;border-radius:var(--radius-xs)}
 /* wires: colour = what travels on them */
 
-
-
-
-
-
 /* comment boxes */
-
-
-
-
-
-
 
 /* text that sits on a filled shape must not carry the board-coloured halo (it smears on colour) */
 
+/* node card: sub line + detail strip */
 
-/* v4.5 node card: sub line + detail strip */
-
-
-
-
-
-
-
-
-
-
-/* v4.5 connection animation */
-
-
-
-
-
-
-
-
-
-
+/* connection animation */
 
 @keyframes lmflow{to{stroke-dashoffset:-23.5}}
 @keyframes lmflowf{to{stroke-dashoffset:-36}}
 @keyframes lmdraw{0%{stroke-dashoffset:1}90%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:0;opacity:0}}
 @keyframes lmpop{from{opacity:0;transform:scale(.94)}}
 
-
-
-
-/* v4.6 zoomed-out fact chips, NEW chip, layer stepper, pinch hint */
-
-
-
-
-
-
-
-
-
+/* zoomed-out fact chips, NEW chip, layer stepper, pinch hint */
 
 .lstep{display:flex;align-items:center;gap:2px}
 .lstep button{min-width:40px}
@@ -74,16 +24,12 @@
 .tbar>*{flex:none}
 .app.m #bMod,.app.m .dsk-t{display:none}
 
-/* v4.7 phone bands behind the floating header/tabs and toolbar */
+/* phone bands behind the floating header/tabs and toolbar */
 #topband,#botband{display:none}
 .app.m #topband,.app.m #botband{display:block;position:absolute;left:0;right:0;z-index:4;pointer-events:none}
 .app.m #topband{top:0;height:var(--tb,140px);background:linear-gradient(var(--surface-0) calc(100% - 22px),color-mix(in srgb,var(--surface-0) 0%,transparent))}
 .app.m #botband{bottom:0;height:var(--bb,120px);background:linear-gradient(color-mix(in srgb,var(--surface-0) 0%,transparent),var(--surface-0) 22px)}
-/* v4.7 layer transitions */
-
-
-
-
+/* layer transitions */
 
 #fx .veil{pointer-events:none}
 @keyframes lmfadein{from{opacity:0}}
@@ -91,15 +37,9 @@
 
 .ver{font:600 11px var(--font-sans);color:var(--text-success);letter-spacing:.02em}.dsk-ver{margin-left:6px;padding:1px 6px;border:1px solid var(--fill-success);border-radius:var(--radius-sm)}
 
-/* health heat map (v4.9) */
-
-
-
+/* health heat map */
 
 @keyframes hmpulse{50%{opacity:.7}}
-
-
-
 
 .hmdot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:radial-gradient(circle,var(--hm4),var(--hm2) 55%,var(--hm0))}
 #bHeat[aria-pressed="true"]{box-shadow:inset 0 0 0 1.5px var(--hm3)}
@@ -111,20 +51,9 @@
 .heatkey .hmgo b{color:var(--hm4)}
 .app.m .heatkey.on{display:flex;flex-wrap:nowrap;align-items:center;gap:8px;font-size:12px;max-width:none;padding:var(--hk-pad-y-m) var(--hk-pad-x-m);overflow-x:auto;scrollbar-width:none}.app.m .heatkey .note,.app.m .heatkey .hmends{display:none}.app.m .heatkey .hmbar,.app.m .heatkey .hmfield{flex:0 0 44px;width:44px}.app.m .heatkey .hmw{flex-wrap:nowrap;white-space:nowrap}.app.m .heatkey .hmgo{min-height:40px;font-size:12.5px;flex:none;border-radius:var(--hk-in-m)}
 
-/* v4.11: severity is the outline plus a soft glow of its colour (no inner bar); zoomed-out boxes are cards: lit gradient, top highlight, icon well, darker footer for the chips, drop shadow */
+/* severity is the outline plus a soft glow of its colour (no inner bar); zoomed-out boxes are cards: lit gradient, top highlight, icon well, darker footer for the chips, drop shadow */
 
-
-
-
-
-
-
-
-
-
-
-
-/* v4.12: resizable / full-screen inspector, Health tab */
+/* resizable / full-screen inspector, Health tab */
 .rsz{position:absolute;left:0;top:16px;bottom:16px;width:14px;cursor:col-resize;z-index:3;display:flex;align-items:center;justify-content:center;touch-action:none}
 .rsz span{width:4px;height:44px;border-radius:var(--radius-xs);background:var(--border);transition:background .15s,height .15s}
 .rsz:hover span,.rsz:focus-visible span,.app.rsizing .rsz span{background:var(--fill-accent);height:72px}
@@ -152,38 +81,15 @@
 .hwhy{font-size:12.5px;color:var(--text-secondary)}
 .hbar{display:block;height:4px;border-radius:var(--radius-xs);background:var(--border);overflow:hidden}.hbar i{display:block;height:100%}
 .hst{flex:0 0 auto;font-size:12px;color:var(--text-secondary);max-width:90px;text-align:right}
-/* v4.14 heat field, hot wires, score rings */
-
-
-
-
-
-
-
-
-
-
-
-
-
+/* heat field, hot wires, score rings */
 
 .heatkey .hmbar,.hstack{background:linear-gradient(90deg,var(--hm0),var(--hm1),var(--hm2),var(--hm3),var(--hm4))}
 .hfk{margin:4px 0 8px}.hfk .hmends{display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary)}.hfk .hmfield,.heatkey .hmfield{display:block;width:100%;height:8px;border-radius:var(--radius-xs);background:linear-gradient(90deg,transparent,color-mix(in srgb,var(--fill-warning) 50%,transparent) 30%,var(--fill-warning) 55%,var(--fill-danger))}
-/* v4.15 database cylinder, icons, tech stack */
-
-
-
-
-
-
-
-
-
-
+/* database cylinder, icons, tech stack */
 
 .techs h3{font-size:14px;margin:10px 0 4px}.techs ul{margin:4px 0 6px;padding-left:18px;columns:2;font-size:13.5px}.techs .ldot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
 
-/* v4.16 spacing scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 px; panel text at 1.5 line height */
+/* spacing scale: 4 / 8 / 12 / 16 / 20 / 24 / 32 px; panel text at 1.5 line height */
 .panel{line-height:1.5}
 .pane{padding:16px 20px 32px}
 .detail{padding:16px 18px;margin-bottom:18px;border-radius:var(--radius-sm)}
@@ -204,12 +110,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .codep{padding:14px 0}.codep h3{padding:0 16px 8px}.codep .empty{margin:12px 16px}
 .meta{line-height:1.45}
 
-
-
-/* v4.16 brand marks (Simple Icons, CC0) */
-
-
-
+/* brand marks (Simple Icons, CC0) */
 
 .lgt{display:inline-flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;border-radius:var(--radius-xs);background:var(--logo-ground);border:1px solid var(--border);margin-right:8px;vertical-align:-6px}
 .lgt svg{width:14px;height:14px}.lgt.dk svg path{fill:var(--logo-ink)!important}
@@ -240,17 +141,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .sdrift{border-color:var(--fill-warning)}
 .app.m .itabs{overflow-x:auto;scrollbar-width:none;justify-content:flex-start}.app.m .itabs button{flex:0 0 auto;padding:6px 10px}
 
-/* v4.16 module lens: soft region per module (one shape, Bubble Sets style), solid name tab, matching chip on each box */
-
-
-
-
-
-
-
-
-
-
+/* module lens: soft region per module (one shape, Bubble Sets style), solid name tab, matching chip on each box */
 
 .modkey{border-color:var(--border);background:color-mix(in srgb,var(--surface-1) 94%,transparent);gap:6px 6px;max-width:640px;pointer-events:auto}
 .modkey .mkh{font-size:13px;margin-right:4px}
@@ -259,7 +150,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .mkb[aria-pressed=true]{background:var(--mc);color:var(--surface-1)}.mkb[aria-pressed=true] span{color:var(--surface-1)}
 .app.m .modkey.on{display:flex;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;max-width:none;padding:4px 8px}.app.m .mkb{flex:none}
 
-/* v4.16 canvas: the pattern pans and scales with the map (step doubles to stay 14-56 px); four colour choices */
+/* canvas: the pattern pans and scales with the map (step doubles to stay 14-56 px); four colour choices */
 .board{--cv:var(--surface-0);--gd:var(--mat-dot);--gl:color-mix(in srgb,var(--text-secondary) 13%,transparent);--gL:color-mix(in srgb,var(--text-secondary) 24%,transparent);background-color:var(--cv);background-position:var(--gx,0) var(--gy,0)}
 .board[data-bgc=paper]{--cv:var(--paper);--gd:var(--paper-mark);--gl:color-mix(in srgb,var(--paper-mark) 45%,transparent);--gL:var(--paper-mark)}
 .board[data-bgc=slate]{--cv:var(--slate);--gd:var(--slate-mark);--gl:color-mix(in srgb,var(--slate-mark) 45%,transparent);--gL:var(--slate-mark)}
@@ -275,7 +166,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .sw.p-dots{background-image:radial-gradient(circle,var(--text-secondary) 1px,transparent 1.4px);background-size:7px 7px}
 .sw.p-grid{background-image:linear-gradient(color-mix(in srgb,var(--text-secondary) 45%,transparent) 1px,transparent 1px),linear-gradient(90deg,color-mix(in srgb,var(--text-secondary) 45%,transparent) 1px,transparent 1px);background-size:7px 7px}
 .sw.c-neutral{background:var(--surface-0)}.sw.c-paper{background:var(--paper)}.sw.c-slate{background:var(--slate)}.sw.c-blueprint{background:var(--blueprint)}
-/* v4.16 scroll bars in the app's own style: thin, rounded, ink-tinted thumb on a clear track, brighter on hover */
+/* scroll bars in the app's own style: thin, rounded, ink-tinted thumb on a clear track, brighter on hover */
 *{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--text-secondary) 45%,transparent) transparent}
 ::-webkit-scrollbar{width:10px;height:10px}
 ::-webkit-scrollbar-track{background:transparent}
@@ -284,7 +175,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 ::-webkit-scrollbar-thumb:active{background-color:var(--fill-accent)}
 ::-webkit-scrollbar-corner{background:transparent}
 
-/* v4.16b chrome spacing: every floating control gets 8-12 px of air, keycaps are real caps, panels drop below the taller header (desktop) */
+/* chrome spacing: every floating control gets 8-12 px of air, keycaps are real caps, panels drop below the taller header (desktop) */
 .app:not(.m) .hud{padding:var(--hud-pad-d);gap:4px;border-radius:var(--hud-r-d);--hud-in:var(--hud-in-d)}
 .app:not(.m) .hb{min-height:40px;padding:6px 12px;gap:8px}
 .app:not(.m) .hb.sm{min-width:36px;min-height:36px;padding:4px 8px}
@@ -300,25 +191,17 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .dsk-ver{margin-left:8px;padding:2px 8px;border-radius:var(--radius-sm)}
 .pill{padding:2px 9px}
 
-/* v4.17 open-inside button, hover cards, even selection rings */
-
-
+/* open-inside button, hover cards, even selection rings */
 
 #tip{position:fixed;z-index:90;max-width:280px;pointer-events:none;opacity:0;transform:translateY(4px);transition:opacity .12s,transform .12s;background:var(--text-primary);color:var(--surface-1);border-radius:var(--radius-sm);padding:10px 12px;box-shadow:var(--shadow-float);font-size:13px;line-height:1.45}
 #tip.on{opacity:1;transform:none}#tip b{display:block;font-weight:600;font-size:13.5px}#tip span{display:block;margin-top:2px;opacity:.82}
 
-
-
 .menu .cvseg{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}.menu .cvseg button{min-width:0;padding:6px 2px;gap:6px}.menu .cvseg button::after{content:none!important}
 .menu .cvseg .sw{width:100%;max-width:40px;height:24px}
 
-/* v4.18 flow dots contrast with every wire colour: a light capsule with a dark rim, instead of the wire's own colour */
+/* flow dots contrast with every wire colour: a light capsule with a dark rim, instead of the wire's own colour */
 
-
-
-
-/* v4.20 wire toggles */
-
+/* wire toggles */
 
 .wpop{position:fixed;z-index:45;width:340px;padding:var(--wpop-pad)}
 .wph .hb,.wact .hb{border-radius:var(--wpop-in)}
@@ -335,26 +218,14 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .tool.dot{position:relative}.tool.dot::after{content:"";position:absolute;top:8px;right:6px;width:7px;height:7px;border-radius:50%;background:var(--fill-warning)}
 .app.m #bWires{display:none}
 
-/* v4.20 depth: soft layered shadows instead of an offset shadow rect (which read as a misaligned border) */
-
-
-
-
+/* depth: soft layered shadows instead of an offset shadow rect (which read as a misaligned border) */
 
 .wpop,.menu,#tip{box-shadow:var(--shadow-lv4)}
-/* v4.20 module badges in the same language as the other chips: neutral pill, module colour as a dot; the tab is a tinted pill with a coloured rim */
-
-
-
-
-
+/* module badges in the same language as the other chips: neutral pill, module colour as a dot; the tab is a tinted pill with a coloured rim */
 
 /* path preview: comment boxes, module regions and loop outlines step back with everything else */
 
-
-
-
-/* v4.20 selection bar and hover cards use the same glass surface as the other floating panels (no inverted white block in dark) */
+/* selection bar and hover cards use the same glass surface as the other floating panels (no inverted white block in dark) */
 .seltb{background:var(--float);color:var(--text-primary);border:var(--seltb-bw) solid var(--border);padding:var(--seltb-pad);gap:4px;border-radius:var(--seltb-r);box-shadow:var(--shadow-lv4)}
 .seltb button{padding:6px 12px}.seltb button:hover{background:var(--bg-accent)}
 #tip{background:var(--float);color:var(--text-primary);border:1px solid var(--border)}
@@ -369,7 +240,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .wkey .k-dot{stroke:var(--text-primary);stroke-width:4}
 .wpop{max-height:calc(100vh - 140px);overflow:auto}
 
-/* v4.20b system switcher: the whole root title is the dropdown on the System layer; deeper, a full-size chevron button sits beside it */
+/* system switcher: the whole root title is the dropdown on the System layer; deeper, a full-size chevron button sits beside it */
 .crumbs .sysdd{display:inline-flex;align-items:center;gap:8px;color:var(--text-primary)!important;padding:6px 8px 6px 10px!important;min-height:36px;border-radius:var(--radius-sm)}
 .crumbs .sysdd b{padding:0}.crumbs .sysdd .lyr{margin-left:0}
 .crumbs .sysdd:hover,.crumbs .sysb:hover{background:var(--bg-accent)!important}
@@ -380,7 +251,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 
 #cvmenu .cvs.flash{animation:cvflash 1.2s ease-out}@keyframes cvflash{0%,40%{background:var(--bg-accent);border-radius:var(--radius-sm)}}
 
-/* v4.22 zoom bar: the % shows a chevron so it reads as a menu; canvas background has its own button after a divider */
+/* zoom bar: the % shows a chevron so it reads as a menu; canvas background has its own button after a divider */
 #zpct{display:inline-flex;align-items:center;gap:4px;padding:2px 6px 2px 8px!important}
 #zpct .zchev{width:11px;height:11px;flex:none}#zpct .zchev path{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #bCanvas svg{width:18px;height:18px}
@@ -388,7 +259,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 
 #nav .bar .vsep{display:block;width:1px;align-self:stretch;margin:6px 6px;background:var(--border-strong)}
 
-/* v4.23 minimap (VS Code style) */
+/* minimap (VS Code style) */
 #nav .mini{width:232px;height:auto;padding:0;overflow:hidden;border-radius:var(--radius-sm);cursor:pointer;touch-action:none;box-shadow:var(--shadow-float);background:var(--float);border:1px solid var(--border)}
 #nav .mini svg{display:block;width:232px;height:100%}
 #nav .mini:focus-visible{outline:2px solid var(--fill-accent);outline-offset:2px}
@@ -403,7 +274,7 @@ details{margin:10px 0}summary{min-height:34px;display:flex;align-items:center;ga
 .mini.mmdrag{cursor:grabbing}
 .mini.mmall .mmv{fill:transparent;stroke:color-mix(in srgb,var(--text-primary) 25%,transparent);stroke-dasharray:3 3}
 
-/* v4.24 keycaps: none on touch-only devices or the phone layout */
+/* keycaps: none on touch-only devices or the phone layout */
 @media (hover:none) and (pointer:coarse){kbd{display:none!important}}
 .app.m kbd{display:none!important}
 

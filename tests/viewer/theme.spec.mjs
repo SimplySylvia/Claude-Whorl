@@ -1,8 +1,33 @@
-// PRD.md, "Look": dark by default, with a setting for light or whatever the system uses.
+/** Dark, light and system themes. */
+
 import { expect, test } from '@playwright/test';
 import { openBuilt, settled } from './pages.mjs';
 
+/**
+ * Read the theme the page is in.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ *
+ * Returns
+ * -------
+ * Promise<string>
+ *     `dark` or `light`.
+ */
 const theme = page => page.evaluate(() => document.documentElement.dataset.theme);
+
+/**
+ * Choose a theme in the menu.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ * name : string
+ *     `dark`, `light` or `system`.
+ */
 const pick = async (page, name) => { await page.locator('.brand').click(); await page.locator(`[data-theme-set=${name}]`).click(); };
 
 test('it is dark, even on a light system', async ({ page }) => {

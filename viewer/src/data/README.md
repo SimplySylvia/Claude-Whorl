@@ -1,0 +1,57 @@
+# data: the map this page shows
+
+Reads `graph.json` and `findings.json`, whose format is in [`engine/schema`](../../../engine/schema/), and turns them into
+the tables the rest of the viewer works from. Nothing here imports from another folder.
+
+| File | What it holds |
+| --- | --- |
+| [`index.js`](index.js) | The map this page shows, as the tables the viewer reads. `README.md` says what each one holds. |
+| [`load.js`](load.js) | Turn graph.json and findings.json into the short-keyed tables the viewer reads. |
+
+## The tables
+
+The names and keys are short because the v4.28 demo's drawing code came over with them. An id written `picture#box` names a
+box anywhere on the map. Inside a picture, a box's id stands alone.
+
+| Table | Keyed by | What it holds |
+| --- | --- | --- |
+| `G` | picture | The pictures, below |
+| `F` | a list | The findings, below |
+| `RULES` | rule | `t`, its title, and `lim`, what it can't see |
+| `MARKS` | finding | The lines it points at: `f` file, `l` line or `span` from and to, `k` kind (`cause`, `effect`, `missing`, `guard`), `n` step, `t` the words, `note` |
+| `RTEV` | finding | What production showed about it |
+| `CODE` | file | `start`, the number of its first line, and `lines` |
+| `BLAST` | picture | The boxes this branch touches |
+| `TECH` | service | What it is built with: `l` language, `s` stack, `rt` where it runs |
+| `REPO` | service | `[name, path, manifest]` of the repo it lives in |
+| `SYSLOGO`, `SYSICO` | service | Its logo, and its pictogram |
+| `SMW` | `picture#box` | The state a box writes: `[machine, to, where, from]` |
+| `SMLOOP` | `picture#box` | The state a loop writes: `[machine, from, to]` |
+| `SMSYS` | service | The state machines it takes part in |
+| `SMFN` | function's picture | `[machine, summary, 'crit']` for each it changes, the last only when nothing guards the change |
+| `SMFNS` | function's picture | The same in a few words |
+| `RT` | `picture#box` | Production numbers: `p95` ms, `rps` calls a second, `err` %, `budget` ms, `note` |
+| `RTE` | `picture#from>to` | Calls a second along a wire |
+| `LOGS` | `picture#box` | `[level, count, pattern]` for each kind of log line |
+| `DBQ` | `from>to` | The query on a wire of the Data view: `sql`, `calls`, `p95`, `plan`, `logic`, `issue`, `sm` |
+| `QCHIP` | `picture#box` | `[text, severity]` of the query chip beside a box |
+| `TABLES` | table | `cols`, `idx`, `note`, and `sm`, the state machine it stores |
+| `TRACE` | one | The slowest trace: `total` ms and `spans`, each `[service, name, start, length, box, failed, depth]` |
+| `PLAY` | play-through | `title`, `src`, `sm` and `steps` |
+| `INTEG` | a list | Where production data comes from |
+
+A **picture** has `layer` (0 System, 1 Flow, 2 Function, 3 Loop), `title`, `nodes`, `edges`, and where they apply `lens` (`state`,
+`index` or `data`), `file`, `start`, `codeOf` (the picture whose code it shares), `comments` (its groups) and, for a state
+machine, `init`, `score`, `scoreWhy` and `flags`.
+
+A **box** has `id`, `label`, `sub`, `kind`, `x` and `y` (its column and row), `lines` (from and to in the file), `child` or `flows`
+(what it opens), and flags such as `io`, `possible`, `terminal` and `dead`.
+
+A **wire** has `f` and `t` (from and to), `k` (its kind), `l` (its label), `max` (a loop's limit) and flags such as `trace` and `ung`
+(unguarded).
+
+A **finding** has `id`, `rule`, `title`, `file`, `stack` (the boxes it touches on each layer), `path` (its steps), `why`, `conf`, `reach`,
+`base` (its severity before those two count), `status`, `isNew` and `claude` (what the agent wrote).
+
+Names that begin with `_`, such as `_lay` on a picture or `_pts` on a wire, aren't data. `layout/` adds them once it has worked
+them out.

@@ -1,5 +1,9 @@
-// What the checks find that the v4.28 demo has too. The port keeps the demo as it is, so these are written down here instead of
-// fixed.
+/**
+ * What the checks find that the v4.28 demo has too. The port keeps the demo as it is, so these are written down here
+ * instead of fixed.
+ */
+
+/** A pattern for each known problem, and what it is. */
 const KNOWN = [
   // Overlaps
   [/^system, .*wire ow→s3 through label "order\.paid"$/, 'desktop: the Order worker → Receipts wire passes under a label'],
@@ -12,4 +16,17 @@ const KNOWN = [
   [/^target-size: .*(\.gdot|title="[^"]+ \(WH\d+\w?\)")/, 'the dots beside the code that open another finding'],
 ];
 
+/**
+ * Leave out the known problems.
+ *
+ * Parameters
+ * ----------
+ * found : Array<string>
+ *     What a check found.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     What is new.
+ */
 export const unknown = found => found.filter(line => !KNOWN.some(([pattern]) => pattern.test(line)));

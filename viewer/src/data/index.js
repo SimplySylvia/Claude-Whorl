@@ -1,18 +1,31 @@
-// The map this page shows. `data.js`, which sits beside index.html, puts both files on `window.WHORL` before this runs.
-// A classic script rather than fetch(), because a page opened from disk (file://) may not fetch its neighbours.
+/**
+ * The map this page shows, as the tables the viewer reads. `README.md` says what each one holds.
+ *
+ * Notes
+ * -----
+ * `data.js`, which sits beside index.html, puts both files on `window.WHORL` before this runs. It is a script and not
+ * a `fetch()`, because a page opened from disk may not fetch its neighbours.
+ */
+
 import { load } from './load.js';
 
 const { graph, findings, at } = window.WHORL;
+/** Every table, from `load`. */
 const tables = load(graph, findings);
 
+/** The app the map is of: its name, commit and branch. */
 export const APP = graph.app;
 /** Where to start: the id of a picture, a box or a finding. */
 export const START = at;
-/** The sample app from the demo, which also gets the demo's invented console sessions and notes. */
+/** Whether this is the demo's sample app, which also gets the demo's invented notes. */
 export const SAMPLE = graph.graph_rev === 'shopfront-1';
+/** How many loops the map has. */
 export const LOOPS = graph.loops.length;
 
+/** The names of the four layers, from the top. */
 export const LAYERS = ['System', 'Flow', 'Function', 'Loop'];
+
+/** The tables, by the short names the demo gave them. `README.md` says what each one holds. */
 export const {
   G,
   F,
@@ -41,11 +54,39 @@ export const {
   PLAY,
 } = tables;
 
+/**
+ * Find the first picture that passes a test.
+ *
+ * Parameters
+ * ----------
+ * test : Function
+ *     Takes a picture.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     The picture's id.
+ */
 const first = test => Object.keys(G).find(id => test(G[id]));
-/** The pictures the view switch goes to. Any of them can be missing. */
+
+/** The picture the Data view opens. A map with no database has none. */
 export const DATA_MAP = first(g => g.lens === 'data');
+/** The picture the States view opens. A map with no state machine has none. */
 export const STATES_MAP = first(g => g.lens === 'index');
+/** The picture to open on a map with no System picture. */
 export const FIRST_FLOW = first(g => g.layer === 1 && !g.lens) ?? first(g => !g.lens);
 
-/** Which play-through to start with on this picture: one that names it, or the first. */
+/**
+ * Choose the play-through to start with on a picture: one that names it, or the first.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     The picture's id.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     The play-through's id.
+ */
 export const PLAYFOR = gid => tables.PLAYFOR[gid] ?? Object.keys(PLAY)[0];
