@@ -486,7 +486,7 @@ Read left to right: each box names the gate that must pass before the next phase
 
 Goal: an installable plugin that opens the viewer on the Shopfront fixture, loaded from `graph.json`, with v4.28's behaviour and the design system's look.
 
-1. Scaffold the repo per the layout above: `plugin.json`, `marketplace.json`, empty agents and skills with frontmatter, `hooks/hooks.json`, `.gitattributes`, `CLAUDE.md`, `PRD.md`, CI running `claude plugin validate --strict`, pytest, bats and shellcheck on Linux and macOS.
+1. Scaffold the repo per the layout above: `plugin.json`, `marketplace.json`, empty agents and skills with frontmatter, `hooks/hooks.json`, `.gitattributes`, `CLAUDE.md`, `PRD.md`, CI running `claude plugin validate --strict`, pytest, bats and shellcheck on Linux, bats again under bash 3.2, and macOS before a release.
 2. Write `engine/schema/graph.schema.json` and `findings.schema.json` from the Data model section; add a validator command `whorl validate`.
 3. Extract the prototype's sample data into `fixtures/shopfront/graph.json` and `findings.json` (rename LM ids to WH), and make them pass the schemas.
 4. Port the viewer into `viewer/src/` along the prototype's section banners; add `build.mjs` (esbuild) to emit one self-contained `dist/index.html`; replace `const G=` with a loader. Keep the prototype's styles for this step, so a screenshot diff against v4.28 proves the port changed nothing.

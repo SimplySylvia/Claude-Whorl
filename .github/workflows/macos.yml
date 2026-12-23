@@ -1,0 +1,41 @@
+name: macOS
+
+# GitHub's macOS runners queue for a long time, so they don't run on every change. A release is the only thing that edits
+# CHANGELOG.md (CONTRIBUTING.md, "Releasing"), so that is what starts this. To run it on any branch:
+#   gh workflow run macos.yml --ref <branch>
+on:
+  push:
+    branches: [main]
+    paths: [CHANGELOG.md, .github/workflows/macos.yml]
+  pull_request:
+    paths: [CHANGELOG.md, .github/workflows/macos.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: shellcheck + pytest + bats (macOS)
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: brew install bats-core shellcheck jq
+      - name: Install pytest
+        run: python -m pip install pytest jsonschema
+      - name: shellcheck
+        run: |
+          files=$(ls hooks/*.sh engine/whorl assets/src/*.sh 2>/dev/null || true)
+          shellcheck $files
+      - name: pytest
+        run: if [ -d engine ]; then pytest engine/; else echo "no engine/ yet"; fi
+      - name: bats
+        run: bats -r tests/

@@ -14,24 +14,15 @@ concurrency:
 
 jobs:
   test:
-    name: shellcheck + pytest + bats (${{ matrix.os }})
-    strategy:
-      fail-fast: false
-      matrix:
-        # macOS runs the hooks under its system bash 3.2, the oldest bash Whorl supports.
-        os: [ubuntu-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
+    name: shellcheck + pytest + bats
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-      - name: Install tools (Linux)
-        if: runner.os == 'Linux'
+      - name: Install tools
         run: sudo apt-get update && sudo apt-get install -y bats shellcheck jq
-      - name: Install tools (macOS)
-        if: runner.os == 'macOS'
-        run: brew install bats-core shellcheck jq
       - name: Install pytest
         run: python -m pip install pytest
       - name: shellcheck
@@ -56,3 +47,22 @@ jobs:
         run: npm install -g @anthropic-ai/claude-code
       - name: Validate plugin and marketplace
         run: assets/src/validate-strict.sh .
+
+  # Bash 3.2 is the oldest bash Whorl supports, because macOS ships it. GitHub's macOS runners queue for a long time, so
+  # they run only for a release (macos.yml), and this stands in for them on every other change.
+  bash32:
+    name: bats (bash 3.2)
+    runs-on: ubuntu-latest
+    container: bash:3.2
+    steps:
+      # Before the checkout, which needs git to make a real clone. The image's own bash comes first on the PATH, so
+      # bats and every "#!/usr/bin/env bash" script use it, whatever bash the bats package brings.
+      - name: Install tools
+        run: apk add --no-cache bats coreutils git jq python3
+      - uses: actions/checkout@v4
+      - name: Trust the checkout
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+      - name: This is bash 3.2
+        run: env bash -c 'echo "$BASH_VERSION"; case "$BASH_VERSION" in 3.2.*) ;; *) exit 1 ;; esac'
+      - name: bats
+        run: bats -r tests/
