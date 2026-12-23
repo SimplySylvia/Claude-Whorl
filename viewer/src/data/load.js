@@ -40,7 +40,7 @@ function pictures(graph) {
       layer: +g.layer[1], title: g.title, lens: LENS[g.kind], seed: g.seed, file: g.file, start: g.start_line, codeOf: g.code_of,
       comments: g.regions?.map(r => tidy({ id: r.id, title: r.title, ids: r.nodes.map(local), c: r.tint, src: r.source })),
       init: m?.initial, score: m?.score, scoreWhy: m?.score_why, flags: m?.flags,
-      code: graph.sources?.[g.file]?.lines, nodes: [], edges: [],
+      code: g.start_line && graph.sources?.[g.file]?.lines, nodes: [], edges: [],
     });
   }
   for (const n of graph.nodes) {
