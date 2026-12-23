@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { readDemo, renameIds } from '../../fixtures/shopfront/from-demo.mjs';
+import { readDemo, renameIds, surface } from '../../fixtures/shopfront/from-demo.mjs';
 import { load } from '../../viewer/src/data/load.js';
 
 const at = name => fileURLToPath(new URL(`../../fixtures/shopfront/${name}`, import.meta.url));
@@ -14,14 +14,16 @@ test('the fixture is what the demo produces, byte for byte', () => {
   execFileSync(process.execPath, [at('from-demo.mjs'), '--check'], { stdio: 'pipe' });
 });
 
-const demo = renameIds(readDemo()), loaded = load(read('graph.json'), read('findings.json'));
-
-// Left out on purpose: the key of the demo's fix preview. Whorl surfaces issues and never previews a fix.
-for (const f of demo.F) delete f.fix;
+const demo = surface(renameIds(readDemo())), loaded = load(read('graph.json'), read('findings.json'));
 
 for (const table of Object.keys(demo)) {
   test(`loading the fixture gives back the demo's ${table}`, () => assert.deepEqual(loaded[table], demo[table]));
 }
+
+test('no finding says what to write instead', () => {
+  const said = JSON.stringify(read('findings.json').findings);
+  assert.doesNotMatch(said, /missing: |\bfix(es)? |\b(Add|Move|Use|Stop|Cap|Collapse|Derive|Type|Fetch) [a-z]/);
+});
 
 test('no LM rule id is left', () => {
   for (const name of ['graph.json', 'findings.json']) assert.doesNotMatch(fs.readFileSync(at(name), 'utf8'), /\bLM\d|\blm-/);

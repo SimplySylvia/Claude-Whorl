@@ -62,10 +62,70 @@ const CAUSES = {
   'wh-s304': ['web/CartPage.tsx', 41, 1, 'the view branches on null, not on a status'],
 };
 
+// The demo's sample tells the reader what to write instead. Whorl says what is wrong and what is absent, and stops there
+// (PRD.md, "Whorl surfaces, it does not fix"), so these replace that wording: a finding's reading, its "missing" mark, or a
+// line of what was matched.
+const SURFACED = {
+  'wh-7f3a': {
+    missing: 'nothing limits the attempts, or tells a decline from an outage',
+    answer: ['What does the caller do with an error?', 'POST /checkout maps a thrown error to 402 (checkout.ts:40), so it could show "Card declined". It never gets one: chargeCard does not throw while it is retrying.'],
+  },
+  'wh-91c2': { missing: 'nothing varies the delay between attempts' },
+  'wh-a40e': { reading: 'The three retry layers multiply. One click on Pay can start three server-side loops that never end, each making up to 3 network calls per pass. No layer knows that the others retry.' },
+  'wh-2b77': {
+    missing: 'nothing counts how often a job has gone round',
+    reading: "A declined card is republished as a fresh order.created event, captured again, declined again, forever. The queue's maxDeliveries limit does not apply because each publish is a new message, and nothing in the payload says it has been round before.",
+  },
+  'wh-0d19': {
+    missing: 'nothing at the head of the loop checks for a shutdown',
+    reading: 'On a deploy, the worker keeps pulling new jobs until it is killed, so the job in hand can be cut off half done.',
+  },
+  'wh-55d0': {
+    missing: 'nothing waits when the queue is empty',
+    reading: 'An empty queue makes this spin at full CPU and hammer the broker, because pull returns at once and the loop goes straight back to it.',
+  },
+  'wh-c3e8': {
+    missing: 'nothing fetches the products together',
+    reading: 'A 20-item order makes 41 round trips: one for the order, then a product query and a tax lookup for each item. The time grows with the size of the order.',
+  },
+  'wh-e612': { reading: "applyDiscounts returns a new array every time, so the effect re-runs on every render: an endless render loop that pins the tab's CPU." },
+  'wh-7a01': { missing: 'nothing clears this interval when the page closes' },
+  'wh-3f90': {
+    missing: 'nothing notices a repeated cursor or a long run of pages',
+    reading: 'If the supplier ever returns the same cursor, the nightly job loops until the next deploy.',
+  },
+  'wh-d201': { reading: 'Every cart check reads the whole carts table. It is most of the time spent in Validate cart, and it makes the Cart service the second slowest box on the checkout path.' },
+  'wh-d202': { reading: 'A second delivery of the same event moves an order that has already shipped back to PAID. The order.created feedback loop (WH019) makes second deliveries common.' },
+  'wh-s301': { reading: 'If someone logs out while the token is being refreshed, the refresh still finishes and stores a new token, so they are signed in again with loggedOut set.' },
+  'wh-s302': { reading: "cancel.ts takes status as a plain string, so the compiler doesn't notice the spelling. The 212 orders written this way are skipped by every switch over status, and by any query for CANCELLED." },
+  'wh-s303': {
+    why: [1, 'WH034 writes a state one letter away from it, CANCELED.'],
+    reading: 'Every reader of CANCELLED waits for a state that no code here writes. Another service could be setting it; nothing in this repo shows that.',
+  },
+  'wh-s304': { reading: 'When prices arrive after an error, both are set and the page shows the error over a cart that loaded.' },
+};
+
+/** The demo's data in Whorl's words. It changes nothing but the wording listed above, and drops the key of the fix preview. */
+export function surface(demo) {
+  for (const f of demo.F) {
+    delete f.fix;
+    const words = SURFACED[f.id] ?? {};
+    if (words.reading) f.claude.text = words.reading;
+    if (words.why) f.why[words.why[0]] = words.why[1];
+    if (words.answer) f.qa[2].splice(0, 2, ...words.answer);
+    for (const m of demo.MARKS[f.id] ?? []) {
+      if (m.k !== 'missing') continue;
+      if (!words.missing) throw new Error(`${f.id}: no wording for what is missing at ${m.f}:${m.l}`);
+      m.note = words.missing;
+    }
+  }
+  return demo;
+}
+
 const SEVERITIES = ['low', 'med', 'high'];
 
 export function toWhorl(demo) {
-  const d = renameIds(demo);
+  const d = surface(renameIds(demo));
   const graphs = [], nodes = [], edges = [], machines = [];
 
   for (const [id, g] of Object.entries(d.G)) {

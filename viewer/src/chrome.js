@@ -8,7 +8,6 @@ import { outline } from './outline.js';
 import { panel } from './findings.js';
 import { insets, itabs, placeSel } from './shell.js';
 import { LN, vseg } from './views.js';
-import { FIXMARKS } from './demo/sample.js';
 import { OVLEG, codeHTML } from './source.js';
 
 /* ================= CHROME AROUND THE MAP ================= */
@@ -240,8 +239,7 @@ export function codePanel() {
       `<p class="empty">No code at the ${LAYERS[gr.layer]} layer. Open a Function or Loop box to see its source here, with the trouble overlays.</p>`;
     return;
   }
-  const f = F.find(x => x.id === S.sel),
-    after = (S.fixed || S.preview === 'after') && c.src === 'fn-chargeCard';
+  const f = F.find(x => x.id === S.sel);
   const fw = f && visible(f) ? witness(f, S.cur) : null,
     wl = new Set(),
     hv = new Set();
@@ -251,14 +249,13 @@ export function codePanel() {
   let marks = [],
     sev = null;
   if (S.ov) {
-    if (after) marks = FIXMARKS;
-    else if (f && visible(f) && (MARKS[f.id] || []).some(m => m.f === c.file)) {
+    if (f && visible(f) && (MARKS[f.id] || []).some(m => m.f === c.file)) {
       marks = MARKS[f.id];
       sev = status(f) === 'open' ? sevOf(f).s : 'low';
     }
   }
   const other =
-    S.ov && !after
+    S.ov
       ? F.filter(x => isOpen(x) && x.id !== (f && f.id))
           .map(x => {
             const m = (MARKS[x.id] || []).find(m => m.f === c.file && m.k === 'cause');
@@ -267,5 +264,5 @@ export function codePanel() {
           .filter(Boolean)
       : [];
   $('codep').innerHTML =
-    `<h3>${esc(c.file)}${after ? ' · after fix' : ''}</h3><div class="ovleg"><label><input type="checkbox" id="ovt" ${S.ov ? 'checked' : ''}> Trouble overlays</label>${S.ov ? OVLEG : ''}</div>${codeHTML({ start: c.start, lines: c.lines }, { file: c.file, marks, sev, cur: S.step, other, witness: wl, hover: hv })}${S.ov && other.length ? '<p class="note" style="padding:0 12px">Gutter shapes mark other findings in this file. Click one to open it.</p>' : ''}`;
+    `<h3>${esc(c.file)}</h3><div class="ovleg"><label><input type="checkbox" id="ovt" ${S.ov ? 'checked' : ''}> Trouble overlays</label>${S.ov ? OVLEG : ''}</div>${codeHTML({ start: c.start, lines: c.lines }, { file: c.file, marks, sev, cur: S.step, other, witness: wl, hover: hv })}${S.ov && other.length ? '<p class="note" style="padding:0 12px">Gutter shapes mark other findings in this file. Click one to open it.</p>' : ''}`;
 }

@@ -46,9 +46,8 @@ import {
   zoomSel,
   zoomTo,
 } from './shell.js';
-import { detail, panel, shown } from './findings.js';
-import { MER, drawer, runScen } from './console.js';
-import { DIFF } from './demo/sample.js';
+import { detail, handoff, panel, shown } from './findings.js';
+import { MER, drawer } from './console.js';
 import { LN, MODES, playClose, playGo, playOpen, playToggle, setMode } from './views.js';
 import { ensureLayout, segHits } from './layout.js';
 
@@ -100,8 +99,6 @@ export function pickFinding(id) {
   S.ask = null;
   S.askA = null;
   S.dis = null;
-  S.fixOpen = false;
-  S.rej = false;
   const inStack = f.stack.some(s => s[0] === S.cur);
   if (inStack) {
     render();
@@ -113,34 +110,14 @@ export function pickFinding(id) {
 }
 function act(a) {
   const f = F.find(x => x.id === S.sel);
-  if (a === 'preview') {
-    if (S.dtab === 'term' && !f) return;
-    S.sel = 'wh-7f3a';
-    S.fixOpen = !S.fixOpen || !!(a && !f);
-    if (!S.fixOpen) S.preview = null;
-    const last = 'lp-charge';
-    S.drill = true;
-    S.itab = 'find';
-    if (S.mobile && S.snap !== 'full') S.snap = 'full';
-    else S.rp = true;
-    layout();
-    if (S.cur !== last) setGraph(last);
-    else {
-      render();
-      ui();
-    }
-    setTimeout(() => {
-      const p = [...$('detail').querySelectorAll('.pop')].pop();
-      $('ibody').scrollTop = S.fixOpen && p ? p.offsetTop - 12 : 0;
-    }, 0);
-  } else if (a === 'fixc') copy(`/whorl:fix ${f.id}`, 'the fix command');
+  if (a === 'handoff') copy(handoff(f), 'the finding, with its evidence');
   else if (a === 'ask') {
     S.ask = S.ask === f.id ? null : f.id;
     S.askA = null;
     detail();
   } else if (a === 'copyask')
     copy(
-      `Using whorl, explain finding ${f.id} (${f.rule}, ${f.file}). Is it real, what calls it, and what would a safe fix change?`,
+      `Using whorl, explain finding ${f.id} (${f.rule}, ${f.file}). Is it real, what calls it, and what does it lead to?`,
       'the prompt',
     );
   else if (a === 'dismiss') {
@@ -157,21 +134,6 @@ function act(a) {
     ui();
     toast('Restored. It will show on the next rebuild too.');
   } else if (a === 'mer') copy(MER(), 'Mermaid for this layer');
-  else if (a === 'accept') {
-    S.fixed = true;
-    S.fixOpen = false;
-    S.preview = null;
-    render();
-    ui();
-    drawer();
-    toast('Fix merged. WH012a, WH016 and WH020 are fixed; the map is redrawn from the new graph.');
-  } else if (a === 'reject') {
-    S.rej = true;
-    detail();
-  } else if (a === 'rejx') {
-    S.rej = false;
-    detail();
-  } else if (a === 'copypatch') copy(DIFF.map(([k, t]) => k + t).join('\n'), 'the patch');
   else if (a === 'ctx') {
     openCons('ctx');
   } else if (a === 'back') {
@@ -695,7 +657,7 @@ function place(id) {
 export function init() {
   document.addEventListener('click', e => {
     const t = e.target.closest(
-      '[data-trail],[data-f],[data-go],[data-enter],[data-stack],[data-step],[data-act],[data-tab],[data-fk],[data-inview],[data-group],[data-q],[data-pv],[data-dt],[data-scen],[data-mini],[data-sib],[data-from],[data-copy],[data-key]',
+      '[data-trail],[data-f],[data-go],[data-enter],[data-stack],[data-step],[data-act],[data-tab],[data-fk],[data-inview],[data-group],[data-q],[data-dt],[data-mini],[data-sib],[data-from],[data-copy],[data-key]',
     );
     if (!t) return;
     const d = t.dataset;
@@ -744,10 +706,6 @@ export function init() {
     } else if (d.q !== undefined) {
       S.askA = +d.q;
       detail();
-    } else if (d.pv) {
-      S.preview = d.pv === 'after' ? 'after' : null;
-      render();
-      ui();
     } else if (d.dt) {
       if (d.dt === 'toggle') {
         S.cons = false;
@@ -756,8 +714,6 @@ export function init() {
         S.dtab = d.dt;
         drawer();
       }
-    } else if (d.scen) {
-      runScen(d.scen);
     } else if (d.mini) {
       if (S.cur !== 'system') setGraph('system', { node: d.mini });
       else {
@@ -773,8 +729,7 @@ export function init() {
       S.trail = [...defaultTrail(gg), S.cur];
       render();
       ui();
-    } else if (d.copy === 'pr') copy(S._pr, 'Mermaid');
-    else if (d.key && t.getAttribute('role') === 'treeitem') {
+    } else if (d.key && t.getAttribute('role') === 'treeitem') {
       putOSEL(d.key);
       const r = OROWS.find(r => r.it.key === d.key);
       if (r && r.has && e.target.closest('.tw')) {
@@ -799,17 +754,6 @@ export function init() {
       render();
       ui();
       toast(`Dismissed as “${r}”. It stays dismissed after rebuilds.`);
-    }
-    if (e.target.id === 'rejf') {
-      const n = $('rr').value.trim();
-      ST[f.id] = 'dismissed';
-      f.dismiss = { reason: "Won't fix", note: n || 'fix rejected', by: 'you · just now' };
-      S.rej = false;
-      S.fixOpen = false;
-      S.preview = null;
-      render();
-      ui();
-      toast('Fix rejected. The finding is marked won’t fix.');
     }
   });
   document.addEventListener('change', e => {

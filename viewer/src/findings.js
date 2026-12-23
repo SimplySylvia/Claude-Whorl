@@ -19,7 +19,6 @@ import { F, G, LOOPS, MARKS, RULES, SAMPLE } from './data/index.js';
 import { LANG, LANGLOGO, logoOf, logoTag, sevIcon, techOf } from './map.js';
 import { excerptFor, hlLine } from './source.js';
 import { LN, nodeExtra, rtEv } from './views.js';
-import { DIFF, FIXED } from './demo/sample.js';
 
 /* ================= FINDINGS PANEL ================= */
 const TABS = [
@@ -122,16 +121,14 @@ export function detail() {
       h += `<div class="fact"><div class="lab"><b>Dismissed</b> · ${esc(f.dismiss.by)}</div>${esc(f.dismiss.reason)}: ${esc(f.dismiss.note)}</div>`;
     h += `<div class="fact"><div class="lab"><b>Fact</b><span class="pill base">script · deterministic</span><span>whorl rules run · ${f.rule}</span></div>
    <p style="margin:4px 0;font-weight:600;font-size:14px">Why this fired</p><ol class="steps">${f.path.map((p, i) => `<li><button data-step="${i}" aria-pressed="${S.step === i}">${esc(p[2])}</button> <span class="meta">${esc(G[p[0]].title)}</span></li>`).join('')}</ol>
-   ${S.ov && MARKS[f.id] ? `<p style="margin:8px 0 0;font-weight:600;font-size:14px">Where in the code</p>${excerptFor(f)}<p class="note" style="margin:4px 0 0">Numbers match the steps above. Wavy: cause. Dotted: consequence. Dashed box: the guard that is missing. Click a mark to light its step.</p>` : ''}
+   ${S.ov && MARKS[f.id] ? `<p style="margin:8px 0 0;font-weight:600;font-size:14px">Where in the code</p>${excerptFor(f)}<p class="note" style="margin:4px 0 0">Numbers match the steps above. Wavy: cause. Dotted: consequence. Dashed box: what is not there. Click a mark to light its step.</p>` : ''}
    <p style="margin:8px 0 2px;font-weight:600;font-size:14px">Facts the rule matched</p><ul class="why">${f.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
    <details><summary>Why it might be wrong</summary><ul class="why">${R.lim.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div>`;
     h += rtEv(f);
     const c = f.claude;
     h += `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill" style="color:var(--new)">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${esc(c.fp)}</p>` : ''}<p>${esc(c.text)}</p><p class="note">Cites ${c.cites.map(citeBtn).join(', ')}</p></div>`;
     h += `<div class="acts">`;
-    if (FIXED.has(f.id) && !S.fixed && st === 'open')
-      h += `<button class="go" data-act="preview">${S.fixOpen ? 'Hide fix preview' : 'Preview fix'}</button>`;
-    if (st === 'open') h += `<button class="go2" data-act="fixc">Fix with Claude</button>`;
+    h += `<button class="go" data-act="handoff">Copy for Quorum</button>`;
     h += `<button class="go2" data-act="ask">Ask Claude</button>`;
     if (st === 'open' || st === 'baselined') h += `<button class="go2" data-act="dismiss">Dismiss…</button>`;
     if (st === 'dismissed') h += `<button class="go2" data-act="restore">Restore</button>`;
@@ -149,7 +146,6 @@ export function detail() {
       }
       h += `<button class="go2" data-act="copyask">Copy prompt for Claude Code</button></div>`;
     }
-    if (S.fixOpen && FIXED.has(f.id) && !S.fixed) h += fixPreview();
     $('detail').innerHTML = h;
     return;
   }
@@ -179,11 +175,20 @@ export function detail() {
   $('detail').innerHTML =
     `<h2>${esc(gr.title)}</h2><p>${here.length ? `${here.length} finding${here.length > 1 ? 's' : ''} at this layer.` : 'No findings at this layer.'} ${below.length ? `${below.length} more beneath it: open a box with a red or amber badge.` : ''}</p><p class="note">Pick a finding to light its loop at every layer, or click a box to inspect it. Double-click or keep scrolling to go down a layer; Esc goes up.</p>`;
 }
-function fixPreview() {
-  return `<div class="pop"><p style="margin:0 0 4px;font-weight:600">Fix preview · Fixer (opus) in worktree whorl-fix-wh-7f3a, from HEAD a1b2c3d</p>
- <ol class="why"><li>Attempt 1: cap at 4, jittered backoff, 10 s timeout. <span class="bad">whorl verify: WH020 still fires, 3 × 4 × 3 = 36 calls per click.</span> Sent back to the Fixer once.</li><li>Attempt 2: cap at 3, SDK retries off inside the loop. <span class="ok">whorl verify: clean.</span></li></ol>
- <div class="diff" aria-label="Proposed diff, payments/charge.ts">${DIFF.map(([k, t]) => `<div class="${k === '+' ? 'a' : k === '-' ? 'd' : ''}">${k} ${hlLine(t)}</div>`).join('')}</div>
- <div class="seg" role="group" aria-label="Map shows" style="width:max-content"><button data-pv="before" aria-pressed="${S.preview !== 'after'}">Map before</button><button data-pv="after" aria-pressed="${S.preview === 'after'}">Map after</button></div>
- <div class="receipt"><b>Receipt</b> · .whorl/receipts/wh-7f3a.json<br>Target WH012a: High → <b>cleared</b><br>Side effects: WH016 cleared, WH020 cleared<br>Introduced: none · Tests: npm test -- payments, <b>42 passed</b></div>
- ${S.rej ? `<form class="pop" id="rejf"><label for="rr">Why reject? (marks the finding won't fix)</label><textarea id="rr"></textarea><div class="acts"><button class="go" type="submit">Reject fix</button><button class="go2" type="button" data-act="rejx">Cancel</button></div></form>` : `<div class="acts"><button class="go" data-act="accept">Accept (merge worktree branch)</button><button class="go2" data-act="reject">Reject…</button><button class="go2" data-act="copypatch">Copy patch</button></div>`}</div>`;
+/** The finding as text, to paste into Quorum or anywhere else: what is wrong, where, and what was checked. */
+export function handoff(f) {
+  const at = m => `${m.f.replace('@main', '')}:${m.span ? m.span.join('-') : m.l}`;
+  const marks = (MARKS[f.id] || []).filter(m => m.note);
+  return [
+    `# ${f.title}`,
+    `${f.rule} · ${SN[sevOf(f).s]} · ${f.conf} confidence · ${f.file} · ${f.id}`,
+    '## How it goes wrong',
+    f.path.map((p, i) => `${i + 1}. ${p[2]} (${p[0]}#${p[1]})`).join('\n'),
+    '## In the code',
+    marks.map(m => `- ${at(m)}: ${m.note}`).join('\n'),
+    '## What the rule checked',
+    f.why.map(w => `- ${w}`).join('\n'),
+    '## Why it might be wrong',
+    RULES[f.rule].lim.map(w => `- ${w}`).join('\n'),
+  ].join('\n\n');
 }

@@ -1,6 +1,5 @@
 import { esc } from './env.js';
-import { FIXED } from './demo/sample.js';
-import { S, sevOf, status } from './state.js';
+import { S, sevOf } from './state.js';
 import { sevIcon } from './map.js';
 import { CODE, MARKS } from './data/index.js';
 
@@ -134,12 +133,11 @@ export function excerptFor(f) {
       const ls = ms.filter(m => m.f === file).flatMap(m => (m.span ? m.span : [m.l]));
       const from = Math.max(src.start, Math.min(...ls) - 1),
         to = Math.min(src.start + src.lines.length - 1, Math.max(...ls) + 1);
-      const before = status(f) === 'fixed' && FIXED.has(f.id);
       return (
-        `<div class="exh"><span>${esc(file.replace('@main', ''))}${file.endsWith('@main') ? ' · on main' : ''}${before ? ' · before the fix' : ''}</span><span>whorl excerpt · L${from}–${to}</span></div>` +
+        `<div class="exh"><span>${esc(file.replace('@main', ''))}${file.endsWith('@main') ? ' · on main' : ''}</span><span>whorl excerpt · L${from}–${to}</span></div>` +
         codeHTML(src, { file, from, to, marks: ms, sev: sevOf(f).s, cur: S.step })
       );
     })
     .join('');
 }
-export const OVLEG = `<span class="ovleg"><mark class="ov cause med">cause</mark> <mark class="ov effect med">consequence</mark> <span class="ghost">missing guard</span> <span class="lpk">┃ loop body ↺</span> <mark class="ov guard">guard</mark></span>`;
+export const OVLEG = `<span class="ovleg"><mark class="ov cause med">cause</mark> <mark class="ov effect med">consequence</mark> <span class="ghost">not there</span> <span class="lpk">┃ loop body ↺</span> <mark class="ov guard">guard</mark></span>`;

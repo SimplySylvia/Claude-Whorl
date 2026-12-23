@@ -47,7 +47,6 @@ import { ui } from './chrome.js';
 import { app, closeMenus, insets, layout, openCons, showTab } from './shell.js';
 import { copy, dialog, moved, ptrs, putDrag, toast } from './actions.js';
 import { along } from './layout.js';
-import { runScen } from './console.js';
 
 export const MODES = [
   ['logic', 'Logic', '1'],
@@ -541,7 +540,7 @@ export function integ() {
  <tr><td><code>analyze_datadog_logs</code></td><td>Log patterns per box, and state changes seen in logs${SAMPLE ? ' (FULFILLED → PAID)' : ''}</td></tr>
  <tr><td><code>get_datadog_database_query_performance</code>, <code>…_explain_plans</code>, <code>…_schemas</code></td><td>The data map: query signatures, plans, indexes</td></tr>
  <tr><td><code>search_datadog_entities</code></td><td>Services and owners, to name boxes and spot services with no code here</td></tr></tbody></table>
- ${SAMPLE ? '<div class="acts"><button class="go2" data-scen-open="ingest">Play the ingest in the console</button></div>' : ''}`,
+`,
   );
 }
 export function openSys(x, y) {
@@ -639,7 +638,7 @@ export function init() {
 
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-mode],[data-sm],[data-play],[data-sys],[data-scen-open],[data-copy="ddq"]');
+    const t = e.target.closest('[data-mode],[data-sm],[data-play],[data-sys],[data-copy="ddq"]');
     if (!t) return;
     const d = t.dataset;
     if (d.mode) setMode(d.mode);
@@ -661,10 +660,6 @@ export function init() {
         a = app.getBoundingClientRect();
       openSys(Math.max(12, cr.left - a.left - 8), cr.bottom - a.top + 14);
       $('ctx').dataset.sys = '1';
-    } else if (d.scenOpen) {
-      $('dlg').classList.remove('on');
-      openCons('term');
-      runScen(d.scenOpen);
     } else if (d.copy === 'ddq')
       copy('service:shopfront-payments resource_name:"POST /checkout" @duration:>3s env:prod', 'the Datadog query');
   });

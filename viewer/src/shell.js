@@ -27,7 +27,7 @@ import { rpWidth } from './inspector.js';
 import { heatKey, heatRank } from './heat.js';
 import { healthPanel } from './health.js';
 import { stackPanel } from './stack.js';
-import { MER, drawer, runScen } from './console.js';
+import { MER, drawer } from './console.js';
 import { panel } from './findings.js';
 import { mini, ui } from './chrome.js';
 import { copy, dialog, keys, mid, pickFinding, search, toast, tour, wtoggle } from './actions.js';
@@ -272,7 +272,7 @@ export function placeSel() {
   const d = direct(S.cur, n.id),
     hasCode = gr.layer >= 2 && !!codeOf(S.cur),
     worst = d.map(f => sevOf(f).s).sort((a, b) => SEVS.indexOf(b) - SEVS.indexOf(a))[0];
-  const sig = [S.cur, n.id, d.length, hasCode, kids(n).length, S.fixed].join('|');
+  const sig = [S.cur, n.id, d.length, hasCode, kids(n).length].join('|');
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig;
     el.innerHTML =
@@ -455,7 +455,7 @@ export const CMDS = [
   ['Play through: CartPage render loop', '', () => playOpen('cart')],
   ['Integrations', '', () => integ()],
   ['Show layers panel', 'O', () => setView('out')],
-  ['Show session console', '`', () => openCons()],
+  ['What Claude sees', '`', () => openCons()],
   ['Show code', '', () => showTab('code')],
   [
     'Toggle inspector',
@@ -478,22 +478,6 @@ export const CMDS = [
   ['Keyboard shortcuts', '?', () => keys()],
   ['Start the tour', '', () => tour(0)],
   ['Scroll wheel zooms (instead of pans)', '', () => wheelPref(!S.wheelZoom)],
-  [
-    'Play: first run in Claude Code',
-    '',
-    () => {
-      openCons('term');
-      runScen('map');
-    },
-  ],
-  [
-    'Play: Claude fixes a finding',
-    '',
-    () => {
-      openCons('term');
-      runScen('fix');
-    },
-  ],
 ];
 let lastFocus = null;
 export function openPal() {
