@@ -57,7 +57,7 @@ code,.kbd,pre{font-family:var(--font-mono)}
 .itabs button[aria-selected=true],.dtabs button[aria-selected=true],.tabs button[aria-selected=true]{color:var(--text-accent);font-weight:650}
 .itabs,.app.m .itabs{padding-top:8px;padding-bottom:8px}
 .tabs{border:1px solid var(--border);border-radius:var(--radius-lg);background:var(--sheen),var(--surface-1);padding:3px;margin-bottom:12px;gap:0}
-.tabs button{padding:6px 11px}
+.tabs button{padding:6px 9px;font-size:13.5px}
 .itabs .cnt{background:var(--bg-danger);color:var(--text-danger);border:1px solid var(--border-danger);font:600 12px/18px var(--font-mono)}
 .itabs .cnt.hm{background:var(--bg-warning);color:var(--text-warning);border-color:var(--border-warning)}
 .itabs .dot{background:var(--fill-accent)}
