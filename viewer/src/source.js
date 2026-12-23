@@ -122,7 +122,7 @@ export function codeHTML(src, o) {
       h += `<span class="ln ghostl"><i class="no"></i><span class="gut"><b class="plus">+</b></span><span class="src"><span class="ghost">${esc(ind)}${esc(m.note)}</span></span></span>`;
     });
   }
-  return `<pre class="code">${h}</pre>`;
+  return `<pre class="code" tabindex="0">${h}</pre>`;
 }
 export function excerptFor(f) {
   const ms = MARKS[f.id] || [];

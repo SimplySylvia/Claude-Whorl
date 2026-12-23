@@ -3,7 +3,7 @@
 import { expect, test } from '@playwright/test';
 import pixelmatch from 'pixelmatch';
 import { PNG } from 'pngjs';
-import { findings, graph, openDemo, openViewer } from './pages.mjs';
+import { findings, graph, openBuilt, openDemo } from './pages.mjs';
 
 const LIMIT = 0.01;
 const DEVICES = {
@@ -57,7 +57,7 @@ for (const [device, groups] of Object.entries(RUNS)) {
           await opener(page);
           return page;
         };
-        const [demo, viewer] = [await open(openDemo), await open(openViewer)];
+        const [demo, viewer] = [await open(openDemo), await open(openBuilt)];
         const off = [];
         for (const [name, steps] of shots) {
           await Promise.all([demo, viewer].map(async page => {
