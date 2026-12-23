@@ -234,7 +234,7 @@ Scripts own the facts, agents own the words. A deterministic engine (`whorl`) sc
 ```mermaid
 flowchart TD
   repo[Your repo<br/>TypeScript first, Python later<br/>Terraform and similar files] --> engine
-  hooks[Hooks<br/>re-check each edited file] -- check --delta --> engine
+  hooks[Hooks<br/>re-check each edited file] -- "check --delta" --> engine
   rt[Runtime sources<br/>Datadog MCP, OTel, Postgres] --> ingest
   engine[whorl engine<br/>scan, parse, graph, layout, rules, state machines] --> db
   ingest[whorl ingest<br/>aggregates only] --> db
