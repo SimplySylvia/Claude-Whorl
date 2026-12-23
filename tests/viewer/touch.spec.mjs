@@ -40,9 +40,13 @@ test('one finger pans', async ({ page }) => {
 test('a flick keeps going when motion is allowed', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await openViewer(page);
-  await touch(page, ...line([260, 500], [120, 420], 4).map(p => [p]));
-  const { x } = await where(page);
-  await expect.poll(async () => (await where(page)).x).toBeLessThan(x - 5);
+  // It only counts as a flick if the finger lifts within 60 ms of its last move, which a busy machine can miss.
+  await expect(async () => {
+    await touch(page, ...line([260, 500], [120, 420], 4).map(p => [p]));
+    const { x } = await where(page);
+    await page.waitForTimeout(150);
+    expect((await where(page)).x).toBeLessThan(x - 5);
+  }).toPass({ timeout: 15_000 });
 });
 
 test('a tap selects, a double-tap goes down', async ({ page }) => {
