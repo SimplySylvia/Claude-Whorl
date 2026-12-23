@@ -1,19 +1,49 @@
-// Builds the viewer into one page with nothing to fetch.
-//
-//   node build.mjs                          write dist/index.html, which reads data.js beside it
-//   node build.mjs --check                  fail if dist/index.html is out of date
-//   node build.mjs --with <folder> <page>   write a page that carries the map in <folder>, to look at or to send
+/**
+ * Builds the viewer into one page with nothing to fetch.
+ *
+ * Notes
+ * -----
+ * `node build.mjs` writes `dist/index.html`, which reads `data.js` beside it.
+ *
+ * `node build.mjs --check` fails if `dist/index.html` is out of date.
+ *
+ * `node build.mjs --with <folder> <page>` writes a page that carries the map in `<folder>`, to look at or to send.
+ */
+
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 
+/** The viewer's folder. */
 const here = path.dirname(fileURLToPath(import.meta.url));
+
+/**
+ * Find a file in the viewer's folder.
+ *
+ * Parameters
+ * ----------
+ * ...parts : Array<string>
+ *     The path from there.
+ *
+ * Returns
+ * -------
+ * string
+ *     The full path.
+ */
 const at = (...parts) => path.join(here, ...parts);
-// Later files override earlier ones, as they did in the demo.
+
+/** The style sheets, in order. A later one overrides an earlier one, as in the demo. */
 const STYLES = ['base', 'shell', 'views', 'phone', 'map', 'drawing', 'controls', 'motion'];
 
-/** The design system's tokens as CSS variables: dark, then what light changes. */
+/**
+ * Turn the design system's tokens into CSS.
+ *
+ * Returns
+ * -------
+ * string
+ *     The fonts, then every token as a CSS variable: dark first, then what light changes.
+ */
 function tokens() {
   const { color, type, spacing, radius, shadow, size } = JSON.parse(fs.readFileSync(at('src/design/tokens.json'), 'utf8'));
   const all = [...color.tokens, ...spacing.tokens, ...radius.tokens, ...shadow.tokens, ...size.tokens];
@@ -29,9 +59,34 @@ function tokens() {
   return `${faces.join('')}:root{color-scheme:dark;${vars('dark')}${families}}:root[data-theme=light]{color-scheme:light;${vars('light')}}`;
 }
 
-/** A `</script>` inside a string would end the script tag that carries it. */
+/**
+ * Put a script in the page.
+ *
+ * Parameters
+ * ----------
+ * js : string
+ *     The code.
+ *
+ * Returns
+ * -------
+ * string
+ *     A script tag. A `</script>` inside a string of the code is escaped, because it would end the tag.
+ */
 const inline = js => `<script>\n${js.replace(/<\/(?=script)/gi, '<\\/').trim()}\n</script>`;
 
+/**
+ * Build the page.
+ *
+ * Parameters
+ * ----------
+ * data : string
+ *     The script tag that gives the page its map.
+ *
+ * Returns
+ * -------
+ * Promise<string>
+ *     The whole page as HTML.
+ */
 async function page(data) {
   const sheets = ['design/viewer', ...STYLES.map(name => `styles/${name}`)];
   const css = tokens() + sheets.map(name => fs.readFileSync(at('src', `${name}.css`), 'utf8')).join('');
@@ -44,12 +99,26 @@ async function page(data) {
     .replace('<!-- script -->', () => `${data}\n${inline(js.outputFiles[0].text)}`);
 }
 
+/**
+ * Write a map as the script the page reads.
+ *
+ * Parameters
+ * ----------
+ * folder : string
+ *     A folder that holds `graph.json` and `findings.json`.
+ *
+ * Returns
+ * -------
+ * string
+ *     JavaScript that sets `window.WHORL`.
+ */
 const dataScript = folder => {
   const read = name => JSON.stringify(JSON.parse(fs.readFileSync(path.join(folder, name), 'utf8')));
   return `window.WHORL={graph:${read('graph.json')},findings:${read('findings.json')}};`;
 };
 
 const [mode, folder, out] = process.argv.slice(2);
+/** The built page that is committed. */
 const dist = at('dist/index.html');
 if (mode === '--with') {
   fs.writeFileSync(out, await page(inline(dataScript(folder))));

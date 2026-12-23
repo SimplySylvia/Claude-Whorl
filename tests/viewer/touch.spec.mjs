@@ -1,11 +1,37 @@
-// Phone: the bottom sheet, and every gesture on the map.
+/** Phone: the bottom sheet, and every gesture on the map. */
+
 import { expect, test } from '@playwright/test';
 import { box, center, openViewer, where } from './pages.mjs';
 
 test.use({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, contextOptions: { reducedMotion: 'reduce' } });
+
+/**
+ * Wait until the page is in a state.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ * state : Object
+ *     The parts of `where` to match.
+ *
+ * Returns
+ * -------
+ * Promise<void>
+ *     Settles when they match, and fails after a few seconds when they never do.
+ */
 const at = (page, state) => expect.poll(() => where(page)).toMatchObject(state);
 
-/** Real touch events: each argument is where every finger is at one moment. */
+/**
+ * Touch the screen with real touch events.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ * ...moments : Array<Array<number>>
+ *     Where every finger is at each moment, as `[x, y]` pairs.
+ */
 async function touch(page, ...moments) {
   const cdp = await page.context().newCDPSession(page);
   const send = (type, points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
@@ -16,7 +42,44 @@ async function touch(page, ...moments) {
   }
   await send('touchEnd', []);
 }
+
+/**
+ * List the points of a straight swipe.
+ *
+ * Parameters
+ * ----------
+ * from : Array<number>
+ *     `[x, y]` of its start.
+ * to : Array<number>
+ *     `[x, y]` of its end.
+ * n : number
+ *     How many steps it takes.
+ *
+ * Returns
+ * -------
+ * Array<Array<number>>
+ *     The points, both ends included.
+ */
 const line = (from, to, n = 8) => Array.from({ length: n + 1 }, (_, i) => [from[0] + (to[0] - from[0]) * i / n, from[1] + (to[1] - from[1]) * i / n]);
+
+/**
+ * Find a box that is clear of the phone's header and sheet.
+ *
+ * Parameters
+ * ----------
+ * page : Page
+ *     A Playwright page.
+ *
+ * Returns
+ * -------
+ * Promise<Object>
+ *     Its `id`, and the `x` and `y` of its middle.
+ *
+ * Raises
+ * ------
+ * Error
+ *     When there is none.
+ */
 const visibleBox = async page => {
   for (const id of ['pay', 'cart', 'ow', 'api']) {
     const c = await center(box(page, id));

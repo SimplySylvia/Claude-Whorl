@@ -1,0 +1,23 @@
+/** The dialog about where production data comes from. */
+
+import { esc } from '../core/dom.js';
+import { dialog } from '../core/messages.js';
+import { INTEG, SAMPLE } from '../data/index.js';
+import { closeMenus } from '../shell/menus.js';
+
+/** Open the list of sources, and what each is asked for. */
+export function showIntegrations() {
+  closeMenus();
+  dialog(
+    'Integrations',
+    `<p class="note">Runtime data turns guesses into measurements: real call rates on every arrow, latency on every box, and findings marked "seen in production". whorl stores aggregates and parameterized query text only, never raw log lines or request data.</p>
+ <table class="integ"><tbody>${INTEG.map(i => `<tr><td><b>${esc(i.name)}</b><br><span class="note">${esc(i.what)}</span></td><td><span class="pill ${i.state === 'connected' ? 'new' : 'base'}">${i.state}</span>${i.last ? `<br><span class="note">${esc(i.last)}</span>` : ''}</td><td class="note">${esc(i.via)}${i.scope ? `<br>${esc(i.scope)}` : ''}${i.counts ? `<br>${esc(i.counts)}` : ''}</td></tr>`).join('')}</tbody></table>
+ <h3 style="margin:14px 0 6px">What /whorl:ingest reads from Datadog</h3><table><tbody>
+ <tr><td><code>search_datadog_spans</code>, <code>aggregate_spans</code></td><td>Call rates, p95 and errors per box and arrow; arrows seen only in traces${SAMPLE ? ' (risk-svc)' : ''}</td></tr>
+ <tr><td><code>get_datadog_trace</code></td><td>Slow traces for the waterfall and play-through</td></tr>
+ <tr><td><code>analyze_datadog_logs</code></td><td>Log patterns per box, and state changes seen in logs${SAMPLE ? ' (FULFILLED → PAID)' : ''}</td></tr>
+ <tr><td><code>get_datadog_database_query_performance</code>, <code>…_explain_plans</code>, <code>…_schemas</code></td><td>The data map: query signatures, plans, indexes</td></tr>
+ <tr><td><code>search_datadog_entities</code></td><td>Services and owners, to name boxes and spot services with no code here</td></tr></tbody></table>
+`,
+  );
+}

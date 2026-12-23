@@ -4,21 +4,22 @@ Read [PRD.md](PRD.md) and [CLAUDE.md](CLAUDE.md) first. Work one build-plan step
 `feat/<slug>` or `fix/<slug>` branch, and don't start a phase before the previous phase's gate passes.
 
 You need `bash`, `git`, `jq`, [`bats-core`](https://github.com/bats-core/bats-core), `shellcheck`, Python 3.11+ with
-`pytest` and `jsonschema`, Node 22, and Claude Code.
+`pytest`, `jsonschema` and `numpydoc`, Node 22, and Claude Code.
 
 ## Checks
 
 ```bash
 assets/src/validate-strict.sh .     # claude plugin validate --strict; fails on any warning but the root CLAUDE.md one
 shellcheck hooks/*.sh engine/whorl assets/src/*.sh
+python3 -m numpydoc lint $(git ls-files "*.py")   # docstrings
 pytest engine/
 bats -r tests/
-node --test tests/viewer/*.test.mjs
+node --test tests/viewer/*.test.mjs # sample data, look, doc comments and READMEs
 npm --prefix viewer run check       # viewer/dist/index.html is what viewer/src/ builds
 npm --prefix tests/viewer test      # Playwright, on the built viewer
 ```
 
-The last two need `npm --prefix viewer ci && npm --prefix tests/viewer ci` once. After a change under `viewer/src/`, run
+The last three need `npm --prefix viewer ci && npm --prefix tests/viewer ci` once. After a change under `viewer/src/`, run
 `npm --prefix viewer run build` and commit `viewer/dist/index.html` with it. To look at the viewer on the sample map:
 
 ```bash
@@ -31,6 +32,40 @@ before Claude may call a task done.
 
 `.gitattributes` keeps every text file LF on every platform, because `shellcheck` and `claude plugin validate` reject
 CRLF.
+
+## How code is written
+
+Claude Code picks up these rules by itself, as steps to follow, from the `code-standard` skill in
+[`.claude/skills/`](.claude/skills/code-standard/SKILL.md). Change the skill when you change this section.
+
+**Folders.** Code is grouped by the job it does, and every folder of code has a `README.md` that names each file and says how they
+work together. Add a file to its README in the same commit. [`viewer/src/`](viewer/src/) and
+[`engine/whorl_core/`](engine/whorl_core/) are the places to start.
+
+**Doc comments.** Every module, function, class and table has one, in the layout of
+[NumPy's docstrings](https://numpydoc.readthedocs.io/en/latest/format.html): a one-line summary, then `Parameters`, `Returns` or
+`Yields`, `Raises` and `Notes` where they apply. JavaScript uses the same layout in a `/** */` comment, so both halves of the repo
+read alike:
+
+```js
+/**
+ * Find a box on a picture.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     The picture's id.
+ *
+ * Returns
+ * -------
+ * Object|null
+ *     The box, or null when the picture has none.
+ */
+```
+
+A summary is a full sentence that says what a caller gets, and doesn't repeat the name. `numpydoc lint` checks the Python and
+`tests/viewer/docs.test.mjs` the JavaScript: the parameters match the function, what it returns is described, and every file is in
+its README. A test's name says what it checks, so a test needs no more than that.
 
 ## Rules
 

@@ -13,7 +13,8 @@ check() {
 }
 
 check typecheck 'assets/src/validate-strict.sh .'
-check lint '{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; } && shellcheck assets/src/*.sh'
+# shellcheck disable=SC2016  # check runs the text in a shell of its own
+check lint '{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; } && shellcheck assets/src/*.sh && { ! python3 -c "import numpydoc" 2>/dev/null || python3 -m numpydoc lint $(git ls-files "*.py"); }'
 check test '{ [ ! -d engine ] || pytest engine/; } && bats -r tests/ && node --test tests/viewer/*.test.mjs'
 
 if [ -n "$failed" ]; then

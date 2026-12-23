@@ -1,0 +1,23 @@
+# Tests for the viewer
+
+| Kind | Run | Needs |
+| --- | --- | --- |
+| Node, under a second | `node --test tests/viewer/*.test.mjs` | `npm --prefix tests/viewer ci` |
+| Playwright, in a browser | `npm --prefix tests/viewer test`, which also runs the Node tests | the same, and a build that is up to date |
+
+| File | What it holds |
+| --- | --- |
+| [`data.test.mjs`](data.test.mjs) | The Shopfront sample holds everything the demo's data does, and the viewer's loader gets all of it back. |
+| [`look.test.mjs`](look.test.mjs) | Colours, type, corners and shadows come from `viewer/src/design/` and nowhere else (PRD.md, "Look"). |
+| [`docs.test.mjs`](docs.test.mjs) | Every file, function and table in the page's code says what it is for, and every code folder has a README. |
+| [`pointer.spec.mjs`](pointer.spec.mjs) | Mouse and trackpad: select, pan, zoom, cross a layer, menus, minimap, resize. |
+| [`touch.spec.mjs`](touch.spec.mjs) | Phone: the bottom sheet, and every gesture on the map. |
+| [`keyboard.spec.mjs`](keyboard.spec.mjs) | Every keyboard shortcut and way to move without a mouse. |
+| [`theme.spec.mjs`](theme.spec.mjs) | Dark, light and system themes. |
+| [`quality.spec.mjs`](quality.spec.mjs) | Nothing on the map overlaps, a layer change redraws once, and axe finds no AA failure (PRD.md, "Viewer quality gates"). |
+| [`other-map.spec.mjs`](other-map.spec.mjs) | The viewer works on a map that isn't the sample. |
+| [`pages.mjs`](pages.mjs) | Opens the built viewer, and the demo it was ported from, on the Shopfront map. |
+| [`known.mjs`](known.mjs) | What the checks find that the v4.28 demo has too. The port keeps the demo as it is, so these are written down here instead of fixed. |
+| [`playwright.config.mjs`](playwright.config.mjs) | How Playwright runs the viewer's tests. |
+
+`WHORL_PAGE=demo` runs the behaviour tests on the demo instead, to tell a bug in the port from one it inherited.

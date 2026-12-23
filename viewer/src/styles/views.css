@@ -1,3 +1,5 @@
+/* What the four views add: the view buttons, notes about state, runtime tables, queries and the player. */
+
 /* ---------- views, state callouts, runtime, data, player ---------- */
 .cnote{gap:8px}
 .vseg{display:inline-flex;gap:2px;padding:var(--vseg-pad-m);background:var(--float);border:var(--vseg-bw) solid var(--border);border-radius:var(--vseg-r-m);--vseg-in:var(--vseg-in-m);box-shadow:var(--shadow-float);pointer-events:auto}

@@ -1,4 +1,5 @@
-/* ---------- phone: .m is set from the app's own width, so the phone preview uses the same rules ---------- */
+/* What changes on a phone. `.m` is set from the page's own width, so the phone preview uses the same rules. */
+
 .app.m{--sh:120px}
 .app.m .dsk{display:none!important}
 .app.m .mob{display:inline-flex!important}
@@ -66,7 +67,7 @@ body.phone .pcap ul{padding-left:18px}
 @media(max-width:860px){body.phone .pcap{display:none}}
 @media(prefers-reduced-motion:reduce){.app.m .rp,.app.m .tbar{transition:none}}
 
-/* readability + touch audit (v4.2): phone targets at least 40 px tall, list rows 36 px */
+/* readability + touch audit: phone targets at least 40 px tall, list rows 36 px */
 .app.m .vseg button{min-height:40px}
 .app.m #tag button{min-height:38px}
 .app.m .steps button{min-height:36px}

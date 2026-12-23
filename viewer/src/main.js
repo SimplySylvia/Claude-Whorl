@@ -1,22 +1,82 @@
-// Starts the viewer. Each file declares its functions when it loads and wires up its part of the page in init(). The order
-// is the v4.28 demo's: a later file may use what an earlier one set up, and handlers on the same event run in it too.
-import { init as icons } from './icons.js';
-import { init as theme } from './theme.js';
-import { init as state } from './state.js';
-import { init as shell } from './shell.js';
-import { init as inspector } from './inspector.js';
-import { init as views } from './views.js';
-import { init as actions } from './actions.js';
+/** Start the viewer: once the fonts are here, run every step below in order. */
 
-// Chips and labels are drawn to fit their text, so the type has to be in before the first drawing.
-Promise.all(['600 17px Urbanist', '500 12px "Atkinson Hyperlegible Mono"'].map(font => document.fonts.load(font))).then(
-  () => {
-    icons();
-    theme();
-    state();
-    shell();
-    inspector();
-    views();
-    actions();
-  },
-);
+import { exposeForTests, offerTour, openFirstPicture } from './boot.js';
+import { initShortcutLabels } from './core/dom.js';
+import { initDialog } from './core/messages.js';
+import { initTheme } from './core/theme.js';
+import { initChipClicks } from './input/chips.js';
+import { initClicks } from './input/clicks.js';
+import { initHistory } from './input/history.js';
+import { initKeyboard, initMapKeys } from './input/keyboard.js';
+import { initLayerSteps } from './input/layer-steps.js';
+import { initLongPressGuard, initPointer } from './input/pointer.js';
+import { initWheel } from './input/wheel.js';
+import { initModel } from './model/findings.js';
+import { initFindingForms } from './panels/finding-actions.js';
+import { initOutline } from './panels/outline.js';
+import { initCanvas, initCanvasShortcut } from './shell/canvas.js';
+import { initFrame } from './shell/frame.js';
+import { initIcons } from './shell/icons.js';
+import { initInspector } from './shell/inspector.js';
+import { initMenus, initSystemMenu } from './shell/menus.js';
+import { initMinimap } from './shell/minimap.js';
+import { initPalette, initPaletteFrame } from './shell/palette.js';
+import { initSelectionBar } from './shell/selection-bar.js';
+import { initSheet, initSheetSwipe } from './shell/sheet.js';
+import { initInspectorFade, initTabPill } from './shell/tab-pill.js';
+import { initLegendToggle, initLenses, initShellClicks, initToolbar, initZoomButtons } from './shell/toolbar.js';
+import { initTooltip } from './shell/tooltip.js';
+import { initWireMenu } from './shell/wire-menu.js';
+import { initModes } from './views/modes.js';
+import { initPlayer } from './views/play.js';
+
+/** What has to happen, in order. A step can count on everything above it. */
+const STEPS = [
+  initIcons,
+  initTheme,
+  initModel,
+  initFrame,
+  initSheet,
+  initSelectionBar,
+  initMenus,
+  initPaletteFrame,
+  initShellClicks,
+  initToolbar,
+  initHistory,
+  initInspector,
+  initModes,
+  initPlayer,
+  initSystemMenu,
+
+  initChipClicks,
+  initClicks,
+  initFindingForms,
+  initOutline,
+  initLenses,
+  initDialog,
+  initPalette,
+  initKeyboard,
+  initLongPressGuard,
+  initPointer,
+  initLayerSteps,
+  initSheetSwipe,
+  initLegendToggle,
+  initWheel,
+  initMapKeys,
+  initZoomButtons,
+  openFirstPicture,
+  exposeForTests,
+  offerTour,
+  initCanvas,
+  initTooltip,
+  initWireMenu,
+  initCanvasShortcut,
+  initMinimap,
+  initShortcutLabels,
+  initTabPill,
+  initInspectorFade,
+];
+
+/** The fonts that text is measured in. Layout needs them before it can place a box. */
+const FONTS = ['600 17px Urbanist', '500 12px "Atkinson Hyperlegible Mono"'];
+Promise.all(FONTS.map(font => document.fonts.load(font))).then(() => STEPS.forEach(step => step()));

@@ -1,0 +1,14 @@
+# model: questions about the map
+
+Works out answers from the tables in `data/`: which findings are open, how healthy a box is, what a box opens. It draws nothing
+and never touches the page.
+
+| File | What it holds |
+| --- | --- |
+| [`graph.js`](graph.js) | Questions about the pictures themselves: what is in them, what opens what, and where they loop. |
+| [`findings.js`](findings.js) | Questions about findings: how severe, whether open, and which boxes they touch. |
+| [`health.js`](health.js) | The health score behind the heat map. |
+| [`machines.js`](machines.js) | How healthy a state machine is. |
+| [`modules.js`](modules.js) | Modules: the folders the code lives in, or on the System picture the repo each service lives in. |
+| [`tech.js`](tech.js) | What each part is built with, and which logo stands for it. |
+| [`mermaid.js`](mermaid.js) | The current picture as Mermaid text. |
