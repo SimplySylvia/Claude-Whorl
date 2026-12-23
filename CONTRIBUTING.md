@@ -4,14 +4,14 @@ Read [PRD.md](PRD.md) and [CLAUDE.md](CLAUDE.md) first. Work one build-plan step
 `feat/<slug>` or `fix/<slug>` branch, and don't start a phase before the previous phase's gate passes.
 
 You need `bash`, `git`, `jq`, [`bats-core`](https://github.com/bats-core/bats-core), `shellcheck`, Python 3.11+ with
-`pytest`, Node 22, and Claude Code.
+`pytest` and `jsonschema`, Node 22, and Claude Code.
 
 ## Checks
 
 ```bash
 assets/src/validate-strict.sh .     # claude plugin validate --strict; fails on any warning but the root CLAUDE.md one
 shellcheck hooks/*.sh engine/whorl assets/src/*.sh
-pytest engine/                      # once engine/ exists (Phase 0, step 2)
+pytest engine/
 bats -r tests/
 ```
 

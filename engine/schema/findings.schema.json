@@ -1,0 +1,127 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/SimplySylvia/Claude-Whorl/engine/schema/findings.schema.json",
+  "title": "Whorl findings.json",
+  "description": "What the rules found on one graph.json. Everything outside `triage` and `dismiss` is written by scripts.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "graph_rev", "rules", "findings"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "graph_rev": { "type": "string", "minLength": 1 },
+    "rules": {
+      "type": "object",
+      "propertyNames": { "$ref": "#/$defs/ruleId" },
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["title", "limits"],
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "limits": { "type": "array", "minItems": 1, "items": { "type": "string" }, "description": "Why a hit might be wrong. Ships with the rule." }
+        }
+      }
+    },
+    "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } }
+  },
+  "$defs": {
+    "ruleId": { "type": "string", "pattern": "^WH[0-9]{3}[a-z]?$" },
+    "nodeId": { "type": "string", "pattern": "^[^#\\s]+#[^#\\s]+$" },
+    "line": { "type": "integer", "minimum": 1 },
+    "severity": { "enum": ["info", "low", "med", "high"] },
+    "finding": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "rule", "title", "at", "stack", "path", "why", "confidence", "reach", "base_severity", "severity", "status", "is_new", "marks"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^wh-[0-9a-z]+$", "description": "The fingerprint: rule, node and normalised code. Never line numbers." },
+        "rule": { "$ref": "#/$defs/ruleId" },
+        "title": { "type": "string", "minLength": 1 },
+        "at": { "type": "string", "minLength": 1, "description": "Where to look first, as people read it." },
+        "loop": { "type": "string" },
+        "stack": {
+          "type": "array",
+          "minItems": 1,
+          "description": "The boxes this finding lights on each picture, from the top layer down.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["graph", "nodes"],
+            "properties": {
+              "graph": { "type": "string" },
+              "nodes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nodeId" } }
+            }
+          }
+        },
+        "path": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["node", "text"],
+            "properties": { "node": { "$ref": "#/$defs/nodeId" }, "text": { "type": "string", "minLength": 1 } }
+          }
+        },
+        "why": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "confidence": { "enum": ["low", "med", "high"] },
+        "reach": { "enum": ["entry", "test"] },
+        "base_severity": { "$ref": "#/$defs/severity" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "status": { "enum": ["open", "dismissed", "fixed", "baselined"] },
+        "is_new": { "type": "boolean" },
+        "fixed_on_branch": { "const": true },
+        "beta": { "const": true },
+        "dismiss": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["reason", "by"],
+          "properties": { "reason": { "type": "string", "minLength": 1 }, "note": { "type": "string" }, "by": { "type": "string" } }
+        },
+        "marks": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/mark" } },
+        "runtime": { "type": "array", "items": { "type": "string" } },
+        "triage": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["agent", "explanation", "cites"],
+          "properties": {
+            "agent": { "type": "string" },
+            "graph_rev": { "type": "string" },
+            "explanation": { "type": "string", "minLength": 1 },
+            "fp_reason": { "type": "string" },
+            "cites": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nodeId" } },
+            "answers": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["question", "answer", "cites"],
+                "properties": {
+                  "question": { "type": "string" },
+                  "answer": { "type": "string" },
+                  "cites": { "type": "array", "items": { "$ref": "#/$defs/nodeId" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "mark": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line", "kind"],
+      "properties": {
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "$ref": "#/$defs/line" },
+        "end_line": { "$ref": "#/$defs/line" },
+        "col_start": { "type": "integer", "minimum": 0 },
+        "col_end": { "type": "integer", "minimum": 0 },
+        "kind": { "enum": ["cause", "effect", "missing", "guard", "span"] },
+        "step": { "type": "integer", "minimum": 1, "description": "The path step this mark shows, counted from 1." },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}
