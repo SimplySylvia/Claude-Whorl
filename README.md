@@ -4,12 +4,10 @@
 
 # Whorl
 
-**Whorl draws your codebase as a map you can zoom, from the whole system down to one loop, and marks the loops that
-go wrong.**
+**Whorl draws your codebase as a map, so you can see how it works, from the whole system down to a line of code.**
 
-Fixed rules find the problems and point at the lines. Claude explains them in plain words. The map redraws with each
-commit, and the same commit always gives the same map. Use it to learn a codebase, or to find the retry that never
-stops.
+See what each service does, follow a request from start to finish, and go back to how it all looked at any commit. The
+map redraws as you build, marks problems where they are, and can show what's slow or failing in production.
 
 <p>
   <a href="https://code.claude.com/docs/en/plugins-reference"><img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?logo=claude&logoColor=white" alt="Claude Code plugin"></a>
@@ -29,23 +27,20 @@ stops.
 > mockups of a sample shop, with every planned phase finished.
 
 <p align="center">
-  <img src="assets/map-system.png" alt="Design mockup of the System layer: the sample shop's services, queue and databases as boxes joined by wires. Boxes with a finding in or beneath them are outlined in red or amber, a red wire shows the order worker putting jobs back on the queue it reads, and a panel on the right lists 16 open findings, worst first." width="880">
+  <img src="assets/map-system.png" alt="Design mockup of the whole-system view: the sample shop's web app, services, queue, databases and outside services as boxes joined by wires. Boxes with a problem in or beneath them are outlined in red or amber, and a panel on the right lists the 16 open findings." width="880">
 </p>
 
 ## Why
 
-The bugs that hurt most in production are often loops, and they're hard to see because they span files and services.
-A linter reads one file. An architecture diagram shows the boxes but not what they do. Whorl looks for loops like
-these:
+Code now gets written faster than anyone can read it, and it's hard to see how it fits together:
 
-- **A retry with no limit.** One declined card becomes a request that never ends.
-- **Retries on top of retries.** Three layers that each try three times make 27 calls.
-- **A queue that feeds itself.** A worker handles a message, then publishes the same one again.
-- **A poll that overlaps itself.** The next check starts before the last one has finished.
-- **A status anyone can overwrite.** A cancelled order is marked paid, because nothing checked first.
-
-Most of the time you just want to know how the code works. The same map answers that: what each service does, and
-what a request touches on its way through.
+- **The whole picture is in nobody's head.** You know the parts you wrote. Whorl shows the rest, with a plain name and a
+  short line on what each part does.
+- **Diagrams go out of date.** Whorl draws the map from the code itself, and redraws it with each commit.
+- **Diagrams stop at the boxes.** On this map you can open a box and keep going until you reach the code.
+- **Following one request means opening ten files.** Whorl lays the steps out in order, from the request to the reply.
+- **Some problems only show from above.** When two services keep calling each other, each file looks fine. Whorl marks
+  the problem on the map, with the lines behind it.
 
 ## Try the demo
 
@@ -73,37 +68,47 @@ It installs today, but the commands only reply that they aren't built yet.
 
 | You want to | Run |
 |---|---|
-| Map this repo and see its worst loops | `/whorl:map` |
+| Map this repo | `/whorl:map` |
 | Open the map, at a box, a finding or an earlier commit | `/whorl:open [node or finding] [--at commit]` |
 | Have Claude explain the findings and flag likely false alarms | `/whorl:audit [filter]` |
 | Lay production numbers over the map | `/whorl:ingest [datadog, otel or postgres]` |
-| Ask how something works | Just ask, such as "why does checkout retry forever?" |
+| Ask how something works | Just ask, such as "what happens when someone checks out?" |
 
 ## How it works
 
 Scripts own the facts and Claude owns the words. A local engine reads the code, builds the map and runs the rules,
 with no model involved. Claude names things and explains them, and its words are always marked as Claude's.
 
-### Four layers, one map
+### Zoom from the system to the code
 
-Zoom into a box to see what's inside it. A finding is one loop seen from four distances, so a red edge on a service
-leads all the way down to the lines that cause it.
+Every box opens. Start with the services, open one to see what a request does inside it, open a step to see the
+function, and end at the code.
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/layers-dark.svg">
-    <img src="assets/layers-light.svg" alt="One retry loop at four zoom layers. System: the Payment service box is marked. Flow: the Charge card step is marked. Function: the while (true) loop is marked. Loop: while (true), stripe.charges.create and the catch with its sleep are all marked, and a wire runs from the last back to the first, labelled again, forever." width="880">
+    <img src="assets/layers-light.svg" alt="Following a checkout down the map. System: the API gateway is opened. Flow: the Charge card step is opened. Function: chargeCard() is opened, beside the calls it makes. Code: the lines of chargeCard." width="880">
   </picture>
 </p>
 
-At the bottom, the loop sits beside its code. Every finding shows the path it follows, the lines that cause it, how
-sure Whorl is, and why it might be wrong.
+### Follow a request
+
+Each route, job and queue consumer is a flow you can read from left to right. Only the steps that matter are drawn, such
+as calls to other services, database writes and decisions.
 
 <p align="center">
-  <img src="assets/map-loop.png" alt="Design mockup of the Loop layer: a while (true) loop around a Stripe charge drawn as boxes with red wires labelled throws and again, forever. Beside it, the code of payments/charge.ts with the cause lines in red and their effects in blue, and a note that nothing here stops it." width="880">
+  <img src="assets/map-flow.png" alt="Design mockup of a flow: a checkout request drawn as steps from left to right, validate cart, price cart, charge card, emit order.created and reply. Charge card is selected, and a panel shows what calls it, what it calls, what it writes, and three findings." width="880">
 </p>
 
-### It moves with your commits
+### See problems where they are
+
+Whorl checks the code with fixed rules and marks what they find on the map. A mark on a service leads down to the lines
+that cause it. Each finding shows what happens, how sure Whorl is, and why it might be wrong.
+
+The rules look for problems that are easy to miss in a single file, such as a retry with no limit, two services that
+depend on each other, a query run once per item, or a status that any code can overwrite.
+
+### Watch it change
 
 Leave the page open while you or Claude build. After each commit, what changed lights up and every other box stays
 where it was. The commit history is a timeline: pick a commit and the whole map is as it was then.
@@ -144,8 +149,8 @@ TypeScript and JavaScript.
 | Phase | What works at the end |
 |---|---|
 | **0. Skeleton and viewer** | The plugin opens the map on the sample shop |
-| **1. Loops you can see** | `/whorl:map` finds bad loops in a real TypeScript repo, and the open page follows each commit |
-| **2. Flows and system** | The System and Flow layers, and the timeline of earlier commits |
+| **1. Functions and code** | `/whorl:map` draws a real TypeScript repo's functions and marks problems, and the open page follows each commit |
+| **2. Flows and system** | The whole system, every request as a flow, and the timeline of earlier commits |
 | **3. Heat and production data** | Production numbers on the map. **This completes the first release** |
 | 4. Platform | A layer above System that shows where everything runs, read from Terraform and similar files |
 | 5. Pictures for pull requests | Claude adds a picture to a description when words aren't enough |
