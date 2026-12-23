@@ -5,7 +5,6 @@
 
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
-import { unknown } from './known.mjs';
 import { box, graph, openViewer, settled, where } from './pages.mjs';
 
 /** The two windows everything is checked in. */
@@ -82,7 +81,7 @@ function overlaps() {
 for (const [device, use] of Object.entries(DEVICES)) {
   test.describe(device, () => {
     test.use({ ...use, contextOptions: { reducedMotion: 'reduce' } });
-    test('nothing overlaps but what is known, on any picture, view or zoom step', async ({ page }) => {
+    test('nothing overlaps, on any picture, view or zoom step', async ({ page }) => {
       test.setTimeout(90_000);
       await openViewer(page);
       const found = [];
@@ -98,7 +97,7 @@ for (const [device, use] of Object.entries(DEVICES)) {
           }
         }
       }
-      expect(unknown(found)).toEqual([]);
+      expect(found).toEqual([]);
     });
   });
 }
@@ -155,14 +154,14 @@ const SCREENS = {
 
 for (const theme of ['light', 'dark']) {
   for (const [name, go] of Object.entries(SCREENS)) {
-    test(`axe finds nothing new at AA: ${name}, ${theme}`, async ({ browser }) => {
+    test(`axe finds nothing at AA: ${name}, ${theme}`, async ({ browser }) => {
       const page = await (await browser.newContext({ ...DEVICES.desktop, reducedMotion: 'reduce' })).newPage();
       await page.addInitScript(to => localStorage.setItem('whorl-theme', to), theme);
       await openViewer(page);
       await go(page);
       await settled(page);
       const { violations } = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze();
-      expect(unknown(violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`)))).toEqual([]);
+      expect(violations.flatMap(v => v.nodes.map(n => `${v.id}: ${n.target.join(' ')}`))).toEqual([]);
     });
   }
 }

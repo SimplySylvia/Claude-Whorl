@@ -2,7 +2,7 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { F } from '../data/index.js';
+import { F, LOOPS } from '../data/index.js';
 import { isOpen, severityOf, visible } from '../model/findings.js';
 import { codeOf, graphOf } from '../model/graph.js';
 import { heatRank } from '../model/health.js';
@@ -99,7 +99,7 @@ function drawPeekLine() {
   const open = F.filter(isOpen),
     count = severity => open.filter(f => severityOf(f).s === severity).length;
   $('peek').innerHTML =
-    `<span><b class="c">${count('high')}</b> high</span><span><b class="w">${count('med')}</b> medium</span>${S.diff ? `<span><b class="n">${open.filter(f => f.isNew).length}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc(selected()?.rule || '') : '611 loops'}</span>`;
+    `<span><b class="c">${count('high')}</b> high</span><span><b class="w">${count('med')}</b> medium</span>${S.diff ? `<span><b class="n">${open.filter(f => f.isNew).length}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc(selected()?.rule || '') : `${LOOPS} loops`}</span>`;
 }
 
 /**

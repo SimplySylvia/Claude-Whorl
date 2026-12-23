@@ -22,7 +22,7 @@ const tourSteps = () =>
         [
           '#vsegc',
           'Four views',
-          'Logic, Runtime (Datadog), Data (Postgres) and States. Tap the title to jump to another system. Long-press a box for its menu.',
+          'Logic, Runtime, Data and States. Tap the title to jump to another system. Long-press a box for its menu.',
         ],
         [
           '#side',

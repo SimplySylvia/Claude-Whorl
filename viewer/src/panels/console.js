@@ -2,7 +2,7 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { F, G, QCHIP, RT, SMW } from '../data/index.js';
+import { F, G, MEASURED, QCHIP, RT, SMW } from '../data/index.js';
 import { boxesIn, isOpen, severityOf } from '../model/findings.js';
 import { codeOf, cycles, defaultTrail, graphOf, layerName, parentsOf } from '../model/graph.js';
 import { icon24 } from '../shell/icons.js';
@@ -46,7 +46,7 @@ function contextCall() {
       shared_by: (parentsOf[gid] || []).length,
     },
     state_writes: write ? { machine: G[write[0]].title, to: write[1] } : undefined,
-    runtime: RT[key] ? { source: 'datadog · env:prod · 24h', ...RT[key] } : undefined,
+    runtime: RT[key] ? { source: MEASURED, ...RT[key] } : undefined,
     queries: QCHIP[key] ? [QCHIP[key][0]] : undefined,
   };
   const call = { tool: 'mcp__plugin_mcp__whorl__context', args: { file: file ?? gid, symbol: n.label }, result },

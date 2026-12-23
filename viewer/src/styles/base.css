@@ -74,7 +74,7 @@ pre{overflow-x:auto;font:12.5px/1.6 var(--font-mono);margin:0}
 .code{padding:4px 0}
 .code .ln{display:flex;align-items:baseline;white-space:pre;padding-right:14px;min-width:max-content;line-height:1.75}
 .code .no{font-style:normal;color:var(--text-secondary);width:2.8em;text-align:right;padding-right:6px;flex:none}
-.code .gut{flex:none;width:38px;display:inline-flex;gap:2px;align-items:center;border-left:3px solid transparent;padding-left:4px;margin-right:4px;align-self:stretch}
+.code .gut{flex:none;min-width:58px;display:inline-flex;gap:2px;align-items:center;border-left:3px solid transparent;padding-left:4px;margin-right:4px;align-self:stretch}
 .code .ln.inloop .gut{border-left-color:var(--fill-warning)}
 .code .ln.inloop.high .gut{border-left-color:var(--fill-danger)}
 .code .ln.tr-high{background:color-mix(in srgb,var(--fill-danger) 7%,transparent)}
@@ -88,7 +88,7 @@ pre{overflow-x:auto;font:12.5px/1.6 var(--font-mono);margin:0}
 .stepb.cur{background:var(--fill-accent)}
 .lp{color:var(--text-secondary);font-size:13px}
 .plus{color:var(--text-accent)}
-.gdot{border:0;background:none;padding:0;width:16px;height:16px;display:inline-grid;place-items:center}
+.gdot{border:0;background:none;padding:0;flex:none;width:24px;height:24px;margin:-1px 0;display:inline-grid;place-items:center}
 .gdot .sev{width:13px;height:13px;margin:0}
 mark.ov{background:none;color:inherit;border-radius:var(--radius-xs);padding:1px 1px}
 .ov.cause{text-decoration:underline wavy var(--fill-warning);text-decoration-thickness:1.5px;text-underline-offset:4px;background:color-mix(in srgb,var(--fill-warning) 18%,transparent)}

@@ -2,7 +2,7 @@
 
 import { esc } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
-import { PLAYFOR, RTEV, TRACE } from '../data/index.js';
+import { MEASURED, PLAYFOR, RTEV, SAMPLE, TRACE } from '../data/index.js';
 
 /**
  * Draw a small line for the last 24 hours.
@@ -47,7 +47,7 @@ export function waterfall() {
      return `<button class="wfr" data-go="${gid}:${nid}" title="Show ${esc(name)} on the map"><span class="wfl" style="padding-left:${depth * 10}px"><small>${esc(svc)}</small> ${esc(name)}</span><span class="wft"><span class="wfb${err ? ' e' : ''}" style="left:${((st / T.total) * 100).toFixed(2)}%;width:${Math.max(0.8, (dur / T.total) * 100).toFixed(2)}%"></span></span><span class="wfd">${formatMs(dur)}</span></button>`;
    })
    .join('')}
- <div class="acts"><button class="go2" data-play="declined">▶ Play this trace on the map</button><button class="go2" data-copy="ddq">Copy Datadog query</button></div></div>`;
+ ${SAMPLE ? '<div class="acts"><button class="go2" data-play="declined">▶ Play this trace on the map</button><button class="go2" data-copy="ddq">Copy Datadog query</button></div>' : ''}</div>`;
 }
 
 /**
@@ -66,5 +66,5 @@ export function waterfall() {
 export function runtimeEvidence(f) {
   const ev = RTEV[f.id];
   if (!ev) return '';
-  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">datadog · env:prod · 24 h</span><span class="pill ver-ok">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall() : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
+  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span><span class="pill ver-ok">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall() : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
 }
