@@ -9,7 +9,7 @@ import math
 import re
 from pathlib import Path
 
-SCHEMA_DIR = Path(__file__).resolve().parent.parent / "schema"
+SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 
 ANNOTATIONS = {"$schema", "$id", "$defs", "title", "description"}
 CHECKED = {
@@ -19,15 +19,53 @@ CHECKED = {
 
 
 class SchemaError(Exception):
-    """The schema itself uses something this checker doesn't know."""
+    """A schema that uses something this checker doesn't know."""
 
 
 def load(name):
+    """
+    Read one of the engine's own schemas.
+
+    Parameters
+    ----------
+    name : str
+        The schema's name, such as ``graph``.
+
+    Returns
+    -------
+    dict
+        The parsed schema.
+    """
     return json.loads((SCHEMA_DIR / f"{name}.schema.json").read_text(encoding="utf-8"))
 
 
 def errors(value, schema, root=None, where=""):
-    """Yield (where, message) for each way `value` breaks `schema`."""
+    """
+    Find each way a value breaks a schema.
+
+    Parameters
+    ----------
+    value : object
+        Parsed JSON.
+    schema : dict or bool
+        The schema, or a part of one.
+    root : dict, optional
+        The whole schema, which ``$ref`` starts from. By default, `schema` itself.
+    where : str, optional
+        The path to `value` in the file, such as ``nodes[3].id``.
+
+    Yields
+    ------
+    where : str
+        The path to the bad value.
+    what : str
+        What is wrong, to follow the path in a sentence.
+
+    Raises
+    ------
+    SchemaError
+        If the schema uses a keyword this checker doesn't know.
+    """
     root = schema if root is None else root
     if schema is True:
         return
@@ -71,6 +109,27 @@ def errors(value, schema, root=None, where=""):
 
 
 def _object_errors(value, schema, root, where):
+    """
+    Check an object's fields.
+
+    Parameters
+    ----------
+    value : dict
+        The object.
+    schema : dict
+        Its schema.
+    root : dict
+        The whole schema.
+    where : str
+        The path to the object.
+
+    Yields
+    ------
+    where : str
+        The path to the bad value.
+    what : str
+        What is wrong, to follow the path in a sentence.
+    """
     known = schema.get("properties", {})
     for key in schema.get("required", []):
         if key not in value:
@@ -88,6 +147,26 @@ def _object_errors(value, schema, root, where):
 
 
 def _resolve(ref, root):
+    """
+    Follow a ``$ref``.
+
+    Parameters
+    ----------
+    ref : str
+        A reference inside the same file, such as ``#/$defs/id``.
+    root : dict
+        The whole schema.
+
+    Returns
+    -------
+    dict
+        The part it points to.
+
+    Raises
+    ------
+    SchemaError
+        If the reference leads to another file.
+    """
     if not ref.startswith("#/"):
         raise SchemaError(f"only local references are supported: {ref}")
     found = root
@@ -97,6 +176,19 @@ def _resolve(ref, root):
 
 
 def _type_of(value):
+    """
+    Name a value's JSON type.
+
+    Parameters
+    ----------
+    value : object
+        Parsed JSON.
+
+    Returns
+    -------
+    str
+        One of null, boolean, number, string, array and object.
+    """
     if value is None:
         return "null"
     if isinstance(value, bool):
@@ -107,20 +199,75 @@ def _type_of(value):
 
 
 def _is_type(value, name):
+    """
+    Tell whether a value has a JSON type.
+
+    Parameters
+    ----------
+    value : object
+        Parsed JSON.
+    name : str
+        The type. ``integer`` takes 2.0 too, as JSON Schema does.
+
+    Returns
+    -------
+    bool
+        Whether it does.
+    """
     if name == "integer":
         return _type_of(value) == "number" and float(value).is_integer()
     return _type_of(value) == name
 
 
 def _same(a, b):
-    # In Python True == 1. In JSON they differ.
+    """
+    Compare two JSON values.
+
+    Parameters
+    ----------
+    a : object
+        Parsed JSON.
+    b : object
+        Parsed JSON.
+
+    Returns
+    -------
+    bool
+        Whether they are the same value of the same type. In Python True equals 1, and in JSON it doesn't.
+    """
     return _type_of(a) == _type_of(b) and a == b
 
 
 def _a(name):
+    """
+    Put "a" or "an" before a type's name.
+
+    Parameters
+    ----------
+    name : str
+        A JSON type.
+
+    Returns
+    -------
+    str
+        For example ``an array``. Null stays as it is.
+    """
     return f"{'an' if name[0] in 'aeiou' else 'a'} {name}" if name != "null" else name
 
 
 def _show(value):
+    """
+    Write a value for a message.
+
+    Parameters
+    ----------
+    value : object
+        Parsed JSON.
+
+    Returns
+    -------
+    str
+        The value as JSON, cut to 60 characters.
+    """
     text = json.dumps(value, ensure_ascii=False)
     return text if len(text) <= 60 else text[:57] + "..."

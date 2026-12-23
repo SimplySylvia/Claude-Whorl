@@ -1,0 +1,10 @@
+# Checks the engine's docstrings: python -m numpydoc lint $(git ls-files "engine/whorl_core/*.py" "engine/tests/*.py")
+# The engine is run by path and never installed, so there is no [project] here.
+[tool.numpydoc_validation]
+checks = [
+    "all",   # every check but these:
+    "ES01",  # an extended summary, where one line says it all
+    "SA01",  # a See Also section
+    "EX01",  # an Examples section
+]
+exclude = ['(^|\.)test_[a-z_]+$', '\.__init__$']

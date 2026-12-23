@@ -2,10 +2,25 @@
 
 import pytest
 
-from whorl_core import schema
+from whorl_core.mapfile import schema
 
 
 def broken(value, rules):
+    """
+    List how a value breaks a schema.
+
+    Parameters
+    ----------
+    value : object
+        Parsed JSON.
+    rules : dict
+        The schema.
+
+    Returns
+    -------
+    list of str
+        One line per problem, as ``where: what``.
+    """
     return [f"{where}: {what}" for where, what in schema.errors(value, rules)]
 
 
@@ -46,6 +61,14 @@ def test_our_schemas_are_valid_and_use_only_checked_keywords(name):
     rules = schema.load(name)
 
     def walk(node):
+        """
+        Check a part of a schema and everything inside it.
+
+        Parameters
+        ----------
+        node : dict
+            The part.
+        """
         assert set(node) <= schema.ANNOTATIONS | schema.CHECKED, node
         children = list(node.get("$defs", {}).values()) + list(node.get("properties", {}).values())
         children += [node[k] for k in ("items", "additionalProperties", "propertyNames") if isinstance(node.get(k), dict)]

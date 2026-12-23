@@ -1,4 +1,4 @@
-"""`whorl open`, in a fresh repo and on a map."""
+"""``whorl open``, in a fresh repo and on a map."""
 
 import json
 import os
@@ -8,28 +8,73 @@ from pathlib import Path
 
 import pytest
 
-from whorl_core.open_view import find
-
-ROOT = Path(__file__).resolve().parent.parent.parent
+ROOT = Path(__file__).resolve().parents[3]
 WHORL = ROOT / "engine" / "whorl"
 SHOPFRONT = ROOT / "fixtures" / "shopfront"
 
 
 @pytest.fixture
 def repo(tmp_path):
-    (tmp_path / "my app").mkdir()  # a space, as many paths have
+    """
+    Make an empty repo whose path has a space in it, as many do.
+
+    Parameters
+    ----------
+    tmp_path : pathlib.Path
+        A folder pytest makes for the test.
+
+    Returns
+    -------
+    pathlib.Path
+        The repo's folder.
+    """
+    (tmp_path / "my app").mkdir()
     return tmp_path / "my app"
 
 
 @pytest.fixture
 def whorl(repo, tmp_path):
-    """Runs `whorl open`, with a stand-in for the browser that writes down what it was given."""
+    """
+    Make a function that runs ``whorl open`` in the repo.
+
+    Parameters
+    ----------
+    repo : pathlib.Path
+        The repo to run it in.
+    tmp_path : pathlib.Path
+        A folder pytest makes for the test.
+
+    Returns
+    -------
+    callable
+        Takes the command's arguments, and ``env`` for more environment variables. Returns the finished process, with
+        what the browser was given in ``opened``, or None when no browser was started.
+
+    Notes
+    -----
+    A small script stands in for the browser and writes down what it was given.
+    """
     seen = tmp_path / "opened"
     browser = tmp_path / "browser"
     browser.write_text(f'#!/bin/sh\nprintf "%s" "$1" > "{seen}"\n')
     browser.chmod(0o755)
 
     def run(*args, env=None):
+        """
+        Run ``whorl open`` and collect what the browser was given.
+
+        Parameters
+        ----------
+        *args
+            The command's arguments.
+        env : dict, optional
+            More environment variables.
+
+        Returns
+        -------
+        subprocess.CompletedProcess
+            The finished process, with ``opened`` added.
+        """
         done = subprocess.run([WHORL, "open", *args], cwd=repo, capture_output=True, text=True,
                               env={**os.environ, "WHORL_OPENER": str(browser), **(env or {})})
         done.opened = seen.read_text() if seen.exists() else None
@@ -39,6 +84,19 @@ def whorl(repo, tmp_path):
 
 
 def data(repo):
+    """
+    Read the data the page was given.
+
+    Parameters
+    ----------
+    repo : pathlib.Path
+        The repo ``whorl open`` ran in.
+
+    Returns
+    -------
+    dict
+        The graph and the findings, and ``at`` when the page starts somewhere.
+    """
     text = (repo / ".whorl/view/data.js").read_text()
     return json.loads(text.removeprefix("window.WHORL=").removesuffix(";\n"))
 
@@ -69,6 +127,14 @@ def test_an_existing_gitignore_is_left_alone(repo, whorl):
 
 @pytest.fixture
 def mapped(repo):
+    """
+    Give the repo a map of its own, for an app called Mine.
+
+    Parameters
+    ----------
+    repo : pathlib.Path
+        The repo.
+    """
     shutil.copytree(SHOPFRONT, repo / ".whorl")
     graph = json.loads((repo / ".whorl/graph.json").read_text())
     graph["app"]["name"] = "Mine"
@@ -121,8 +187,3 @@ def test_a_failing_browser_still_says_where_the_page_is(repo, whorl, opener):
 def test_no_browser_only_writes(whorl):
     done = whorl("--no-browser")
     assert done.returncode == 0 and done.opened is None
-
-
-def test_find_prefers_an_exact_name():
-    graph = {"graphs": [], "nodes": [{"id": "a#1", "label": "Cart"}, {"id": "a#2", "label": "Cart page"}]}
-    assert find("cart", graph, {"findings": []}) == ["a#1"]
