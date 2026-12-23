@@ -273,7 +273,7 @@ whorl/
 │   └── band/                  # optional hooks module (TS): status band "map: 12 files stale"
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
-│   ├── whorl/                 # scan, facts, join, platform, layout, rules, state, history, watch, cite, draw, serve, ingest, export
+│   ├── whorl_core/            # the package: validate, scan, facts, join, platform, layout, rules, state, history, watch, cite, draw, serve, ingest, export
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
@@ -335,8 +335,11 @@ whorl/
 
 ### Data model
 
-- **Node**: `id` (stable hash of kind + qualified name), `layer` (platform, L0 to L3), `kind` (resource, service, external, queue, db, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `parents[]`, `pos {x,y}`, `tags` (io, wait, effect, entry), `module`, `repo`, `tech[]`.
-- **Edge**: `from`, `to`, `kind` (call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
+`engine/schema/graph.schema.json` and `findings.schema.json` are the exact form; `whorl validate` checks both files, and that every id in them leads somewhere. This is the outline:
+
+- **Graph**: one picture. `id`, `title`, `layer`, `kind` (platform, system, flow, function, loop, states, states-index, data), `seed?`, `file?`, `start_line?`, `code_of?`, `regions[]`. A box's id is `<graph id>#<id in that graph>`.
+- **Node**: `id` (its last part is a stable hash of kind + qualified name), `kind` (resource, service, external, queue, db, table, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `opens[]` (the graphs one layer down; a graph's parents are the boxes that open it), `pos {x,y}`, `tags` (entry, exit, emit, effect, io, timer, wait, possible), `module`, `repo`, `tech[]`.
+- **Edge**: `from`, `to`, `kind` (next, call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, effect, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
 - **Loop**: `id`, `kind`, `witnesses {L0..L3}`, `exits[]`, `async` (sync, async, mixed), `implemented_by`, `realizes`.
 - **Finding**: `id` (fingerprint), `rule`, `loop`, `path[]`, `why[]`, `assumptions[]`, `confidence`, `base_severity`, `severity`, `status`, `dismiss {reason, note, by}`, `triage {fp_reason?, explanation, agent, graph_rev}`, `marks[] {file, line, col_start, col_end, kind, step?, note}`, `runtime?`.
 - **Machine**: `id`, `carrier`, `score`, `states[] {name, initial, terminal, dead, unknown}`, `transitions[] {from, to, writer, guarded, seen_in}`, `flags?`.
