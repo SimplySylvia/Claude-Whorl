@@ -1,5 +1,3 @@
-
-
 /** A finding's severity as a shape as well as a colour: a square for high, a diamond for medium, a ring for low. */
 export function severityShape(s, cx, cy, r = 11) {
   if (s === 'high') {

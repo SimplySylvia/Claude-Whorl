@@ -1,5 +1,3 @@
-
-
 /* brand marks from Simple Icons 16.40 (CC0-1.0, simpleicons.org); trademarks belong to their owners and are shown only to name the software in use */
 export const LOGO = {
   react: [

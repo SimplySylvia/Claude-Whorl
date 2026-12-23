@@ -1,5 +1,3 @@
-
-
 /* chip widths from the real font, so text never runs past its pill */
 export const MONO = '"Atkinson Hyperlegible Mono"';
 

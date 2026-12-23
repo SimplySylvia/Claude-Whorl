@@ -1,5 +1,3 @@
-
-
 /* ================= STATE AND DERIVED DATA ================= */
 export const S = {
   cur: 'system',

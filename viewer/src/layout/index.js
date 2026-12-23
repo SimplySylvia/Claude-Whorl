@@ -7,33 +7,27 @@ import { SPACE } from './sizes.js';
 /* orientation: left-to-right everywhere, except on a portrait phone, where a graph is laid out top-to-bottom when that
    lets it fit the screen at a larger, readable scale (ELK's "direction" option, picked per graph from the viewport) */
 export function viewKey() {
-  const a = app;
-  if (!a || !a.clientWidth) return 'LR';
-  return a.clientWidth <= 760 && a.clientHeight > a.clientWidth * 1.15 ? 'P' : 'LR';
+  return app.clientWidth && app.clientWidth <= 760 && app.clientHeight > app.clientWidth * 1.15 ? 'P' : 'LR';
 }
 
 export function layoutGraph(gr, gid) {
-  if (!gr || !gr.nodes) return gr;
+  if (!gr?.nodes) return gr;
   const vk = viewKey();
   if (gr._lay && gr._vk === vk) return gr;
   gr._gid = gid;
   gr._vk = vk;
-  /* portrait phones keep the tighter v4.15 gaps between columns: the width is what decides the readable fit scale there */
+  // On a phone the width decides how large the map can be, so columns stand closer together.
   SPACE.col = vk === 'P' ? 84 : 100;
   SPACE.row = vk === 'P' ? 76 : 84;
-  /* a phone fits the width and scrolls the height, so the orientation that is narrower wins */
-  const fitK = l => Math.min(1, (app.clientWidth - 16) / (l.ext.r - l.ext.l + 60));
-  const snap = () => gr.nodes.map(n => ({ ...n._p }));
-  let lay = placeBoxes(gr, gid, false);
+  const fitted = lay => Math.min(1, (app.clientWidth - 16) / (lay.ext.r - lay.ext.l + 60));
+  gr._lay = placeBoxes(gr, gid, false);
   if (vk === 'P' && !gr.noFlip) {
-    const lt = placeBoxes(gr, gid, true);
-    if (fitK(lt) > fitK(lay) * 1.08) lay = lt;
-    else {
-      lay = placeBoxes(gr, gid, false);
-    }
+    const across = fitted(gr._lay),
+      down = placeBoxes(gr, gid, true);
+    // Each try moves the boxes, so going back means placing them again.
+    gr._lay = fitted(down) > across * 1.08 ? down : placeBoxes(gr, gid, false);
   }
-  gr._lay = lay;
-  gr._dir = lay.dir;
+  gr._dir = gr._lay.dir;
   route(gr);
   return gr;
 }

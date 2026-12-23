@@ -3,158 +3,171 @@ import { reserveOf, wireText } from './reserve.js';
 import { BOX_H, BOX_W, SPACE, labelWidth } from './sizes.js';
 
 export function placeBoxes(gr, gid, TB) {
-  const X = o => (TB ? o.y : o.x),
-    Y = o => (TB ? o.x : o.y);
-  const mx = Math.max(...gr.nodes.map(n => Math.ceil(X(n)))),
-    my = Math.max(...gr.nodes.map(n => Math.ceil(Y(n))));
   gr.nodes.forEach(n => (n._res = reserveOf(gid, n, gr)));
-  const cg = Array(mx + 1).fill(SPACE.col),
-    rg = Array(my + 1).fill(SPACE.row);
-  const by = Object.fromEntries(gr.nodes.map(n => [n.id, n]));
-  for (const e of gr.edges) {
-    const a = by[e.f],
-      b = by[e.t];
-    if (!a || !b || !wireText(e, gid)) continue;
-    const w = labelWidth(wireText(e, gid)) + 28;
-    if (Y(a) === Y(b) && Math.abs(X(a) - X(b)) === 1) cg[Math.min(X(a), X(b))] = Math.max(cg[Math.min(X(a), X(b))], w);
-  }
-  /* chips and pills wider than a box spill into the gap to their right: widen that gap so they stay clear of the next column and of comment frames */
-  for (let i = 0; i <= mx; i++) {
-    const ex = Math.max(
-      0,
-      ...gr.nodes.filter(n => Math.floor(X(n)) === i).map(n => Math.max(n._res.w, n._res.wt) - BOX_W),
-    );
-    if (ex) cg[i] = Math.max(cg[i], SPACE.col + ex + (gr.comments ? 2 * SPACE.cp : 0));
-  }
-  for (let j = 0; j <= my; j++) {
-    const rb = Math.max(0, ...gr.nodes.filter(n => Math.floor(Y(n)) === j).map(n => n._res.b)),
-      rt = Math.max(0, ...gr.nodes.filter(n => Math.floor(Y(n)) === j + 1).map(n => n._res.t));
-    rg[j] = SPACE.row + rb + rt;
-  }
-  /* at Function and Loop layers a labelled wire that leaves its comment group or loop outline gets a little more gap, so its label fits between the box and the group's border */
-  if (gr.layer >= 2) {
-    const grp = id => {
-        const c = (gr.comments || []).find(c => c.ids.includes(id));
-        return c ? c.id : null;
-      },
-      wid = new Set();
-    for (const e of gr.edges) {
-      const a = by[e.f],
-        b = by[e.t],
-        t = wireText(e, gid);
-      const cy = cycles(gr),
-        inCy = id => cy.findIndex(c => c.includes(id));
-      if (!a || !b || !t || (grp(e.f) === grp(e.t) && inCy(e.f) === inCy(e.t))) continue;
-      const ia = Math.floor(X(a)),
-        ib = Math.floor(X(b));
-      if (Math.abs(ia - ib) === 1) wid.add(Math.min(ia, ib));
-    }
-    wid.forEach(i => (cg[i] += 28));
-  }
-  /* comment boxes: room for the header above the group and a margin below it */
-  const CH = SPACE.ch,
-    CP = SPACE.cp;
-  (gr.comments || []).forEach(c => {
-    const ns = c.ids.map(i => by[i]).filter(Boolean);
-    if (!ns.length) return;
-    const top = Math.floor(Math.min(...ns.map(n => Y(n)))),
-      bot = Math.floor(Math.max(...ns.map(n => Y(n))));
-    const hasCy = cycles(gr).some(cy => cy.every(i => c.ids.includes(i)));
-    if (top > 0) rg[top - 1] += CH + CP + 8 + (hasCy ? 12 : 0);
-    if (bot < my) rg[bot] += CP + 6 + (hasCy ? 34 : 0);
-  });
-  /* an empty grid column or row (no box starts in it) shrinks to a narrow lane instead of a full box width */
-  const usedC = new Set(gr.nodes.map(n => Math.floor(X(n)))),
-    usedR = new Set(gr.nodes.map(n => Math.floor(Y(n))));
-  /* an empty column still has to hold the labels of the wires that cross it */
-  const ew = Array(mx + 1).fill(24);
-  for (const e of gr.edges) {
-    const a = by[e.f],
-      b = by[e.t];
-    if (!a || !b || !wireText(e, gid)) continue;
-    const lo = Math.floor(Math.min(X(a), X(b))),
-      hi = Math.floor(Math.max(X(a), X(b)));
-    for (let i = lo + 1; i < hi; i++)
-      if (!usedC.has(i)) ew[i] = Math.max(ew[i], labelWidth(wireText(e, gid)) + 40 - SPACE.col);
-  }
-  const cx = [0],
-    ry = [0];
-  for (let i = 1; i <= mx + 1; i++) cx[i] = cx[i - 1] + (usedC.has(i - 1) ? BOX_W : ew[i - 1]) + cg[i - 1];
-  for (let j = 1; j <= my + 1; j++) ry[j] = ry[j - 1] + (usedR.has(j - 1) ? BOX_H : 12) + rg[j - 1];
-  const at = (arr, v) => {
-    const f = Math.floor(v);
-    return arr[f] + (v - f) * (arr[f + 1] - arr[f]);
-  };
+  const grid = readGrid(gr, gid, TB),
+    gaps = { columns: columnGaps(gr, grid), rows: rowGaps(gr, grid) },
+    { lefts, tops } = trackStarts(gr, grid, gaps);
   gr.nodes.forEach(n => {
-    n._p = { x: at(cx, X(n)) + BOX_W / 2, y: at(ry, Y(n)) + BOX_H / 2 };
+    n._p = { x: between(lefts, grid.column(n)) + BOX_W / 2, y: between(tops, grid.row(n)) + BOX_H / 2 };
   });
-  /* gutters: the middle of every gap, plus one outside each edge of the graph */
-  const box = n => ({
-    l: n._p.x - BOX_W / 2,
-    r: n._p.x - BOX_W / 2 + n._res.w,
-    t: n._p.y - BOX_H / 2 - n._res.t,
-    b: n._p.y + BOX_H / 2 + n._res.b,
-  });
-  const vg = [cx[0] - SPACE.col / 2],
-    hg = [ry[0] - SPACE.row / 2 - 26];
-  for (let i = 0; i < mx; i++) vg.push(cx[i] + BOX_W + cg[i] / 2);
-  vg.push(cx[mx] + BOX_W + SPACE.col / 2);
-  for (let j = 0; j < my; j++) {
-    const bot = Math.max(ry[j] + BOX_H, ...gr.nodes.filter(n => Math.floor(Y(n)) === j).map(n => box(n).b)),
-      top = Math.min(ry[j + 1], ...gr.nodes.filter(n => Math.floor(Y(n)) === j + 1).map(n => box(n).t));
-    hg.push((bot + top) / 2);
-  }
-  hg.push(Math.max(...gr.nodes.map(n => box(n).b)) + SPACE.row / 2);
-  const rects = n => {
-    const p = n._p,
-      R = n._res,
-      o = [{ l: p.x - BOX_W / 2, r: p.x + BOX_W / 2, t: p.y - BOX_H / 2, b: p.y + BOX_H / 2 }];
-    if (R.t) o.push({ l: p.x - BOX_W / 2, r: p.x - BOX_W / 2 + R.wt, t: p.y - BOX_H / 2 - R.t, b: p.y - BOX_H / 2 });
-    if (R.b) o.push({ l: p.x - BOX_W / 2, r: p.x - BOX_W / 2 + R.w, t: p.y + BOX_H / 2, b: p.y + BOX_H / 2 + R.b });
-    return o;
-  };
-  const frames = (gr.comments || [])
-    .map(c => {
-      const ns = c.ids.map(i => by[i]).filter(Boolean);
-      if (!ns.length) return null;
-      const rs = ns.flatMap(rects);
-      /* a loop outline (hull, 16 px out, caption below) inside the group must sit fully inside its frame, 8 px clear */
-      const ids = new Set(c.ids);
-      for (const cy of cycles(gr))
-        if (cy.every(i => ids.has(i))) {
-          const cr = cy.map(i => by[i]).flatMap(rects);
-          rs.push({
-            l: Math.min(...cr.map(r => r.l)) - 24,
-            r: Math.max(...cr.map(r => r.r)) + 24,
-            t: Math.min(...cr.map(r => r.t)) - 24,
-            b: Math.max(...cr.map(r => r.b)) + 42,
-          });
-        }
-      return {
-        ...c,
-        n: ns.length,
-        l: Math.min(...rs.map(r => r.l)) - CP,
-        r: Math.max(...rs.map(r => r.r)) + CP,
-        t: Math.min(...rs.map(r => r.t)) - CP - CH,
-        b: Math.max(...rs.map(r => r.b)) + CP,
-      };
-    })
-    .filter(Boolean);
-  const all = gr.nodes.flatMap(rects).concat(frames);
+  const frames = groupFrames(gr, grid.by),
+    all = gr.nodes.flatMap(rects).concat(frames);
   return {
-    vg,
-    hg,
-    box,
+    ...gutters(gr, grid, gaps, lefts, tops),
     rects,
     frames,
     // The title sits across the frame's top edge.
-    heads: frames.map(f => ({ l: f.l, r: f.r, t: f.t - 14, b: f.t + CH })),
+    heads: frames.map(f => ({ l: f.l, r: f.r, t: f.t - 14, b: f.t + SPACE.ch })),
     dir: TB ? 'TB' : 'LR',
-    ext: {
-      l: Math.min(...all.map(r => r.l)),
-      r: Math.max(...all.map(r => r.r)),
-      t: Math.min(...all.map(r => r.t)),
-      b: Math.max(...all.map(r => r.b)),
-    },
+    ext: bounds(all),
   };
+}
+
+function readGrid(gr, gid, TB) {
+  const column = n => (TB ? n.y : n.x),
+    row = n => (TB ? n.x : n.y),
+    by = Object.fromEntries(gr.nodes.map(n => [n.id, n]));
+  const wires = gr.edges
+    .map(e => ({ a: by[e.f], b: by[e.t], text: wireText(e, gid) }))
+    .filter(({ a, b, text }) => a && b && text)
+    .map(({ a, b, text }) => ({
+      a,
+      b,
+      level: row(a) === row(b),
+      from: Math.min(column(a), column(b)),
+      to: Math.max(column(a), column(b)),
+      width: labelWidth(text),
+    }));
+  return {
+    column,
+    row,
+    by,
+    wires,
+    lastColumn: Math.max(...gr.nodes.map(n => Math.ceil(column(n)))),
+    lastRow: Math.max(...gr.nodes.map(n => Math.ceil(row(n)))),
+  };
+}
+
+function columnGaps(gr, { column, wires, lastColumn }) {
+  const gaps = Array(lastColumn + 1).fill(SPACE.col);
+  for (const w of wires) if (w.level && w.to - w.from === 1) gaps[w.from] = Math.max(gaps[w.from], w.width + 28);
+  // Chips wider than their box spill into the gap to its right, and have to stay clear of the next column and of group frames.
+  for (let i = 0; i <= lastColumn; i++) {
+    const inColumn = gr.nodes.filter(n => Math.floor(column(n)) === i),
+      spill = Math.max(0, ...inColumn.map(n => Math.max(n._res.w, n._res.wt) - BOX_W));
+    if (spill) gaps[i] = Math.max(gaps[i], SPACE.col + spill + (gr.comments ? 2 * SPACE.cp : 0));
+  }
+  // On a function or loop picture, a label has to fit between a box and the border of the group or loop its wire leaves.
+  if (gr.layer >= 2) {
+    const loops = cycles(gr),
+      groupOf = id => gr.comments?.find(c => c.ids.includes(id))?.id,
+      loopOf = id => loops.findIndex(c => c.includes(id));
+    const crossing = wires.filter(({ a, b }) => groupOf(a.id) !== groupOf(b.id) || loopOf(a.id) !== loopOf(b.id));
+    const widen = crossing
+      .map(({ from, to }) => [Math.floor(from), Math.floor(to)])
+      .filter(([from, to]) => to - from === 1)
+      .map(([from]) => from);
+    new Set(widen).forEach(i => (gaps[i] += 28));
+  }
+  return gaps;
+}
+
+function rowGaps(gr, { row, by, lastRow }) {
+  const inRow = j => gr.nodes.filter(n => Math.floor(row(n)) === j);
+  const gaps = Array.from(
+    { length: lastRow + 1 },
+    (_, j) => SPACE.row + Math.max(0, ...inRow(j).map(n => n._res.b)) + Math.max(0, ...inRow(j + 1).map(n => n._res.t)),
+  );
+  // A group needs room for its title above it and a margin below it.
+  for (const c of gr.comments ?? []) {
+    const rows = c.ids.filter(id => by[id]).map(id => Math.floor(row(by[id])));
+    if (!rows.length) continue;
+    const top = Math.min(...rows),
+      bottom = Math.max(...rows),
+      holdsLoop = cycles(gr).some(cycle => cycle.every(id => c.ids.includes(id)));
+    if (top > 0) gaps[top - 1] += SPACE.ch + SPACE.cp + 8 + (holdsLoop ? 12 : 0);
+    if (bottom < lastRow) gaps[bottom] += SPACE.cp + 6 + (holdsLoop ? 34 : 0);
+  }
+  return gaps;
+}
+
+function trackStarts(gr, { column, row, wires, lastColumn, lastRow }, gaps) {
+  const usedColumns = new Set(gr.nodes.map(n => Math.floor(column(n)))),
+    usedRows = new Set(gr.nodes.map(n => Math.floor(row(n)))),
+    laneWidth = Array(lastColumn + 1).fill(24);
+  // An empty column still has to hold the labels of the wires that cross it.
+  for (const w of wires)
+    for (let i = Math.floor(w.from) + 1; i < Math.floor(w.to); i++)
+      if (!usedColumns.has(i)) laneWidth[i] = Math.max(laneWidth[i], w.width + 40 - SPACE.col);
+  const lefts = [0],
+    tops = [0];
+  for (let i = 0; i <= lastColumn; i++)
+    lefts.push(lefts[i] + (usedColumns.has(i) ? BOX_W : laneWidth[i]) + gaps.columns[i]);
+  for (let j = 0; j <= lastRow; j++) tops.push(tops[j] + (usedRows.has(j) ? BOX_H : 12) + gaps.rows[j]);
+  return { lefts, tops };
+}
+
+function between(starts, at) {
+  const whole = Math.floor(at);
+  return starts[whole] + (at - whole) * (starts[whole + 1] - starts[whole]);
+}
+
+function gutters(gr, { row, lastColumn, lastRow }, gaps, lefts, tops) {
+  const top = n => n._p.y - BOX_H / 2 - n._res.t,
+    bottom = n => n._p.y + BOX_H / 2 + n._res.b,
+    inRow = j => gr.nodes.filter(n => Math.floor(row(n)) === j);
+  const vg = [lefts[0] - SPACE.col / 2],
+    hg = [tops[0] - SPACE.row / 2 - 26];
+  for (let i = 0; i < lastColumn; i++) vg.push(lefts[i] + BOX_W + gaps.columns[i] / 2);
+  vg.push(lefts[lastColumn] + BOX_W + SPACE.col / 2);
+  for (let j = 0; j < lastRow; j++) {
+    const above = Math.max(tops[j] + BOX_H, ...inRow(j).map(bottom)),
+      below = Math.min(tops[j + 1], ...inRow(j + 1).map(top));
+    hg.push((above + below) / 2);
+  }
+  hg.push(Math.max(...gr.nodes.map(bottom)) + SPACE.row / 2);
+  return { vg, hg };
+}
+
+function rects(n) {
+  const { x, y } = n._p,
+    { t, b, w, wt } = n._res,
+    left = x - BOX_W / 2,
+    top = y - BOX_H / 2,
+    bottom = y + BOX_H / 2,
+    out = [{ l: left, r: x + BOX_W / 2, t: top, b: bottom }];
+  if (t) out.push({ l: left, r: left + wt, t: top - t, b: top });
+  if (b) out.push({ l: left, r: left + w, t: bottom, b: bottom + b });
+  return out;
+}
+
+const bounds = list => ({
+  l: Math.min(...list.map(r => r.l)),
+  r: Math.max(...list.map(r => r.r)),
+  t: Math.min(...list.map(r => r.t)),
+  b: Math.max(...list.map(r => r.b)),
+});
+
+function groupFrames(gr, by) {
+  const frames = [];
+  for (const c of gr.comments ?? []) {
+    const inside = c.ids.map(id => by[id]).filter(Boolean);
+    if (!inside.length) continue;
+    const parts = inside.flatMap(rects);
+    // A loop's outline is 16 px out with a caption below it, and has to sit 8 px inside the frame.
+    for (const cycle of cycles(gr).filter(ids => ids.every(id => c.ids.includes(id)))) {
+      const { l, r, t, b } = bounds(cycle.map(id => by[id]).flatMap(rects));
+      parts.push({ l: l - 24, r: r + 24, t: t - 24, b: b + 42 });
+    }
+    const { l, r, t, b } = bounds(parts);
+    frames.push({
+      ...c,
+      n: inside.length,
+      l: l - SPACE.cp,
+      r: r + SPACE.cp,
+      t: t - SPACE.cp - SPACE.ch,
+      b: b + SPACE.cp,
+    });
+  }
+  return frames;
 }

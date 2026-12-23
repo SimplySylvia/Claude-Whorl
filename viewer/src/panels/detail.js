@@ -3,7 +3,16 @@ import { S } from '../core/state.js';
 import { F, G, MARKS, RULES } from '../data/index.js';
 import { logoTag } from '../map/icons.js';
 import { severityIcon } from '../map/severity.js';
-import { SEVERITY_NAMES, boxesIn, findingsAt, findingsBeneath, isOpen, severityOf, status, visible } from '../model/findings.js';
+import {
+  SEVERITY_NAMES,
+  boxesIn,
+  findingsAt,
+  findingsBeneath,
+  isOpen,
+  severityOf,
+  status,
+  visible,
+} from '../model/findings.js';
 import { graphOf, graphsUnder, kids, layerName, parentsOf } from '../model/graph.js';
 import { LANGUAGES, LANGUAGE_LOGOS, logoFor, techOf } from '../model/tech.js';
 import { boxFacts } from './box-detail.js';

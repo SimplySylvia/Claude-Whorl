@@ -1,5 +1,3 @@
-
-
 /* number formatting */
 export const formatMs = ms =>
   ms == null

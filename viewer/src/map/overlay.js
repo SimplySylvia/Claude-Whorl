@@ -25,112 +25,119 @@ function chip(x, y, txt, cls, attr) {
 }
 
 export function overlay(gr) {
-  let o = '';
-  const gid = S.cur;
-  if (gr.lens === 'state' || SMFN[gid]) {
-    const r = hullRect(gr, new Set(gr.nodes.map(n => n.id)), 44);
-    if (gr.lens === 'state') {
-      const h = machineHealth([gid]);
-      o += `<text class="smhead${h.hi ? ' bad' : ''}" x="${r.x + 14}" y="${r.y + 20}">◆ score ${gr.score || '?'} · ${gr.flags ? 'flag cluster' : 'machine'} · ${h.t}</text>`;
-      for (const n of gr.nodes) {
-        const p = centre(n),
-          x0 = p.x - BOX_W / 2,
-          y0 = p.y - BOX_H / 2;
-        if (n.terminal)
-          o += `<rect class="smterm" x="${x0 - 5}" y="${y0 - 5}" width="${BOX_W + 10}" height="${BOX_H + 10}" rx="26"/>`;
-        if (gr.init === n.id)
-          o += `<circle class="sminit" cx="${x0 - 34}" cy="${p.y}" r="6"/><path class="sminit" d="M${x0 - 27} ${p.y}h22" marker-end="url(#ar)"/>`;
-      }
-    }
-  }
-  if (S.mode === 'runtime') {
-    for (const e of gr.edges) {
-      const r = RTE[gid + '#' + e.f + '>' + e.t];
-      if (!r) continue;
-      const { d, m } = wirePath(gr, e, false);
-      const w = Math.min(14, 2 + Math.log10(r + 1) * 4);
-      o += `<path class="flow" d="${d}" stroke-width="${w.toFixed(1)}"/>`;
-    }
-  }
+  const shown = gr.nodes.filter(n => !S._hide?.has(n.id));
+  return (
+    (gr.lens === 'state' ? machineMarks(gr) : '') +
+    (S.mode === 'runtime' ? traffic(gr) : '') +
+    shown.map(n => boxChips(gr, n)).join('')
+  );
+}
+
+function machineMarks(gr) {
+  const frame = hullRect(gr, new Set(gr.nodes.map(n => n.id)), 44),
+    health = machineHealth([S.cur]);
+  let out = `<text class="smhead${health.hi ? ' bad' : ''}" x="${frame.x + 14}" y="${frame.y + 20}">◆ score ${gr.score || '?'} · ${gr.flags ? 'flag cluster' : 'machine'} · ${health.t}</text>`;
   for (const n of gr.nodes) {
-    if (S._hide && S._hide.has(n.id)) continue;
-    const p = centre(n),
-      k = gid + '#' + n.id,
-      x0 = p.x - BOX_W / 2;
-    let below = p.y + BOX_H / 2 + 10;
-    /* state machine callouts: clear of the outline and selection ring; at far zoom the ◆ in the box strip stands in for them */
-    const w = !S.far && SMW[k];
-    if (w) {
-      const ung = w[3] === '*';
-      o += chip(
-        x0,
-        below,
-        w[3]
-          ? `◆ ${MACHINE_SHORT[w[0]] || G[w[0]].title}: ${w[3] === '*' ? 'any' : w[3]} → ${w[1]}`
-          : `◆ ${G[w[0]].title} → ${w[1]}`,
-        'smc' + (ung ? ' ung' : ''),
-        `data-csm="${w[0]}|${w[1]}" role="button" tabindex="-1" aria-label="Writes ${esc(G[w[0]].title)}: ${esc(w[3] || '')} to ${w[1]}${ung ? ', from any state' : ''}. Open the state machine."`,
-      );
-      below += 22;
-    }
-    if (!S.far && SMFNS[gid] && n === gr.nodes[0]) {
-      const c = SMFN[gid][0];
-      o += chip(
-        x0,
-        below,
-        SMFNS[gid],
-        'smc' + (c[2] ? ' ung' : ''),
-        `data-csm="${c[0]}" role="button" tabindex="-1" aria-label="${esc(G[c[0]].title)}: ${esc(c[1])}"`,
-      );
-      below += 22;
-    }
-    if (!S.far && gid === 'system' && SMSYS[n.id]) {
-      const ms = SMSYS[n.id],
-        h = machineHealth(ms);
-      o += chip(
-        x0,
-        below,
-        (ms.length > 1 ? `◆ ${ms.length} state machines` : `◆ ${G[ms[0]].title}`) + ' · ' + h.t,
-        'smc' + (h.hi ? ' ung' : ''),
-        `data-csm="${ms.length > 1 ? 'index' : ms[0]}" role="button" tabindex="-1"`,
-      );
-      below += 22;
-    }
-    if (gr.lens === 'index' && n.child && G[n.child]) {
-      const h = machineHealth([n.child]);
-      o += chip(x0, below, h.t, 'smc' + (h.hi ? ' ung' : ''), `data-csm="${n.child}" role="button" tabindex="-1"`);
-      below += 22;
-    }
-    if (SMLOOP[k]) {
-      const [m, a, b] = SMLOOP[k],
-        y = below + 2,
-        bad = a === '*';
-      o += `<g class="smmini${bad ? ' ung' : ''}" data-csm="${m}|${b}" role="button" tabindex="-1"><rect x="${x0}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 32}" y="${y + 14}" text-anchor="middle">${esc(bad ? 'any' : a)}</text><path d="M${x0 + 66} ${y + 10}h22" marker-end="url(#ar)"/><rect x="${x0 + 92}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 124}" y="${y + 14}" text-anchor="middle">${esc(b)}</text><text class="cap" x="${x0 + 162}" y="${y + 14}">◆ ${esc(MACHINE_SHORT[m] || G[m].title)}</text></g>`;
-      below += 26;
-    }
-    /* queries */
-    if ((S.mode === 'data' || S.mode === 'runtime') && QCHIP[k] && DATA_MAP) {
-      const q = QCHIP[k];
-      o += chip(
-        x0,
-        below,
-        '⛁ ' + q[0],
-        'qc ' + q[1],
-        `data-cgo="${DATA_MAP}:${(G[DATA_MAP].nodes.find(m => m.go === gid + ':' + n.id) || { id: k.includes('Receipt') || k.includes('receipt') ? 'c-receipt' : 't-orders' }).id}"`,
-      );
-      below += 22;
-    }
-    /* runtime metrics */
-    if (S.mode === 'runtime') {
-      const r = RT[k];
-      if (r) {
-        const over = r.budget && r.p95 > r.budget;
-        if (over)
-          o += `<rect class="heat" x="${x0 - 6}" y="${p.y - BOX_H / 2 - 6}" width="${BOX_W + 12}" height="${BOX_H + 12}" rx="22"/>`;
-        /* the metrics now live in the box's detail strip; far zoom keeps a compact pill */
-        if (S.far) o += chip(x0, p.y - BOX_H / 2 - 36, runtimeText(r), 'rtc' + (over ? ' over' : ''), '');
-      }
-    }
+    const { x, y } = centre(n),
+      left = x - BOX_W / 2,
+      top = y - BOX_H / 2;
+    if (n.terminal)
+      out += `<rect class="smterm" x="${left - 5}" y="${top - 5}" width="${BOX_W + 10}" height="${BOX_H + 10}" rx="26"/>`;
+    if (gr.init === n.id)
+      out += `<circle class="sminit" cx="${left - 34}" cy="${y}" r="6"/><path class="sminit" d="M${left - 27} ${y}h22" marker-end="url(#ar)"/>`;
   }
-  return o;
+  return out;
+}
+
+function traffic(gr) {
+  return gr.edges
+    .map(e => ({ e, rate: RTE[`${S.cur}#${e.f}>${e.t}`] }))
+    .filter(({ rate }) => rate)
+    .map(({ e, rate }) => {
+      const width = Math.min(14, 2 + Math.log10(rate + 1) * 4);
+      return `<path class="flow" d="${wirePath(gr, e).d}" stroke-width="${width.toFixed(1)}"/>`;
+    })
+    .join('');
+}
+
+function boxChips(gr, n) {
+  const { x, y } = centre(n),
+    left = x - BOX_W / 2,
+    key = `${S.cur}#${n.id}`;
+  let next = y + BOX_H / 2 + 10,
+    out = '';
+  for (const c of machineChips(gr, n)) {
+    out += chip(left, next, c.text, `smc${c.bad ? ' ung' : ''}`, c.attr);
+    next += 22;
+  }
+  if (SMLOOP[key]) {
+    out += transitionChip(left, next + 2, SMLOOP[key]);
+    next += 26;
+  }
+  if ((S.mode === 'data' || S.mode === 'runtime') && QCHIP[key] && DATA_MAP) out += queryChip(left, next, n);
+  if (S.mode === 'runtime' && RT[key]) out += runtimeMarks(left, y - BOX_H / 2, RT[key]);
+  return out;
+}
+
+function machineChips(gr, n) {
+  const gid = S.cur,
+    chips = [],
+    writes = SMW[`${gid}#${n.id}`],
+    owns = SMSYS[n.id],
+    button = 'role="button" tabindex="-1"';
+  if (!S.far && writes) {
+    const [id, to, , from] = writes,
+      any = from === '*';
+    chips.push({
+      text: from ? `◆ ${MACHINE_SHORT[id] || G[id].title}: ${any ? 'any' : from} → ${to}` : `◆ ${G[id].title} → ${to}`,
+      bad: any,
+      attr: `data-csm="${id}|${to}" ${button} aria-label="Writes ${esc(G[id].title)}: ${esc(from || '')} to ${to}${any ? ', from any state' : ''}. Open the state machine."`,
+    });
+  }
+  if (!S.far && SMFNS[gid] && n === gr.nodes[0]) {
+    const [id, summary, unguarded] = SMFN[gid][0];
+    chips.push({
+      text: SMFNS[gid],
+      bad: unguarded,
+      attr: `data-csm="${id}" ${button} aria-label="${esc(G[id].title)}: ${esc(summary)}"`,
+    });
+  }
+  if (!S.far && gid === 'system' && owns) {
+    const health = machineHealth(owns),
+      several = owns.length > 1;
+    chips.push({
+      text: `◆ ${several ? `${owns.length} state machines` : G[owns[0]].title} · ${health.t}`,
+      bad: health.hi,
+      attr: `data-csm="${several ? 'index' : owns[0]}" ${button}`,
+    });
+  }
+  if (gr.lens === 'index' && G[n.child]) {
+    const health = machineHealth([n.child]);
+    chips.push({ text: health.t, bad: health.hi, attr: `data-csm="${n.child}" ${button}` });
+  }
+  return chips;
+}
+
+function transitionChip(x0, y, [m, a, b]) {
+  const bad = a === '*';
+  return `<g class="smmini${bad ? ' ung' : ''}" data-csm="${m}|${b}" role="button" tabindex="-1"><rect x="${x0}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 32}" y="${y + 14}" text-anchor="middle">${esc(bad ? 'any' : a)}</text><path d="M${x0 + 66} ${y + 10}h22" marker-end="url(#ar)"/><rect x="${x0 + 92}" y="${y}" width="64" height="20" rx="10"/><text x="${x0 + 124}" y="${y + 14}" text-anchor="middle">${esc(b)}</text><text class="cap" x="${x0 + 162}" y="${y + 14}">◆ ${esc(MACHINE_SHORT[m] || G[m].title)}</text></g>`;
+}
+
+function queryChip(x, y, n) {
+  const key = `${S.cur}#${n.id}`,
+    [text, severity] = QCHIP[key],
+    table = G[DATA_MAP].nodes.find(m => m.go === `${S.cur}:${n.id}`)?.id;
+  return chip(
+    x,
+    y,
+    `⛁ ${text}`,
+    `qc ${severity}`,
+    `data-cgo="${DATA_MAP}:${table ?? (/receipt/i.test(key) ? 'c-receipt' : 't-orders')}"`,
+  );
+}
+
+function runtimeMarks(left, top, r) {
+  const over = r.budget && r.p95 > r.budget,
+    glow = `<rect class="heat" x="${left - 6}" y="${top - 6}" width="${BOX_W + 12}" height="${BOX_H + 12}" rx="22"/>`;
+  return (over ? glow : '') + (S.far ? chip(left, top - 36, runtimeText(r), `rtc${over ? ' over' : ''}`, '') : '');
 }

@@ -20,48 +20,16 @@ export const segHits = (p, q, b, pad) => {
   return x > l && x < r && y1 > t && y0 < bt;
 };
 
-/* parallel runs closer than a lane, or end to end on the same line (with 10 px slack), read as one wire: penalise them */
-export const segNear = (p, q, s, u) => {
-  const sl = 10;
-  if (p.y === q.y && s.y === u.y) {
-    const d = Math.abs(p.y - s.y);
-    if (d >= SPACE.lane - 1) return 0;
-    const a0 = Math.min(p.x, q.x) - sl,
-      a1 = Math.max(p.x, q.x) + sl,
-      b0 = Math.min(s.x, u.x),
-      b1 = Math.max(s.x, u.x);
-    return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-  }
-  if (p.x === q.x && s.x === u.x) {
-    const d = Math.abs(p.x - s.x);
-    if (d >= SPACE.lane - 1) return 0;
-    const a0 = Math.min(p.y, q.y) - sl,
-      a1 = Math.max(p.y, q.y) + sl,
-      b0 = Math.min(s.y, u.y),
-      b1 = Math.max(s.y, u.y);
-    return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-  }
-  return 0;
-};
-
-export const segOverlap = (p, q, s, u) => {
-  /* collinear and within a lane of each other */
-  if (p.y === q.y && s.y === u.y && Math.abs(p.y - s.y) < SPACE.lane - 1) {
-    const a0 = Math.min(p.x, q.x),
-      a1 = Math.max(p.x, q.x),
-      b0 = Math.min(s.x, u.x),
-      b1 = Math.max(s.x, u.x);
-    return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-  }
-  if (p.x === q.x && s.x === u.x && Math.abs(p.x - s.x) < SPACE.lane - 1) {
-    const a0 = Math.min(p.y, q.y),
-      a1 = Math.max(p.y, q.y),
-      b0 = Math.min(s.y, u.y),
-      b1 = Math.max(s.y, u.y);
-    return Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
-  }
-  return 0;
-};
+export function sharedRun(p, q, s, u, slack = 0) {
+  const level = p.y === q.y && s.y === u.y,
+    upright = p.x === q.x && s.x === u.x;
+  if (!level && !upright) return 0;
+  const [run, across] = level && Math.abs(p.y - s.y) < SPACE.lane - 1 ? ['x', 'y'] : ['y', 'x'];
+  if (p[across] !== q[across] || s[across] !== u[across] || Math.abs(p[across] - s[across]) >= SPACE.lane - 1) return 0;
+  const start = Math.max(Math.min(p[run], q[run]) - slack, Math.min(s[run], u[run])),
+    end = Math.min(Math.max(p[run], q[run]) + slack, Math.max(s[run], u[run]));
+  return Math.max(0, end - start);
+}
 
 export const segCross = (p, q, s, u) => {
   const h1 = p.y === q.y,
