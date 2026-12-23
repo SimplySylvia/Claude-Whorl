@@ -33,128 +33,131 @@ function chipTip(t, cl, n, gr) {
   return t;
 }
 
+const LOOP_KINDS = ['back', 'retry', 'continue'];
+
+const inLoop = (gr, n) => gr.edges.some(e => (e.f === n.id || e.t === n.id) && LOOP_KINDS.includes(e.k));
+
+const boxesInside = n => G[kids(n)[0]]?.nodes?.length;
+
 export function detailStrip(n, gr, x, y, wmax, isNew) {
-  const gid = S.cur,
-    k = gid + '#' + n.id,
-    c = [[kindBadge(n, gr), 'kind']];
-  if (S.mod) {
-    const m = moduleOf(gid, n);
-    if (m) c[0] = [m, 'mchip m' + ((S._mods && S._mods.of[n.id]) ?? 0)];
-  }
-  if (isNew) c.push(['new', 'nw']);
-  if (S._bl && S._bl.has(n.id)) c.push(['⑂', 'br']);
-  if (S.heat) {
-    const h = healthOf(gid, n);
-    c.splice(1, 0, ['  ' + h.score, 'hm hm' + h.b, h]);
-  }
-  if (S.mode === 'runtime' && RT[k]) {
-    const r = RT[k],
-      over = r.budget && r.p95 > r.budget;
-    c.push([
-      r.note && !r.rps ? r.note : 'p95 ' + formatMs(r.p95) + (over ? ' · ' + Math.round(r.p95 / r.budget) + '×' : ''),
-      over ? 'bad' : '',
-    ]);
-    if (r.rps) c.push([formatRate(r.rps), '']);
-    if (r.err >= 0.5) c.push([r.err + '% err', r.err >= 2 ? 'bad' : 'warn']);
-  } else {
-    const fs = findingsAt(gid, n.id);
-    if (fs.length && !kids(n).length) {
-      const f = fs.slice().sort((a, b) => SEVERITIES.indexOf(severityOf(b).s) - SEVERITIES.indexOf(severityOf(a).s))[0];
-      c.push([
-        '⚑ ' + f.rule + (fs.length > 1 ? ' +' + (fs.length - 1) : ''),
-        severityOf(f).s === 'high' ? 'bad' : 'warn',
-      ]);
-    }
-    if (gr.edges.some(e => (e.f === n.id || e.t === n.id) && ['back', 'retry', 'continue'].includes(e.k)))
-      c.push(['↻ loop', '']);
-    if (kids(n).length) {
-      const kg = G[kids(n)[0]];
-      if (kg && kg.nodes) c.push(['▸ ' + kg.nodes.length + ' inside', '']);
-    }
-    const ni = gr.edges.filter(e => e.t === n.id && e.f !== n.id).length,
-      no = gr.edges.filter(e => e.f === n.id && e.t !== n.id).length;
-    if (ni || no) c.push([`${ni} in · ${no} out`, 'io']);
-  }
   let o = '',
     cx = x;
-  for (const [t, cl, hh] of c) {
-    const w = Math.round(textWidth(t, `500 12px ${MONO}`) + 18);
+  for (const chip of detailChips(n, gr, isNew)) {
+    const isModule = chip.cl.startsWith('mchip'),
+      w = Math.round(textWidth(chip.t, `500 12px ${MONO}`) + (isModule ? 30 : 18));
     if (cx + w > x + wmax) break;
-    const tip = chipTip(t, cl, n, gr);
-    if (/^mchip/.test(cl)) {
-      const w2 = Math.round(textWidth(t, `500 12px ${MONO}`) + 30);
-      if (cx + w2 > x + wmax) break;
-      o += `<g class="dc ${cl}" data-tip="${esc(tip)}"><rect x="${cx}" y="${y - 14}" width="${w2}" height="20" rx="10"/><circle class="mdot" cx="${cx + 11}" cy="${y - 4}" r="4"/><text x="${cx + 19}" y="${y}">${esc(t)}</text></g>`;
-      cx += w2 + 7;
-      continue;
-    }
-    o += hh
-      ? `<g class="dc ${cl} hrc" data-tip="${esc(tip)}"><rect x="${cx}" y="${y - 14}" width="${w}" height="20" rx="10"/>${scoreRing(cx + 10, y - 4, 5, hh)}<text x="${cx + w / 2 + 6}" y="${y}" text-anchor="middle">${esc(t.trim())}</text></g>`
-      : `<g class="dc${cl ? ' ' + cl : ''}" data-tip="${esc(tip)}"><rect x="${cx}" y="${y - 14}" width="${w}" height="20" rx="10"/><text x="${cx + w / 2}" y="${y}" text-anchor="middle">${esc(t)}</text></g>`;
+    o += detailChip(chip, cx, y, w, chipTip(chip.t, chip.cl, n, gr));
     cx += w + 7;
   }
   return `<g class="kb">${o}</g>`;
 }
 
+function detailChips(n, gr, isNew) {
+  const module = S.mod && moduleOf(S.cur, n),
+    chips = [module ? { t: module, cl: `mchip m${S._mods?.of[n.id] ?? 0}` } : { t: kindBadge(n, gr), cl: 'kind' }];
+  if (S.heat) {
+    const health = healthOf(S.cur, n);
+    chips.push({ t: `  ${health.score}`, cl: `hm hm${health.b}`, health });
+  }
+  if (isNew) chips.push({ t: 'new', cl: 'nw' });
+  if (S._bl?.has(n.id)) chips.push({ t: '⑂', cl: 'br' });
+  const runtime = S.mode === 'runtime' && RT[`${S.cur}#${n.id}`];
+  return chips.concat(runtime ? runtimeChips(runtime) : logicChips(n, gr));
+}
+
+function runtimeChips(r) {
+  const over = r.budget && r.p95 > r.budget,
+    times = over ? ` · ${Math.round(r.p95 / r.budget)}×` : '';
+  const chips = [{ t: r.note && !r.rps ? r.note : `p95 ${formatMs(r.p95)}${times}`, cl: over ? 'bad' : '' }];
+  if (r.rps) chips.push({ t: formatRate(r.rps), cl: '' });
+  if (r.err >= 0.5) chips.push({ t: `${r.err}% err`, cl: r.err >= 2 ? 'bad' : 'warn' });
+  return chips;
+}
+
+function logicChips(n, gr) {
+  const chips = [],
+    found = findingsAt(S.cur, n.id),
+    inside = boxesInside(n),
+    into = gr.edges.filter(e => e.t === n.id && e.f !== n.id).length,
+    out = gr.edges.filter(e => e.f === n.id && e.t !== n.id).length;
+  if (found.length && !kids(n).length) {
+    const rank = f => SEVERITIES.indexOf(severityOf(f).s),
+      worst = [...found].sort((a, b) => rank(b) - rank(a))[0],
+      more = found.length > 1 ? ` +${found.length - 1}` : '';
+    chips.push({ t: `⚑ ${worst.rule}${more}`, cl: severityOf(worst).s === 'high' ? 'bad' : 'warn' });
+  }
+  if (inLoop(gr, n)) chips.push({ t: '↻ loop', cl: '' });
+  if (inside != null) chips.push({ t: `▸ ${inside} inside`, cl: '' });
+  if (into || out) chips.push({ t: `${into} in · ${out} out`, cl: 'io' });
+  return chips;
+}
+
+function detailChip({ t, cl, health }, x, y, w, tip) {
+  const open = `<g class="dc${cl ? ` ${cl}` : ''}${health ? ' hrc' : ''}" data-tip="${esc(tip)}"><rect x="${x}" y="${y - 14}" width="${w}" height="20" rx="10"/>`;
+  if (cl.startsWith('mchip'))
+    return `${open}<circle class="mdot" cx="${x + 11}" cy="${y - 4}" r="4"/><text x="${x + 19}" y="${y}">${esc(t)}</text></g>`;
+  if (health)
+    return `${open}${scoreRing(x + 10, y - 4, 5, health)}<text x="${x + w / 2 + 6}" y="${y}" text-anchor="middle">${esc(t.trim())}</text></g>`;
+  return `${open}<text x="${x + w / 2}" y="${y}" text-anchor="middle">${esc(t)}</text></g>`;
+}
+
 /* zoomed out, the box keeps its key facts as large icon chips: findings by severity, runtime, loop, state, depth */
 export function farStrip(n, gr, x, y, wmax, isNew) {
-  const gid = S.cur,
-    k = gid + '#' + n.id,
-    c = [];
-  let hi = 0,
-    md = 0;
-  if (kids(n).length) {
-    const r = findingsBeneath(n);
-    hi = r.high || 0;
-    md = r.med || 0;
-  } else
-    findingsAt(gid, n.id).forEach(f => {
-      severityOf(f).s === 'high' ? hi++ : md++;
-    });
-  if (hi) c.push(['high', String(hi)]);
-  if (md) c.push(['med', String(md)]);
-  if (isNew) c.push(['nw', 'new']);
-  if (S._bl && S._bl.has(n.id)) c.push(['br', '⑂']);
-  if (S.heat) {
-    const h = healthOf(gid, n);
-    c.unshift(['hm hm' + h.b, '  ' + h.score, h]);
-  }
-  if (S.mode === 'runtime' && RT[k]) {
-    const r = RT[k],
-      over = r.budget && r.p95 > r.budget;
-    if (r.p95 != null && !(r.note && !r.rps)) c.push([over ? 'bad' : '', formatMs(r.p95)]);
-  }
-  if (gr.edges.some(e => (e.f === n.id || e.t === n.id) && ['back', 'retry', 'continue'].includes(e.k)))
-    c.push(['', '↻']);
-  if (SMW[k] || (gid === 'system' && typeof SMSYS !== 'undefined' && SMSYS[n.id])) c.push(['sm', '◆']);
-  if (kids(n).length) {
-    const kg = G[kids(n)[0]];
-    if (kg && kg.nodes) c.push(['', '▸' + kg.nodes.length]);
-  }
-  {
-    const tc = techOf(gid, n);
-    if (tc) c.push(['tech', tc.s[0].split(' · ')[0].replace(/ \d.*$/, '')]);
-    else if (!c.length) c.push(['kind', kindBadge(n, gr)]);
-  }
   let o = '',
     cx = x;
-  for (const [cl, t, hh] of c) {
-    const sev = cl === 'high' || cl === 'med',
-      tl = cl === 'tech' && logoFor(t),
-      w = Math.round(textWidth(t, `600 ${cl === 'kind' ? 15 : 17}px ${MONO}`) + (sev ? 34 : tl ? 38 : 20));
+  for (const chip of farChips(n, gr, isNew)) {
+    const logo = chip.cl === 'tech' && logoFor(chip.t),
+      pad = isSeverity(chip.cl) ? 34 : logo ? 38 : 20,
+      w = Math.round(textWidth(chip.t, `600 ${chip.cl === 'kind' ? 15 : 17}px ${MONO}`) + pad);
     if (cx + w > x + wmax) break;
-    if (tl && LOGO[tl]) {
-      o += `<g class="fc tech tlg"><rect x="${cx}" y="${y - 19}" width="${w}" height="24" rx="12"/>${logoTile(tl, cx + 14, y - 7, 11, true)}<text x="${cx + 28}" y="${y - 1}">${esc(t)}</text></g>`;
-      cx += w + 8;
-      continue;
-    }
-    if (hh) {
-      o += `<g class="fc ${cl} hrc"><rect x="${cx}" y="${y - 19}" width="${w}" height="24" rx="12"/>${scoreRing(cx + 13, y - 7, 7, hh)}<text x="${cx + w / 2 + 8}" y="${y - 1}" text-anchor="middle">${esc(t.trim())}</text></g>`;
-      cx += w + 8;
-      continue;
-    }
-    o += `<g class="fc${cl ? ' ' + cl : ''}"><rect x="${cx}" y="${y - 19}" width="${w}" height="24" rx="12"/>${sev ? severityShape(cl, cx + 14, y - 7, 8) : ''}<text x="${sev ? cx + 26 : cx + w / 2}" y="${y - 1}"${sev ? '' : ' text-anchor="middle"'}>${esc(t)}</text></g>`;
+    o += farChip(chip, cx, y, w, logo);
     cx += w + 8;
   }
   return `<g class="fstrip">${o}</g>`;
+}
+
+const isSeverity = cl => cl === 'high' || cl === 'med';
+
+function farChips(n, gr, isNew) {
+  const chips = [],
+    k = `${S.cur}#${n.id}`,
+    { high, med } = findingCounts(n),
+    r = S.mode === 'runtime' && RT[k],
+    inside = boxesInside(n),
+    tech = techOf(S.cur, n);
+  if (S.heat) {
+    const health = healthOf(S.cur, n);
+    chips.push({ cl: `hm hm${health.b}`, t: `  ${health.score}`, health });
+  }
+  if (high) chips.push({ cl: 'high', t: String(high) });
+  if (med) chips.push({ cl: 'med', t: String(med) });
+  if (isNew) chips.push({ cl: 'nw', t: 'new' });
+  if (S._bl?.has(n.id)) chips.push({ cl: 'br', t: '⑂' });
+  if (r && r.p95 != null && !(r.note && !r.rps))
+    chips.push({ cl: r.budget && r.p95 > r.budget ? 'bad' : '', t: formatMs(r.p95) });
+  if (inLoop(gr, n)) chips.push({ cl: '', t: '↻' });
+  if (SMW[k] || (S.cur === 'system' && SMSYS[n.id])) chips.push({ cl: 'sm', t: '◆' });
+  if (inside != null) chips.push({ cl: '', t: `▸${inside}` });
+  if (tech) chips.push({ cl: 'tech', t: tech.s[0].split(' · ')[0].replace(/ \d.*$/, '') });
+  else if (!chips.length) chips.push({ cl: 'kind', t: kindBadge(n, gr) });
+  return chips;
+}
+
+function findingCounts(n) {
+  if (kids(n).length) return findingsBeneath(n);
+  const found = findingsAt(S.cur, n.id),
+    high = found.filter(f => severityOf(f).s === 'high').length;
+  return { high, med: found.length - high };
+}
+
+function farChip({ cl, t, health }, x, y, w, logo) {
+  const frame = `<rect x="${x}" y="${y - 19}" width="${w}" height="24" rx="12"/>`;
+  if (logo && LOGO[logo])
+    return `<g class="fc tech tlg">${frame}${logoTile(logo, x + 14, y - 7, 11, true)}<text x="${x + 28}" y="${y - 1}">${esc(t)}</text></g>`;
+  if (health)
+    return `<g class="fc ${cl} hrc">${frame}${scoreRing(x + 13, y - 7, 7, health)}<text x="${x + w / 2 + 8}" y="${y - 1}" text-anchor="middle">${esc(t.trim())}</text></g>`;
+  const open = `<g class="fc${cl ? ` ${cl}` : ''}">${frame}`;
+  return isSeverity(cl)
+    ? `${open}${severityShape(cl, x + 14, y - 7, 8)}<text x="${x + 26}" y="${y - 1}">${esc(t)}</text></g>`
+    : `${open}<text x="${x + w / 2}" y="${y - 1}" text-anchor="middle">${esc(t)}</text></g>`;
 }

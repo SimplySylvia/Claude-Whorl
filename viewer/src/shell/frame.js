@@ -33,19 +33,14 @@ export function insets() {
     return o;
   }
   if (S.bare) return { l: 10, r: 10, t: 10, b: 10 };
+  const minimap = $('mini');
   return {
     l: S.lp ? 292 : 12,
     r: S.rp ? S.rpw + 12 : 12,
     t: Math.max(70, top),
     b: S.cons
       ? Math.min(320, app.clientHeight * 0.4) + 80
-      : Math.max(
-          70,
-          (() => {
-            const m = $('mini');
-            return m && !m.hidden && !S.bare ? m.offsetHeight + 84 : 0;
-          })(),
-        ),
+      : Math.max(70, minimap.hidden ? 0 : minimap.offsetHeight + 84),
   };
 }
 
@@ -77,79 +72,96 @@ function slidePanel(el, show, dir) {
   }
 }
 
+let drawnKey = null,
+  placed = false;
+
 export function layout(refit) {
-  if (layout.vk !== viewKey()) {
-    const first = !layout.vk;
-    layout.vk = viewKey();
-    if (!first) {
-      Object.keys(G).forEach(ensureLayout);
-      render();
-    }
-  }
-  const was = S.mobile;
-  S.mobile = app.clientWidth <= 760;
-  app.classList.toggle('m', S.mobile);
-  if (S.mobile !== was || !layout.done) {
-    layout.done = true;
-    if (S.mobile) {
-      $('pLayers').appendChild($('layersBox'));
-      $('pCons').appendChild($('drawer'));
-    } else {
-      $('lpanel').appendChild($('layersBox'));
-      app.insertBefore($('drawer'), $('nav'));
-      if (S.itab === 'layers' || S.itab === 'cons') S.itab = 'find';
-    }
-  }
-  app.style.setProperty('--lw', !S.mobile && S.lp && !S.bare ? '280px' : '0px');
-  S.rpw = inspectorWidth();
-  $('rsz')?.setAttribute('aria-valuenow', S.rpw);
-  app.classList.toggle('rpfull', !!(S.rpFull && S.rp && !S.mobile && !S.bare));
-  app.style.setProperty('--rw', !S.mobile && S.rp && !S.bare ? S.rpw + 'px' : '0px');
-  app.classList.toggle('bare', S.bare);
-  app.style.setProperty('--rwo', S.rpw + 'px');
-  slidePanel($('lpanel'), !(S.mobile || !S.lp), -1);
-  slidePanel($('side'), !(!S.mobile && !S.rp), 1);
-  $('drawer').classList.toggle('closed', !S.mobile && !S.cons);
-  if (S.mobile) {
-    const h = sheetHeight(S.snap);
-    $('side').style.height = h + 'px';
-    app.style.setProperty('--sh', h + 'px');
-    app.style.setProperty('--cb', '0px');
-  } else {
-    $('side').style.height = '';
-    app.style.setProperty('--cb', S.cons ? '330px' : '0px');
-  }
-  ['peek', 'half', 'full'].forEach(s => app.classList.toggle('snap-' + s, S.mobile && S.snap === s));
-  $('bInsp').setAttribute('aria-pressed', S.rp);
-  $('bLayers').setAttribute('aria-pressed', S.lp);
-  $('bCons').setAttribute('aria-pressed', S.cons);
-  $('tSel').setAttribute('aria-pressed', S.tool === 'select');
-  $('tHand').setAttribute('aria-pressed', S.tool === 'hand');
-  $('board').dataset.tool = S.tool;
-  $('bWheel').setAttribute('aria-checked', S.wheelZoom);
-  const ph = document.body.classList.contains('phone');
-  $('bPhone').textContent = ph ? 'Exit phone preview' : 'Phone preview';
-  $('bPhone').hidden = !ph && innerWidth <= 760;
-  $('pcap').hidden = !ph;
+  remeasureBoxes();
+  movePanels();
+  sizePanels();
+  showPressed();
   drawTabs();
-  const tb = $('tbar');
-  tb.style.left = '';
-  tb.classList.remove('tight');
-  if (!S.mobile && !S.bare) {
-    const a = app.getBoundingClientRect(),
-      t = tb.getBoundingClientRect(),
-      nr = (parseFloat(app.style.getPropertyValue('--lw')) || 0) + 12 + $('nav').querySelector('.bar').offsetWidth,
-      room = a.width - (parseFloat(app.style.getPropertyValue('--rw')) || 0) - nr - 20;
-    // Beside a wide inspector the tools keep their icons and drop their words.
-    tb.classList.toggle('tight', t.width > room);
-    /* from layout values, not the rect: the HUD may still be gliding */ if (t.left - a.left < nr + 8)
-      tb.style.left = nr + 8 + tb.offsetWidth / 2 + 'px';
-  }
+  fitToolbar();
   if (refit && !busy) {
     putFitView(fit());
     tween(fitView, 220);
   }
   placeSelectionBar();
+}
+
+function remeasureBoxes() {
+  const key = viewKey();
+  if (key === drawnKey) return;
+  const first = drawnKey === null;
+  drawnKey = key;
+  if (first) return;
+  Object.keys(G).forEach(ensureLayout);
+  render();
+}
+
+function movePanels() {
+  const was = S.mobile;
+  S.mobile = app.clientWidth <= 760;
+  app.classList.toggle('m', S.mobile);
+  if (S.mobile === was && placed) return;
+  placed = true;
+  if (S.mobile) {
+    $('pLayers').appendChild($('layersBox'));
+    $('pCons').appendChild($('drawer'));
+  } else {
+    $('lpanel').appendChild($('layersBox'));
+    app.insertBefore($('drawer'), $('nav'));
+    if (S.itab === 'layers' || S.itab === 'cons') S.itab = 'find';
+  }
+}
+
+const outlineWidth = () => (!S.mobile && S.lp && !S.bare ? 280 : 0);
+
+const inspectorSpace = () => (!S.mobile && S.rp && !S.bare ? S.rpw : 0);
+
+function sizePanels() {
+  const css = app.style,
+    sheet = S.mobile ? sheetHeight(S.snap) : null;
+  S.rpw = inspectorWidth();
+  $('rsz')?.setAttribute('aria-valuenow', S.rpw);
+  css.setProperty('--lw', `${outlineWidth()}px`);
+  css.setProperty('--rw', `${inspectorSpace()}px`);
+  css.setProperty('--rwo', `${S.rpw}px`);
+  if (S.mobile) css.setProperty('--sh', `${sheet}px`);
+  css.setProperty('--cb', `${S.cons && !S.mobile ? 330 : 0}px`);
+  $('side').style.height = S.mobile ? `${sheet}px` : '';
+  app.classList.toggle('rpfull', !!(S.rpFull && inspectorSpace()));
+  app.classList.toggle('bare', S.bare);
+  ['peek', 'half', 'full'].forEach(s => app.classList.toggle(`snap-${s}`, S.mobile && S.snap === s));
+  slidePanel($('lpanel'), !S.mobile && S.lp, -1);
+  slidePanel($('side'), S.mobile || S.rp, 1);
+  $('drawer').classList.toggle('closed', !S.mobile && !S.cons);
+}
+
+function showPressed() {
+  const pressed = { bInsp: S.rp, bLayers: S.lp, bCons: S.cons, tSel: S.tool === 'select', tHand: S.tool === 'hand' };
+  Object.entries(pressed).forEach(([id, on]) => $(id).setAttribute('aria-pressed', on));
+  $('board').dataset.tool = S.tool;
+  $('bWheel').setAttribute('aria-checked', S.wheelZoom);
+  const phone = document.body.classList.contains('phone');
+  $('bPhone').textContent = phone ? 'Exit phone preview' : 'Phone preview';
+  $('bPhone').hidden = !phone && innerWidth <= 760;
+  $('pcap').hidden = !phone;
+}
+
+function fitToolbar() {
+  const bar = $('tbar');
+  bar.style.left = '';
+  bar.classList.remove('tight');
+  if (S.mobile || S.bare) return;
+  const page = app.getBoundingClientRect(),
+    rect = bar.getBoundingClientRect(),
+    // From layout values, not from a rect: the header may still be gliding.
+    headerEnd = outlineWidth() + 12 + $('nav').querySelector('.bar').offsetWidth,
+    room = page.width - inspectorSpace() - headerEnd - 20;
+  // Beside a wide inspector the tools keep their icons and drop their words.
+  bar.classList.toggle('tight', rect.width > room);
+  if (rect.left - page.left < headerEnd + 8) bar.style.left = `${headerEnd + 8 + bar.offsetWidth / 2}px`;
 }
 
 export function initFrame() {

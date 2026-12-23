@@ -61,47 +61,57 @@ function showMinimap(on) {
   }
 }
 
+const PAGE_COMMANDS = {
+  palette: openPalette,
+  phone: togglePhonePreview,
+  integ: showIntegrations,
+  bare: hideInterface,
+  mer: () => copy(mermaid(), 'Mermaid for this layer'),
+  about: showAbout,
+};
+
+function hideInterface() {
+  S.bare = true;
+  layout(true);
+  toast(`Interface hidden. Press ${MODK.trim()} + \\ to show it.`);
+}
+
+function showAbout() {
+  if (SAMPLE) dialog('About this demo', ABOUT_DEMO);
+  else
+    dialog(
+      'About this map',
+      `<p>${esc(APP.name)}${APP.commit ? ', at commit ' + esc(APP.commit) : ''}. Whorl shows how the code works and where it looks wrong. It never changes it.</p>`,
+    );
+}
+
+const ABOUT_DEMO = `<p>An interactive mockup of the whorl viewer, the page that <span class="kbd">/whorl:open</span> serves. It runs on invented sample data.</p><ul class="note"><li>Shopfront, its code and every finding are invented, written by hand to look like what the scripts would extract.</li><li>Claude text, agent activity, token counts and timings are illustrative.</li><li>Severity weights, the 40-node cap and "keep zooming to enter" are first guesses to tune.</li></ul>`;
+
 export function initShellClicks() {
-  /* shell clicks */
   document.addEventListener('click', e => {
     const t = e.target.closest('[data-itab],[data-close],[data-cmd]');
     if (!t) return;
-    const d = t.dataset;
-    if (d.itab) {
-      if (d.itab === S.itab && S.mobile && S.snap !== 'peek') {
-        return;
-      }
-      showTab(d.itab);
-    } else if (d.close === 'lp') {
+    const { itab, close, cmd } = t.dataset;
+    if (itab) {
+      const alreadyUp = itab === S.itab && S.mobile && S.snap !== 'peek';
+      if (!alreadyUp) showTab(itab);
+    } else if (close === 'lp') {
       S.lp = false;
       layout(true);
-    } else if (d.cmd) {
+    } else if (cmd) {
       closeMenus();
-      (
-        ({
-          palette: openPalette,
-          phone: togglePhonePreview,
-          integ: showIntegrations,
-          bare: () => {
-            S.bare = true;
-            layout(true);
-            toast('Interface hidden. Press ' + MODK.trim() + ' + \\ to show it.');
-          },
-          mer: () => copy(mermaid(), 'Mermaid for this layer'),
-          about: () =>
-            dialog(
-              SAMPLE ? 'About this demo' : 'About this map',
-              !SAMPLE
-                ? `<p>${esc(APP.name)}${APP.commit ? ', at commit ' + esc(APP.commit) : ''}. Whorl shows how the code works and where it looks wrong. It never changes it.</p>`
-                : `<p>An interactive mockup of the whorl viewer, the page that <span class="kbd">/whorl:open</span> serves. It runs on invented sample data.</p><ul class="note"><li>Shopfront, its code and every finding are invented, written by hand to look like what the scripts would extract.</li><li>Claude text, agent activity, token counts and timings are illustrative.</li><li>Severity weights, the 40-node cap and "keep zooming to enter" are first guesses to tune.</li></ul>`,
-            ),
-        })[d.cmd] || (() => 0)
-      )();
+      PAGE_COMMANDS[cmd]?.();
     }
   });
 }
 
 export function initToolbar() {
+  initPanelButtons();
+  initMapButtons();
+  initViewMenu();
+}
+
+function initPanelButtons() {
   $('bInsp').onclick = () => {
     S.rp = !S.rp;
     layout(true);
@@ -116,18 +126,17 @@ export function initToolbar() {
     layout(true);
     drawConsole();
   };
-  $('tSel').onclick = () => {
-    S.tool = 'select';
-    layout();
-  };
-  $('tHand').onclick = () => {
-    S.tool = 'hand';
-    layout();
-  };
-  $('bFit').onclick = () => {
-    putFitView(fit());
-    tween(fitView, 220);
-  };
+}
+
+function pickTool(tool) {
+  S.tool = tool;
+  layout();
+}
+
+function initMapButtons() {
+  $('tSel').onclick = () => pickTool('select');
+  $('tHand').onclick = () => pickTool('hand');
+  $('bFit').onclick = () => fitAll(220);
   $('bUp').onclick = () => up();
   $('bTitle').onclick = () => {
     const r = $('bTitle').getBoundingClientRect(),
@@ -137,22 +146,25 @@ export function initToolbar() {
   if (!Object.keys(RT).length) $('bDD').textContent = 'No production data';
   $('bDD').onclick = () => showIntegrations();
   $('bPlay').onclick = () => playOpen();
-  $('zin2').onclick = () => {
-    closeMenus();
-    zoomAt(...viewCentre(), 1.3);
+}
+
+function fitAll(ms) {
+  putFitView(fit());
+  tween(fitView, ms);
+}
+
+function initViewMenu() {
+  const items = {
+    zin2: () => zoomAt(...viewCentre(), 1.3),
+    zout2: () => zoomAt(...viewCentre(), 1 / 1.3),
+    zsel: zoomToSelection,
+    z100: () => zoomTo(1),
   };
-  $('zout2').onclick = () => {
-    closeMenus();
-    zoomAt(...viewCentre(), 1 / 1.3);
-  };
-  $('zsel').onclick = () => {
-    closeMenus();
-    zoomToSelection();
-  };
-  $('z100').onclick = () => {
-    closeMenus();
-    zoomTo(1);
-  };
+  for (const [id, run] of Object.entries(items))
+    $(id).onclick = () => {
+      closeMenus();
+      run();
+    };
   $('bWheel').onclick = () => setWheelZoom(!S.wheelZoom);
   $('bMiniT').onclick = () => showMinimap($('mini').hidden);
   try {
@@ -204,10 +216,7 @@ export function initLenses() {
 export function initZoomButtons() {
   $('zin').onclick = () => zoomGlide(1.3);
   $('zout').onclick = () => zoomGlide(1 / 1.3);
-  $('zfit').onclick = () => {
-    putFitView(fit());
-    tween(fitView, 200);
-  };
+  $('zfit').onclick = () => fitAll(200);
 }
 
 export function initLegendToggle() {

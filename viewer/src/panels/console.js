@@ -7,71 +7,70 @@ import { icon24 } from '../shell/icons.js';
 
 /* ================= WHAT CLAUDE SEES (drawer) ================= */
 function contextCall() {
-  let gid = S.cur,
-    nid = S.selNode;
-  const f = F.find(x => x.id === S.sel);
-  if (!nid && f) {
-    const w = boxesIn(f, S.cur);
-    nid = w ? [...w][0] : null;
-    if (!nid) {
-      gid = f.stack[f.stack.length - 1][0];
-      nid = f.stack[f.stack.length - 1][1][0];
-    }
-  }
-  if (!nid) {
-    nid = graphOf(gid).nodes[0].id;
-  }
-  const gr = graphOf(gid),
+  const [gid, nid] = subject(),
+    gr = graphOf(gid),
+    key = `${gid}#${nid}`,
     n = gr.nodes.find(m => m.id === nid),
-    c = codeOf(gid);
-  const callers = gr.edges
-    .filter(e => e.t === nid)
-    .map(e => gr.nodes.find(m => m.id === e.f).label)
-    .slice(0, 5);
-  const callees = gr.edges
-    .filter(e => e.f === nid)
-    .map(e => gr.nodes.find(m => m.id === e.t).label)
-    .slice(0, 5);
-  const loops = cycles(gr)
-    .filter(cy => cy.includes(nid))
-    .map(cy => ({
-      members: cy.length,
-      exits: gr.edges.filter(e => cy.includes(e.f) && !cy.includes(e.t)).length,
-      bounded: gr.edges.some(e => cy.includes(e.f) && cy.includes(e.t) && e.max),
-    }));
-  const fs = F.filter(x => isOpen(x) && boxesIn(x, gid)?.has(nid)).map(x => ({
-    id: x.id,
-    rule: x.rule,
-    severity: severityOf(x).s,
-    confidence: x.conf,
-  }));
-  const imp = defaultTrail(gid)
-    .slice(0, -1)
-    .map(t => G[t].title);
-  const res = {
-    node: `${gid}#${nid}`,
+    file = codeOf(gid)?.file,
+    write = SMW[key];
+  const labels = (edges, end) => edges.map(e => gr.nodes.find(m => m.id === e[end]).label).slice(0, 5);
+  const result = {
+    node: key,
     label: n.label,
     layer: layerName(gr),
-    file: c ? c.file : gr.seed || null,
+    file: file ?? (gr.seed || null),
     lines: n.lines || null,
-    callers,
-    callees,
-    loops,
-    open_findings: fs,
-    impact: { inside: imp, shared_by: (parentsOf[gid] || []).length },
-    state_writes: SMW[gid + '#' + nid]
-      ? { machine: G[SMW[gid + '#' + nid][0]].title, to: SMW[gid + '#' + nid][1] }
-      : undefined,
-    runtime: RT[gid + '#' + nid] ? { source: 'datadog · env:prod · 24h', ...RT[gid + '#' + nid] } : undefined,
-    queries: QCHIP[gid + '#' + nid] ? [QCHIP[gid + '#' + nid][0]] : undefined,
+    callers: labels(
+      gr.edges.filter(e => e.t === nid),
+      'f',
+    ),
+    callees: labels(
+      gr.edges.filter(e => e.f === nid),
+      't',
+    ),
+    loops: loopsThrough(gr, nid),
+    open_findings: openFindings(gid, nid),
+    impact: {
+      inside: defaultTrail(gid)
+        .slice(0, -1)
+        .map(t => G[t].title),
+      shared_by: (parentsOf[gid] || []).length,
+    },
+    state_writes: write ? { machine: G[write[0]].title, to: write[1] } : undefined,
+    runtime: RT[key] ? { source: 'datadog · env:prod · 24h', ...RT[key] } : undefined,
+    queries: QCHIP[key] ? [QCHIP[key][0]] : undefined,
   };
-  const call = {
-    tool: 'mcp__plugin_mcp__whorl__context',
-    args: { file: c ? c.file : gid, symbol: n.label },
-    result: res,
-  };
-  const s = JSON.stringify(call, null, 2);
+  const call = { tool: 'mcp__plugin_mcp__whorl__context', args: { file: file ?? gid, symbol: n.label }, result },
+    s = JSON.stringify(call, null, 2);
   return { s, tok: Math.round(s.length / 4), label: n.label };
+}
+
+function subject() {
+  if (S.selNode) return [S.cur, S.selNode];
+  const f = F.find(x => x.id === S.sel);
+  if (!f) return [S.cur, graphOf(S.cur).nodes[0].id];
+  const [here] = boxesIn(f, S.cur) || [],
+    [graph, boxes] = f.stack[f.stack.length - 1];
+  return here ? [S.cur, here] : [graph, boxes[0] || graphOf(graph).nodes[0].id];
+}
+
+function loopsThrough(gr, nid) {
+  return cycles(gr)
+    .filter(cycle => cycle.includes(nid))
+    .map(cycle => ({
+      members: cycle.length,
+      exits: gr.edges.filter(e => cycle.includes(e.f) && !cycle.includes(e.t)).length,
+      bounded: gr.edges.some(e => cycle.includes(e.f) && cycle.includes(e.t) && e.max),
+    }));
+}
+
+function openFindings(gid, nid) {
+  return F.filter(f => isOpen(f) && boxesIn(f, gid)?.has(nid)).map(f => ({
+    id: f.id,
+    rule: f.rule,
+    severity: severityOf(f).s,
+    confidence: f.conf,
+  }));
 }
 
 export function drawConsole() {

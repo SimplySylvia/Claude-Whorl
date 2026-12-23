@@ -56,74 +56,53 @@ export let wiresEntering = null;
 let undimmed = null;
 
 export function playChanges() {
-  const sig = [
-    S.cur,
-    S.mode,
-    !!S.heat,
-    !!S.mod,
-    S.modF || '',
-    !!S.only,
-    S.wHide ? [...S.wHide].join(',') : '',
-    !!S.diff,
-    !!S.far,
-    !!S.vfar,
-  ].join('|');
-  const can =
-    look &&
-    sig !== look &&
-    sig.split('|')[0] === look.split('|')[0] &&
-    !busy &&
-    !reducedMotion &&
-    detailLock == null &&
-    world.firstChild;
-  /* v4.26 lens entrances / v4.28 lens exits: what was switched on plays an entrance; what was switched off plays the reverse */
-  const was = lenses || {},
-    now = { heat: !!S.heat, mod: !!S.mod, only: !!S.only, wh: new Set(S.wHide || []) };
-  const off = [],
-    wout = lenses ? [...now.wh].filter(x => !was.wh.has(x)) : [];
-  if (lenses) {
-    if (was.heat && !now.heat) off.push('heat');
-    if (was.mod && !now.mod) off.push('mod');
-    if (was.only && !now.only) off.push('only');
-    if (wout.length) off.push('wire');
-  }
-  /* only the lens fields changed? then the exit animations carry it; anything else (level, view, compare) gets the plain crossfade */
-  const rest = x => {
-    const q = x.split('|');
-    return [q[0], q[1], q[7], q[8], q[9]].join('|');
-  };
-  if (can) {
-    if (off.length && rest(sig) === rest(look)) playLensExit(off, wout);
-    else crossfade();
-  }
-  look = sig;
-  if (lenses && !reducedMotion) {
-    const on = [];
-    if (now.heat && !was.heat) on.push('heat');
-    if (now.mod && !was.mod) on.push('mod');
-    if (now.only && !was.only) on.push('only');
-    wiresEntering = new Set([...was.wh].filter(x => !now.wh.has(x)));
-    if (wiresEntering.size) on.push('wire');
-    if (on.length) {
-      ['heat', 'mod', 'only', 'wire'].forEach(k => svg.classList.toggle('lin-' + k, on.includes(k)));
-      clearTimeout(lensTimer);
-      lensTimer = setTimeout(() => {
-        ['heat', 'mod', 'only', 'wire'].forEach(k => svg.classList.remove('lin-' + k));
-        wiresEntering = null;
-      }, 1100);
-    }
-  }
+  const before = lenses,
+    now = { heat: !!S.heat, mod: !!S.mod, only: !!S.only, hiddenWires: new Set(S.wHide || []) };
+  playExit(before, now);
+  if (before && !reducedMotion) playEntrance(before, now);
   lenses = now;
   if (S.selNode !== lastSelected) {
     lastSelected = S.selNode;
-    if (S.selNode && !reducedMotion) {
-      svg.classList.remove('selx');
-      void svg.getBoundingClientRect;
-      svg.classList.add('selx');
-      clearTimeout(selectTimer);
-      selectTimer = setTimeout(() => svg.classList.remove('selx'), 400);
-    }
+    if (S.selNode && !reducedMotion) pulseSelection();
   }
+}
+
+const LENSES = ['heat', 'mod', 'only'];
+
+function playExit(before, now) {
+  const place = [S.cur, S.mode, !!S.diff, !!S.far, !!S.vfar].join('|'),
+    lens = [!!S.heat, !!S.mod, S.modF || '', !!S.only, [...(S.wHide || [])].join(',')].join('|'),
+    was = look;
+  look = { graph: S.cur, place, lens };
+  if (!was || was.graph !== S.cur || (was.place === place && was.lens === lens)) return;
+  if (busy || reducedMotion || detailLock != null || !world.firstChild) return;
+  const off = before ? LENSES.filter(k => before[k] && !now[k]) : [],
+    wiresOff = before ? [...now.hiddenWires].filter(kind => !before.hiddenWires.has(kind)) : [];
+  if (wiresOff.length) off.push('wire');
+  if (off.length && was.place === place) playLensExit(off, wiresOff);
+  else crossfade();
+}
+
+function playEntrance(before, now) {
+  const on = LENSES.filter(k => now[k] && !before[k]);
+  wiresEntering = new Set([...before.hiddenWires].filter(kind => !now.hiddenWires.has(kind)));
+  if (wiresEntering.size) on.push('wire');
+  if (!on.length) return;
+  const all = [...LENSES, 'wire'];
+  all.forEach(k => svg.classList.toggle(`lin-${k}`, on.includes(k)));
+  clearTimeout(lensTimer);
+  lensTimer = setTimeout(() => {
+    all.forEach(k => svg.classList.remove(`lin-${k}`));
+    wiresEntering = null;
+  }, 1100);
+}
+
+function pulseSelection() {
+  svg.classList.remove('selx');
+  void svg.getBoundingClientRect;
+  svg.classList.add('selx');
+  clearTimeout(selectTimer);
+  selectTimer = setTimeout(() => svg.classList.remove('selx'), 400);
 }
 
 export function keepPhase() {

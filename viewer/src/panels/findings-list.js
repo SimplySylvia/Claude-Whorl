@@ -41,52 +41,73 @@ export function shownFindings() {
 }
 
 export function drawFindings() {
-  $('guess').hidden = !SAMPLE;
-  const open = F.filter(isOpen),
-    hi = open.filter(f => severityOf(f).s === 'high').length,
-    md = open.filter(f => severityOf(f).s === 'med').length,
-    nw = open.filter(f => f.isNew).length;
-  $('tally').innerHTML =
-    `<div class="c"><b>${hi}</b>high</div><div class="w"><b>${md}</b>medium</div>${S.diff ? `<div class="n"><b>${nw}</b>new on branch</div>` : ''}<div><b>${LOOPS}</b>loop${LOOPS === 1 ? '' : 's'} checked</div>`;
   if (!S.diff && S.tab === 'new') S.tab = 'open';
-  $('ftabs').innerHTML = TABS.filter(t => t[0] !== 'new' || S.diff)
-    .map(([k, l]) => {
-      const n = F.filter(f => inTab(f, k)).length;
-      return k === 'fixed' && !n
-        ? ''
-        : `<button role="tab" aria-selected="${S.tab === k}" data-tab="${k}">${l} (${n})</button>`;
-    })
-    .join('');
-  const chip = (k, v, l) =>
-    `<button class="chip" data-fk="${k}" data-fv="${v}" aria-pressed="${S.fs[k] === v}">${l}</button>`;
+  const list = shownFindings();
+  $('guess').hidden = !SAMPLE;
+  drawTally();
+  drawFilters();
+  $('list').innerHTML = list.length ? groupedRows(list) : `<p class="empty">${whyEmpty()}</p>`;
+  drawDetail();
+}
+
+function drawTally() {
+  const open = F.filter(isOpen),
+    count = severity => open.filter(f => severityOf(f).s === severity).length;
+  $('tally').innerHTML =
+    `<div class="c"><b>${count('high')}</b>high</div><div class="w"><b>${count('med')}</b>medium</div>` +
+    (S.diff ? `<div class="n"><b>${open.filter(f => f.isNew).length}</b>new on branch</div>` : '') +
+    `<div><b>${LOOPS}</b>loop${LOOPS === 1 ? '' : 's'} checked</div>`;
+}
+
+function drawFilters() {
+  const tab = ([id, name]) => {
+    const n = F.filter(f => inTab(f, id)).length;
+    if ((id === 'new' && !S.diff) || (id === 'fixed' && !n)) return '';
+    return `<button role="tab" aria-selected="${S.tab === id}" data-tab="${id}">${name} (${n})</button>`;
+  };
+  const chip = (field, value, name) =>
+    `<button class="chip" data-fk="${field}" data-fv="${value}" aria-pressed="${S.fs[field] === value}">${name}</button>`;
+  $('ftabs').innerHTML = TABS.map(tab).join('');
   $('chips').innerHTML =
     chip('sev', 'high', 'High') +
     chip('sev', 'med', 'Medium') +
     chip('conf', 'low', 'Low confidence') +
-    `<button class="chip" data-inview aria-pressed="${S.fs.inview}">In this view</button><button class="chip" data-group aria-pressed="false">Group: ${S.group === 'rule' ? 'by rule' : 'by place'}</button>`;
-  const L = shownFindings();
-  let html = '';
-  if (!L.length) {
-    const hidden = F.filter(f => inTab(f, S.tab)).length - L.length;
-    html = `<p class="empty">${hidden ? `No findings match these filters. ${hidden} hidden; clear a filter to see them.` : S.tab === 'new' ? 'Nothing new on this branch.' : S.tab === 'dis' ? 'Nothing dismissed yet. Dismiss a finding with a reason and it stays dismissed after rebuilds.' : 'No findings here. 24 rules ran over 611 loops.'}</p>`;
-  } else {
-    const key = f =>
-      S.group === 'rule' ? `${f.rule} · ${RULES[f.rule].t}` : G[f.stack[Math.min(1, f.stack.length - 1)][0]].title;
-    const groups = {};
-    L.forEach(f => (groups[key(f)] = groups[key(f)] || []).push(f));
-    for (const [k, fs] of Object.entries(groups)) {
-      html +=
-        `<p class="grp">${esc(k)} (${fs.length})</p><ul class="list">` +
-        fs
-          .map(f => {
-            const sv = severityOf(f),
-              st = status(f);
-            return `<li><button class="find ${st === 'fixed' ? 'fixed' : ''}" data-f="${f.id}" aria-pressed="${f.id === S.sel}">${severityIcon(sv.s)}<span>${esc(f.title)}<span class="sr">, ${SEVERITY_NAMES[sv.s]}</span></span>${S.diff && f.isNew && st === 'open' ? '<span class="pill new">new</span>' : st === 'baselined' ? '<span class="pill base">baselined</span>' : st === 'dismissed' ? '<span class="pill dis">dismissed</span>' : st === 'fixed' ? '<span class="pill fixed">fixed</span>' : '<span></span>'}<small>${esc(f.file)} · ${f.rule}${sv.unc ? ' · unconfirmed' : ''}</small></button></li>`;
-          })
-          .join('') +
-        '</ul>';
-    }
-  }
-  $('list').innerHTML = html;
-  drawDetail();
+    `<button class="chip" data-inview aria-pressed="${S.fs.inview}">In this view</button>` +
+    `<button class="chip" data-group aria-pressed="false">Group: ${S.group === 'rule' ? 'by rule' : 'by place'}</button>`;
+}
+
+function whyEmpty() {
+  const hidden = F.filter(f => inTab(f, S.tab)).length;
+  if (hidden) return `No findings match these filters. ${hidden} hidden; clear a filter to see them.`;
+  if (S.tab === 'new') return 'Nothing new on this branch.';
+  if (S.tab === 'dis')
+    return 'Nothing dismissed yet. Dismiss a finding with a reason and it stays dismissed after rebuilds.';
+  return 'No findings here. 24 rules ran over 611 loops.';
+}
+
+function groupedRows(list) {
+  const groupOf = f =>
+    S.group === 'rule' ? `${f.rule} · ${RULES[f.rule].t}` : G[f.stack[Math.min(1, f.stack.length - 1)][0]].title;
+  const groups = {};
+  list.forEach(f => (groups[groupOf(f)] ??= []).push(f));
+  return Object.entries(groups)
+    .map(
+      ([name, rows]) =>
+        `<p class="grp">${esc(name)} (${rows.length})</p><ul class="list">${rows.map(findingRow).join('')}</ul>`,
+    )
+    .join('');
+}
+
+const PILLS = { baselined: ['base', 'baselined'], dismissed: ['dis', 'dismissed'], fixed: ['fixed', 'fixed'] };
+
+function findingRow(f) {
+  const { s: severity, unc } = severityOf(f),
+    now = status(f),
+    pill = S.diff && f.isNew && now === 'open' ? ['new', 'new'] : PILLS[now];
+  return (
+    `<li><button class="find ${now === 'fixed' ? 'fixed' : ''}" data-f="${f.id}" aria-pressed="${f.id === S.sel}">` +
+    `${severityIcon(severity)}<span>${esc(f.title)}<span class="sr">, ${SEVERITY_NAMES[severity]}</span></span>` +
+    (pill ? `<span class="pill ${pill[0]}">${pill[1]}</span>` : '<span></span>') +
+    `<small>${esc(f.file)} · ${f.rule}${unc ? ' · unconfirmed' : ''}</small></button></li>`
+  );
 }

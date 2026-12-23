@@ -4,7 +4,7 @@ import { LAYERS } from '../data/index.js';
 import { stopInertia } from '../input/pointer.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_H, BOX_W } from '../layout/sizes.js';
-import { applyView, putView, tween, view } from '../map/camera.js';
+import { applyView, clampZoom, putView, tween, view } from '../map/camera.js';
 import { svg } from '../map/surface.js';
 import { findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
 import { graphOf, kids } from '../model/graph.js';
@@ -19,7 +19,7 @@ function openArea() {
     H = svg.clientHeight || 400,
     i = insets();
   const l = Math.min(i.l, W * 0.6),
-    r = Math.min(i.r, W * 0.6 - l * 0),
+    r = Math.min(i.r, W * 0.6),
     t = Math.min(i.t, H * 0.5),
     b = Math.min(i.b, H * 0.5);
   return { x: l, y: t, w: Math.max(80, W - l - r), h: Math.max(80, H - t - b) };
@@ -122,84 +122,89 @@ export function moveMinimapWindow() {
 
 /* centre the main view on a minimap point (minimap px) */
 function centreOnMinimap(mx, my, ms) {
-  const m = S._mm;
-  if (!m) return;
-  const wx = m.l + (mx - m.ox) / m.s,
-    wy = m.t + (my - m.oy) / m.s,
-    A = openArea();
-  const to = { k: view.k, x: A.x + A.w / 2 - wx * view.k, y: A.y + A.h / 2 - wy * view.k };
-  if (ms && typeof tween === 'function' && !reducedMotion) tween(to, ms);
-  else {
-    putView(to);
-    applyView();
-  }
+  if (!S._mm) return;
+  const to = viewCentredOn(mx, my, view.k);
+  if (ms && !reducedMotion) return tween(to, ms);
+  putView(to);
+  applyView();
 }
 
 export function initMinimap() {
-  /* v4.23 minimap: click jumps (animated), drag the window or the map to pan, wheel zooms around that spot, arrow keys pan */
+  const mini = $('mini');
+  dragMinimap(mini);
+  mini.addEventListener('wheel', zoomFromMinimap, { passive: false });
+  mini.addEventListener('keydown', panFromMinimap);
+}
 
-  const mm = $('mini');
+function pointOnMinimap(ev) {
+  const r = $('mini').getBoundingClientRect();
+  return { x: ev.clientX - r.left, y: ev.clientY - r.top };
+}
+
+function dragMinimap(mini) {
   let drag = null;
-  const loc = ev => {
-    const r = mm.getBoundingClientRect();
-    return { x: ev.clientX - r.left, y: ev.clientY - r.top };
-  };
-  mm.addEventListener('pointerdown', ev => {
+  mini.addEventListener('pointerdown', ev => {
     if (ev.button !== 0 || !S._mm) return;
     ev.preventDefault();
     stopInertia();
-    const p = loc(ev),
-      v = S._mmv || { x: 0, y: 0, w: 0, h: 0 };
-    const inside = p.x >= v.x && p.x <= v.x + v.w && p.y >= v.y && p.y <= v.y + v.h && !mm.classList.contains('mmall');
+    const p = pointOnMinimap(ev),
+      w = S._mmv || { x: 0, y: 0, w: 0, h: 0 },
+      within = p.x >= w.x && p.x <= w.x + w.w && p.y >= w.y && p.y <= w.y + w.h,
+      onWindow = within && !mini.classList.contains('mmall');
     drag = {
-      dx: inside ? p.x - (v.x + v.w / 2) : 0,
-      dy: inside ? p.y - (v.y + v.h / 2) : 0,
       id: ev.pointerId,
       moved: false,
-      sx: p.x,
-      sy: p.y,
+      startX: p.x,
+      startY: p.y,
+      // Dragging the window keeps the spot that was grabbed under the pointer.
+      dx: onWindow ? p.x - (w.x + w.w / 2) : 0,
+      dy: onWindow ? p.y - (w.y + w.h / 2) : 0,
     };
-    mm.setPointerCapture(ev.pointerId);
-    mm.classList.add('mmdrag');
-    if (!inside) centreOnMinimap(p.x, p.y, 180);
+    mini.setPointerCapture(ev.pointerId);
+    mini.classList.add('mmdrag');
+    if (!onWindow) centreOnMinimap(p.x, p.y, 180);
   });
-  mm.addEventListener('pointermove', ev => {
+  mini.addEventListener('pointermove', ev => {
     if (!drag || ev.pointerId !== drag.id) return;
-    const p = loc(ev);
-    if (!drag.moved && Math.hypot(p.x - drag.sx, p.y - drag.sy) < 2) return;
+    const p = pointOnMinimap(ev);
+    if (!drag.moved && Math.hypot(p.x - drag.startX, p.y - drag.startY) < 2) return;
     drag.moved = true;
     centreOnMinimap(p.x - drag.dx, p.y - drag.dy);
   });
-  const end = ev => {
+  const end = () => {
     if (!drag) return;
     drag = null;
-    mm.classList.remove('mmdrag');
+    mini.classList.remove('mmdrag');
   };
-  mm.addEventListener('pointerup', end);
-  mm.addEventListener('pointercancel', end);
-  mm.addEventListener(
-    'wheel',
-    ev => {
-      if (!S._mm) return;
-      ev.preventDefault();
-      const p = loc(ev),
-        m = S._mm,
-        wx = m.l + (p.x - m.ox) / m.s,
-        wy = m.t + (p.y - m.oy) / m.s,
-        A = openArea();
-      const k = Math.min(4, Math.max(0.12, view.k * Math.exp(-ev.deltaY * 0.0022)));
-      putView({ k, x: A.x + A.w / 2 - wx * k, y: A.y + A.h / 2 - wy * k });
-      applyView();
-    },
-    { passive: false },
-  );
-  mm.addEventListener('keydown', ev => {
-    const st = 40;
-    const d = { ArrowLeft: [st, 0], ArrowRight: [-st, 0], ArrowUp: [0, st], ArrowDown: [0, -st] }[ev.key];
-    if (!d) return;
-    ev.preventDefault();
-    ev.stopPropagation();
-    putView({ ...view, x: view.x + d[0] * (ev.shiftKey ? 4 : 1), y: view.y + d[1] * (ev.shiftKey ? 4 : 1) });
-    applyView();
-  });
+  mini.addEventListener('pointerup', end);
+  mini.addEventListener('pointercancel', end);
+}
+
+function viewCentredOn(mx, my, k) {
+  const m = S._mm,
+    area = openArea(),
+    x = m.l + (mx - m.ox) / m.s,
+    y = m.t + (my - m.oy) / m.s;
+  return { k, x: area.x + area.w / 2 - x * k, y: area.y + area.h / 2 - y * k };
+}
+
+function zoomFromMinimap(ev) {
+  if (!S._mm) return;
+  ev.preventDefault();
+  const p = pointOnMinimap(ev),
+    k = clampZoom(view.k * Math.exp(-ev.deltaY * 0.0022));
+  putView(viewCentredOn(p.x, p.y, k));
+  applyView();
+}
+
+const PAN_KEYS = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
+
+function panFromMinimap(ev) {
+  const step = PAN_KEYS[ev.key];
+  if (!step) return;
+  ev.preventDefault();
+  ev.stopPropagation();
+  const times = ev.shiftKey ? 4 : 1;
+  putView({ ...view, x: view.x + step[0] * times, y: view.y + step[1] * times });
+  applyView();
 }

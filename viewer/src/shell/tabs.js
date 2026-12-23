@@ -11,53 +11,53 @@ import { layout } from './frame.js';
 import { icon24 } from './icons.js';
 import { drawHeatKey } from './lens-keys.js';
 
+const PANELS = { find: 'pFind', code: 'pCode', health: 'pHealth', stack: 'pStack', layers: 'pLayers', cons: 'pCons' };
+
+const selected = () => F.find(f => f.id === S.sel);
+
 export function drawTabs() {
-  const open = F.filter(isOpen),
-    hi = open.filter(f => severityOf(f).s === 'high').length,
-    md = open.filter(f => severityOf(f).s === 'med').length,
-    nw = open.filter(f => f.isNew).length;
-  const hasCode = graphOf(S.cur).layer >= 2 && !!codeOf(S.cur);
-  const T = [
-    ['find', 'Findings', open.length ? `<span class="cnt">${open.length}</span>` : ''],
-    ['code', 'Code', hasCode ? '<span class="dot" title="Code for this layer"></span>' : ''],
-    [
-      'health',
-      'Health',
-      (() => {
-        const R = heatRank(),
-          w = R.filter(x => x.h.b >= 3).length;
-        return w ? `<span class="cnt hm">${w}</span>` : '';
-      })(),
-    ],
-    ['stack', 'Stack', ''],
-  ];
-  if (S.mobile) T.push(['layers', 'Layers', ''], ['cons', 'Console', '']);
-  // The full-screen button sits in the same row, and a tablist may hold nothing but tabs.
+  const f = selected();
   $('itabs').innerHTML =
-    '<div role="tablist" aria-label="Inspector" style="display:contents">' +
-    T.map(
-      ([k, l, x]) =>
-        `<button role="tab" data-itab="${k}" aria-selected="${S.itab === k}" aria-controls="${{ find: 'pFind', code: 'pCode', health: 'pHealth', stack: 'pStack', layers: 'pLayers', cons: 'pCons' }[k]}">${l}${x}</button>`,
-    ).join('') +
-    '</div>' +
-    (S.mobile
-      ? ''
-      : `<button class="rpx" id="bRpFull" aria-pressed="${!!S.rpFull}" title="${S.rpFull ? 'Exit full screen (Esc)' : 'Open the panel full screen'}" aria-label="${S.rpFull ? 'Exit full screen' : 'Full screen panel'}">${icon24(S.rpFull ? 'shrink' : 'expand')}</button>`);
-  $('pFind').hidden = S.itab !== 'find';
-  $('pCode').hidden = S.itab !== 'code';
-  $('pHealth').hidden = S.itab !== 'health';
+    `<div role="tablist" aria-label="Inspector" style="display:contents">${tabList().map(tabButton).join('')}</div>` +
+    // The full-screen button sits in the same row, and a tablist may hold nothing but tabs.
+    (S.mobile ? '' : fullScreenButton());
+  Object.entries(PANELS).forEach(([tab, id]) => ($(id).hidden = S.itab !== tab));
   if (S.itab === 'health') drawHealth();
-  $('pStack').hidden = S.itab !== 'stack';
   if (S.itab === 'stack') drawStack();
   drawHeatKey();
-  $('pLayers').hidden = S.itab !== 'layers';
-  $('pCons').hidden = S.itab !== 'cons';
-  $('pFind').classList.toggle(
-    'drill',
-    !!(S.drill && S.sel && F.find(f => f.id === S.sel) && visible(F.find(f => f.id === S.sel))),
-  );
+  $('pFind').classList.toggle('drill', !!(S.drill && f && visible(f)));
+  drawPeekLine();
+}
+
+function tabList() {
+  const open = F.filter(isOpen).length,
+    failing = heatRank().filter(x => x.h.b >= 3).length,
+    hasCode = graphOf(S.cur).layer >= 2 && codeOf(S.cur);
+  const tabs = [
+    ['find', 'Findings', open ? `<span class="cnt">${open}</span>` : ''],
+    ['code', 'Code', hasCode ? '<span class="dot" title="Code for this layer"></span>' : ''],
+    ['health', 'Health', failing ? `<span class="cnt hm">${failing}</span>` : ''],
+    ['stack', 'Stack', ''],
+  ];
+  return S.mobile ? [...tabs, ['layers', 'Layers', ''], ['cons', 'Console', '']] : tabs;
+}
+
+function tabButton([id, name, mark]) {
+  return `<button role="tab" data-itab="${id}" aria-selected="${S.itab === id}" aria-controls="${PANELS[id]}">${name}${mark}</button>`;
+}
+
+function fullScreenButton() {
+  const [title, label, icon] = S.rpFull
+    ? ['Exit full screen (Esc)', 'Exit full screen', 'shrink']
+    : ['Open the panel full screen', 'Full screen panel', 'expand'];
+  return `<button class="rpx" id="bRpFull" aria-pressed="${!!S.rpFull}" title="${title}" aria-label="${label}">${icon24(icon)}</button>`;
+}
+
+function drawPeekLine() {
+  const open = F.filter(isOpen),
+    count = severity => open.filter(f => severityOf(f).s === severity).length;
   $('peek').innerHTML =
-    `<span><b class="c">${hi}</b> high</span><span><b class="w">${md}</b> medium</span>${S.diff ? `<span><b class="n">${nw}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc((F.find(f => f.id === S.sel) || {}).rule || '') : '611 loops'}</span>`;
+    `<span><b class="c">${count('high')}</b> high</span><span><b class="w">${count('med')}</b> medium</span>${S.diff ? `<span><b class="n">${open.filter(f => f.isNew).length}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc(selected()?.rule || '') : '611 loops'}</span>`;
 }
 
 export function showTab(t, o = {}) {
