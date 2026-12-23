@@ -19,7 +19,7 @@ setup() { cd "$BATS_TEST_DIRNAME/../.." || exit 1; }
 
 @test "every skill folder has a SKILL.md whose name matches the folder" {
   n=0
-  for d in skills/*/; do
+  for d in skills/*/ .claude/skills/*/; do
     name=$(basename "$d")
     [ -f "$d/SKILL.md" ]
     grep -qx "name: $name" "$d/SKILL.md"

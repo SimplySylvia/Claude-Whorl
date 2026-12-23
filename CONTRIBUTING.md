@@ -35,6 +35,9 @@ CRLF.
 
 ## How code is written
 
+Claude Code picks up these rules by itself, as steps to follow, from the `code-standard` skill in
+[`.claude/skills/`](.claude/skills/code-standard/SKILL.md). Change the skill when you change this section.
+
 **Folders.** Code is grouped by the job it does, and every folder of code has a `README.md` that names each file and says how they
 work together. Add a file to its README in the same commit. [`viewer/src/`](viewer/src/) and
 [`engine/whorl_core/`](engine/whorl_core/) are the places to start.

@@ -9,6 +9,7 @@ Read PRD.md before any change. The UI has two references. Look: the Exocortex de
 - Every rule ships with fire and nofire fixtures. Rule ids are WH###.
 - Follow Claude-Quorum conventions for manifests, hooks, skills (SKILL.md + steps.md) and evals.
 - Whorl surfaces issues. It never edits code, runs a fix or suggests one (PRD.md, "Whorl surfaces, it does not fix").
+- Before you add, move or change code, use the `code-standard` skill (`.claude/skills/code-standard/`).
 - Doc comments follow NumPy's docstring layout, in Python and JavaScript, and every code folder has a README that names each file (CONTRIBUTING.md, "How code is written").
 - Work one PRD build-plan step per PR. Do not start a phase before its gate passes.
 
