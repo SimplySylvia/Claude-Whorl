@@ -30,9 +30,9 @@
 /* tab indicators that glide */
 .vseg,.itabs,.tabs,.dtabs{position:relative}
 .tind{position:absolute;left:0;pointer-events:none;transition:transform var(--d3) var(--e-out),width var(--d3) var(--e-out),opacity var(--d2)}
-.vseg .tind{border-radius:var(--vseg-in);background:var(--ink);z-index:0}
+.vseg .tind{z-index:0}
 .vseg.hasind button{position:relative;z-index:1}.vseg.hasind button[aria-selected=true]{background:transparent}
-.itabs .tind,.tabs .tind,.dtabs .tind{height:2px;border-radius:2px;background:var(--ink);z-index:1}
+.itabs button,.tabs button,.dtabs button{position:relative;z-index:1}
 .itabs.hasind button[aria-selected=true],.tabs.hasind button[aria-selected=true],.dtabs.hasind button[aria-selected=true]{border-bottom-color:transparent}
 /* inspector content fades up when it switches to another item */
 #ibody.swapin>*{animation:lmswap var(--d3) var(--e-out) both}

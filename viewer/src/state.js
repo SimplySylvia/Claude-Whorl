@@ -1,5 +1,4 @@
 import { F, G } from './data/index.js';
-import { AFTER, FIXED } from './demo/sample.js';
 import { layoutGraph } from './layout.js';
 
 /* ================= STATE AND DERIVED DATA ================= */
@@ -15,38 +14,26 @@ export const S = {
   only: false,
   mod: false,
   view: 'map',
-  fixed: false,
-  preview: null,
   tab: 'new',
   fs: { sev: null, conf: null, inview: false },
   group: 'rule',
   ask: null,
   askA: null,
   dis: null,
-  fixOpen: false,
   rej: false,
-  dtab: 'term',
+  dtab: 'ctx',
   charge: null,
   focus: null,
   ov: true,
 };
 export const ST = {};
-export const g = id => {
-  const b = G[id];
-  if ((S.fixed || S.preview === 'after') && AFTER[id]) {
-    const a = AFTER[id];
-    if (!a._m) a._m = { ...b, ...a };
-    return layoutGraph(a._m, id);
-  }
-  return layoutGraph(b, id);
-};
+export const g = id => layoutGraph(G[id], id);
 export const codeOf = id => {
   const b = G[id];
   if (!b) return null;
   const src = b.codeOf || id;
   if (!G[src].code) return null;
-  const after = (S.fixed || S.preview === 'after') && src === 'fn-chargeCard';
-  return { lines: after ? AFTER.code : G[src].code, start: G[src].start, file: G[src].file, src };
+  return { lines: G[src].code, start: G[src].start, file: G[src].file, src };
 };
 export const kids = n => n.flows || (n.child ? [n.child] : []);
 export const parentsOf = {};
@@ -58,7 +45,7 @@ function under(id, seen = new Set()) {
   return seen;
 }
 export const U = id => underC[id] || (underC[id] = under(id));
-export const status = f => (S.fixed && FIXED.has(f.id) ? 'fixed' : ST[f.id]);
+export const status = f => ST[f.id];
 export const visible = f => !(f.branchFixed && !S.diff);
 export const isOpen = f => visible(f) && status(f) === 'open';
 export const SEVS = ['low', 'med', 'high'],

@@ -1,0 +1,57 @@
+/* What the viewer builds from the design system's tokens. The only file outside tokens.json that may name a raw colour. */
+:root {
+  /* panels and floating bars: solid, with an edge you can see on the canvas */
+  --sheen: linear-gradient(180deg, var(--glass-top), var(--glass-bottom));
+  --float: var(--sheen), var(--surface-1);
+  --shadow-float: var(--shadow-lv3), inset 0 1px 0 var(--glass-edge);
+  --backdrop: rgba(6, 7, 10, 0.62);
+
+  /* one hue for each kind of box */
+  --k-entry: var(--kind-edge);
+  --k-fn: var(--kind-api);
+  --k-io: var(--kind-api);
+  --k-db: var(--kind-data);
+  --k-async: var(--kind-edge);
+  --k-ext: var(--kind-ext);
+  --k-state: var(--kind-edge);
+  --k-loop: var(--kind-api);
+  --k-timer: var(--kind-ci);
+
+  /* modules, when Modules is on */
+  --m0: var(--kind-edge);
+  --m1: var(--kind-api);
+  --m2: var(--kind-ext);
+  --m3: var(--kind-test);
+  --m4: var(--kind-data);
+  --m5: var(--kind-ci);
+  --m6: var(--accent-2);
+  --m7: var(--kind-docs);
+
+  /* health, from well to struggling; the three upper steps are the only ones that glow on the map */
+  --hm0: var(--fill-success);
+  --hm1: color-mix(in srgb, var(--fill-success) 60%, var(--fill-warning));
+  --hm2: var(--fill-warning);
+  --hm3: color-mix(in srgb, var(--fill-warning) 50%, var(--fill-danger));
+  --hm4: var(--fill-danger);
+
+  /* canvas colours */
+  --paper: #16140f;
+  --paper-mark: #3a352b;
+  --slate: #10151b;
+  --slate-mark: #2c3642;
+  --blueprint: #0a1626;
+  --blueprint-mark: #1f3a5f;
+
+  /* a brand's own colour sits on white in both themes */
+  --logo-ground: #ffffff;
+  --logo-ink: #16191c;
+}
+:root[data-theme='light'] {
+  --backdrop: rgba(12, 14, 19, 0.32);
+  --paper: #e9e3d6;
+  --paper-mark: #b9ad97;
+  --slate: #d9e1e9;
+  --slate-mark: #9fafbf;
+  --blueprint: #d6e3f7;
+  --blueprint-mark: #8fb0e0;
+}

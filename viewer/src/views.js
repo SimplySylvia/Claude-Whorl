@@ -40,6 +40,7 @@ import {
   setGraph,
   sevIcon,
   svg,
+  textW,
   tween,
   view,
 } from './map.js';
@@ -47,7 +48,6 @@ import { ui } from './chrome.js';
 import { app, closeMenus, insets, layout, openCons, showTab } from './shell.js';
 import { copy, dialog, moved, ptrs, putDrag, toast } from './actions.js';
 import { along } from './layout.js';
-import { runScen } from './console.js';
 
 export const MODES = [
   ['logic', 'Logic', '1'],
@@ -170,14 +170,16 @@ export function rtText(r) {
     ? r.note
     : `p95 ${fms(r.p95)}${over ? ` (${Math.round(r.p95 / r.budget)}×)` : ''}${r.rps ? ' · ' + frps(r.rps) : ''}${r.err ? ' · ' + r.err + '% err' : ''}`;
 }
+const NEAR = '550 12.5px Urbanist',
+  FAR = '600 15px Urbanist';
 function chip(x, y, txt, cls, attr) {
   if (S.far) {
     const t = /^[◆⛁]/.test(txt) ? txt[0] : txt.split(' · ')[0],
-      w = t.length * 10 + 22;
+      w = Math.round(textW(t, FAR) + 22);
     return `<g class="chipg farc ${cls}" ${attr}><rect x="${x}" y="${y}" width="${w}" height="20" rx="10"/><text x="${x + 11}" y="${y + 15}">${esc(t)}</text></g>`;
   }
   if (txt.length > 33) txt = txt.slice(0, 32) + '…';
-  const w = Math.min(250, txt.length * 6.9 + 22);
+  const w = Math.min(250, Math.round(textW(txt, NEAR) + 20));
   return `<g class="chipg ${cls}" ${attr}><rect x="${x}" y="${y}" width="${w}" height="18" rx="9"/><text x="${x + 10}" y="${y + 13}">${esc(txt)}</text></g>`;
 }
 export function overlay(gr) {
@@ -193,7 +195,7 @@ export function overlay(gr) {
           x0 = p.x - NW / 2,
           y0 = p.y - NH / 2;
         if (n.terminal)
-          o += `<rect class="smterm" x="${x0 - 5}" y="${y0 - 5}" width="${NW + 10}" height="${NH + 10}" rx="22"/>`;
+          o += `<rect class="smterm" x="${x0 - 5}" y="${y0 - 5}" width="${NW + 10}" height="${NH + 10}" rx="26"/>`;
         if (gr.init === n.id)
           o += `<circle class="sminit" cx="${x0 - 34}" cy="${p.y}" r="6"/><path class="sminit" d="M${x0 - 27} ${p.y}h22" marker-end="url(#ar)"/>`;
       }
@@ -282,7 +284,7 @@ export function overlay(gr) {
       if (r) {
         const over = r.budget && r.p95 > r.budget;
         if (over)
-          o += `<rect class="heat" x="${x0 - 6}" y="${p.y - NH / 2 - 6}" width="${NW + 12}" height="${NH + 12}" rx="13"/>`;
+          o += `<rect class="heat" x="${x0 - 6}" y="${p.y - NH / 2 - 6}" width="${NW + 12}" height="${NH + 12}" rx="22"/>`;
         /* the metrics now live in the box's detail strip; far zoom keeps a compact pill */
         if (S.far) o += chip(x0, p.y - NH / 2 - 36, rtText(r), 'rtc' + (over ? ' over' : ''), '');
       }
@@ -445,7 +447,7 @@ function spark(seed, hot) {
     v.push(x);
   }
   const mx = Math.max(...v);
-  return `<svg class="spark" viewBox="0 0 120 28" aria-hidden="true"><polyline points="${v.map((y, i) => `${(i * 5).toFixed(0)},${(26 - (y / mx) * 22).toFixed(1)}`).join(' ')}" fill="none" stroke="${hot ? 'var(--red)' : 'var(--ok)'}" stroke-width="1.6"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 120 28" aria-hidden="true"><polyline points="${v.map((y, i) => `${(i * 5).toFixed(0)},${(26 - (y / mx) * 22).toFixed(1)}`).join(' ')}" fill="none" stroke="${hot ? 'var(--fill-warning)' : 'var(--fill-accent)'}" stroke-width="1.6"/></svg>`;
 }
 function waterfall() {
   const T = TRACE;
@@ -461,7 +463,7 @@ function waterfall() {
 export function rtEv(f) {
   const ev = RTEV[f.id];
   if (!ev) return '';
-  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">datadog · env:prod · 24 h</span><span class="pill" style="color:var(--new)">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall() : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
+  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">datadog · env:prod · 24 h</span><span class="pill ver-ok">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall() : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
 }
 export function nodeExtra(gid, n) {
   const k = gid + '#' + n.id,
@@ -541,7 +543,7 @@ export function integ() {
  <tr><td><code>analyze_datadog_logs</code></td><td>Log patterns per box, and state changes seen in logs${SAMPLE ? ' (FULFILLED → PAID)' : ''}</td></tr>
  <tr><td><code>get_datadog_database_query_performance</code>, <code>…_explain_plans</code>, <code>…_schemas</code></td><td>The data map: query signatures, plans, indexes</td></tr>
  <tr><td><code>search_datadog_entities</code></td><td>Services and owners, to name boxes and spot services with no code here</td></tr></tbody></table>
- ${SAMPLE ? '<div class="acts"><button class="go2" data-scen-open="ingest">Play the ingest in the console</button></div>' : ''}`,
+`,
   );
 }
 export function openSys(x, y) {
@@ -639,7 +641,7 @@ export function init() {
 
   /* ---------- events ---------- */
   document.addEventListener('click', e => {
-    const t = e.target.closest('[data-mode],[data-sm],[data-play],[data-sys],[data-scen-open],[data-copy="ddq"]');
+    const t = e.target.closest('[data-mode],[data-sm],[data-play],[data-sys],[data-copy="ddq"]');
     if (!t) return;
     const d = t.dataset;
     if (d.mode) setMode(d.mode);
@@ -661,10 +663,6 @@ export function init() {
         a = app.getBoundingClientRect();
       openSys(Math.max(12, cr.left - a.left - 8), cr.bottom - a.top + 14);
       $('ctx').dataset.sys = '1';
-    } else if (d.scenOpen) {
-      $('dlg').classList.remove('on');
-      openCons('term');
-      runScen(d.scenOpen);
     } else if (d.copy === 'ddq')
       copy('service:shopfront-payments resource_name:"POST /checkout" @duration:>3s env:prod', 'the Datadog query');
   });

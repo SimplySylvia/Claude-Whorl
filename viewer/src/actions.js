@@ -46,9 +46,8 @@ import {
   zoomSel,
   zoomTo,
 } from './shell.js';
-import { detail, panel, shown } from './findings.js';
-import { MER, drawer, runScen } from './console.js';
-import { DIFF } from './demo/sample.js';
+import { detail, handoff, panel, shown } from './findings.js';
+import { MER, drawer } from './console.js';
 import { LN, MODES, playClose, playGo, playOpen, playToggle, setMode } from './views.js';
 import { ensureLayout, segHits } from './layout.js';
 
@@ -100,8 +99,6 @@ export function pickFinding(id) {
   S.ask = null;
   S.askA = null;
   S.dis = null;
-  S.fixOpen = false;
-  S.rej = false;
   const inStack = f.stack.some(s => s[0] === S.cur);
   if (inStack) {
     render();
@@ -113,34 +110,14 @@ export function pickFinding(id) {
 }
 function act(a) {
   const f = F.find(x => x.id === S.sel);
-  if (a === 'preview') {
-    if (S.dtab === 'term' && !f) return;
-    S.sel = 'wh-7f3a';
-    S.fixOpen = !S.fixOpen || !!(a && !f);
-    if (!S.fixOpen) S.preview = null;
-    const last = 'lp-charge';
-    S.drill = true;
-    S.itab = 'find';
-    if (S.mobile && S.snap !== 'full') S.snap = 'full';
-    else S.rp = true;
-    layout();
-    if (S.cur !== last) setGraph(last);
-    else {
-      render();
-      ui();
-    }
-    setTimeout(() => {
-      const p = [...$('detail').querySelectorAll('.pop')].pop();
-      $('ibody').scrollTop = S.fixOpen && p ? p.offsetTop - 12 : 0;
-    }, 0);
-  } else if (a === 'fixc') copy(`/whorl:fix ${f.id}`, 'the fix command');
+  if (a === 'handoff') copy(handoff(f), 'the finding, with its evidence');
   else if (a === 'ask') {
     S.ask = S.ask === f.id ? null : f.id;
     S.askA = null;
     detail();
   } else if (a === 'copyask')
     copy(
-      `Using whorl, explain finding ${f.id} (${f.rule}, ${f.file}). Is it real, what calls it, and what would a safe fix change?`,
+      `Using whorl, explain finding ${f.id} (${f.rule}, ${f.file}). Is it real, what calls it, and what does it lead to?`,
       'the prompt',
     );
   else if (a === 'dismiss') {
@@ -157,21 +134,6 @@ function act(a) {
     ui();
     toast('Restored. It will show on the next rebuild too.');
   } else if (a === 'mer') copy(MER(), 'Mermaid for this layer');
-  else if (a === 'accept') {
-    S.fixed = true;
-    S.fixOpen = false;
-    S.preview = null;
-    render();
-    ui();
-    drawer();
-    toast('Fix merged. WH012a, WH016 and WH020 are fixed; the map is redrawn from the new graph.');
-  } else if (a === 'reject') {
-    S.rej = true;
-    detail();
-  } else if (a === 'rejx') {
-    S.rej = false;
-    detail();
-  } else if (a === 'copypatch') copy(DIFF.map(([k, t]) => k + t).join('\n'), 'the patch');
   else if (a === 'ctx') {
     openCons('ctx');
   } else if (a === 'back') {
@@ -198,7 +160,7 @@ export function keys() {
     [MODK + 'K or /', 'Search and commands'],
     ['O', 'Layers panel'],
     ['I', 'Inspector'],
-    ['`', 'Session console'],
+    ['`', 'What Claude sees'],
     ['M', 'Minimap'],
     ['F', 'Findings only'],
     ['T', 'Health heat map'],
@@ -528,7 +490,7 @@ const TOUR = () =>
         [
           '#side',
           'Everything else is in the sheet',
-          'Drag the handle up for findings, code with trouble overlays, the layer tree and the console. Drag it down to get the map back.',
+          'Drag the handle up for findings, code with trouble overlays, the layer tree and what Claude sees. Drag it down to get the map back.',
         ],
         ['#bSearch', 'Find anything', 'Search boxes, findings, files and commands from one place.'],
       ]
@@ -587,6 +549,17 @@ function canvasPref() {
   document.querySelectorAll('button[data-bg]').forEach(b => b.setAttribute('aria-checked', b.dataset.bg === S.bg));
   document.querySelectorAll('button[data-bgc]').forEach(b => b.setAttribute('aria-checked', b.dataset.bgc === S.bgc));
 }
+const WIRE_KEY = [
+  ['k-c', 'Solid', 'a call that waits for the answer'],
+  ['k-a', 'Dotted', 'an event or a queue: nobody waits'],
+  ['k-c', '↺ on the label', 'goes back to an earlier step: a loop or a retry'],
+  ['k-r', 'Red or amber', 'closes a suspect loop, or belongs to the finding you picked'],
+]
+  .map(
+    ([cls, name, words]) =>
+      `<li><svg viewBox="0 0 44 12"><circle cx="4" cy="6" r="2.5" class="k-o ${cls}"/><path d="M7 6H40" class="${cls}"/><path d="M36 2l5 4-5 4" class="k-o ${cls}"/></svg><span><b>${name}</b> ${words}</span></li>`,
+  )
+  .join('');
 function wpop() {
   const el = $('wpop'),
     gr = g(S.cur),
@@ -595,7 +568,7 @@ function wpop() {
     const w = wireGroup(e);
     cnt[w] = (cnt[w] || 0) + 1;
   });
-  el.innerHTML = `<div class="wph"><b>Wires on this layer</b><button class="hb sm" id="wpx" aria-label="Close">×</button></div>${WG.map(([id, l, d]) => `<label class="wrow${cnt[id] ? '' : ' none'}"><input type="checkbox" data-wg="${id}" ${S.wHide.has(id) ? '' : 'checked'}><span class="wsw w-${id}"></span><span class="wl"><b>${l}</b><small>${d}</small></span><span class="wc">${cnt[id] || 0}</span></label>`).join('')}<details class="wkey" open><summary>How to read the wires</summary><ul><li><svg viewBox="0 0 44 12"><path d="M2 6H34" class="k-c"/><path d="M33 1l9 5-9 5z" class="k-cf"/></svg><span><b>Solid, filled arrow</b> a call that waits for the answer</span></li><li><svg viewBox="0 0 44 12"><path d="M2 4H36M2 8H36" class="k-h"/><path d="M33 1l9 5-9 5z" class="k-cf"/></svg><span><b>Double line</b> a call over the network (HTTP)</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H36" class="k-a"/><path d="M33 1l9 5-9 5" class="k-ao"/></svg><span><b>Dotted, open arrow</b> an event or queue hand-off; nobody waits</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H34" class="k-b"/><path d="M33 1l9 5-9 5z" class="k-bf"/></svg><span><b>Dashed, marked ↺</b> goes back to an earlier step: a loop or retry</span></li><li><svg viewBox="0 0 44 12"><path d="M4 1l8 5-8 5z" class="k-cf"/><circle cx="30" cy="6" r="4" class="k-cf"/></svg><span><b>Triangle vs dot</b> at the ends: control flow vs data passed along</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H42" class="k-r"/></svg><span><b>Red or amber</b> the wire is part of a finding</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H42" class="k-c"/><path d="M10 6h4M26 6h4" class="k-dot"/></svg><span><b>Moving dots</b> the direction things flow</span></li></ul><p>Point at any wire to see what it is.</p></details><div class="wact"><button class="hb" id="wAll">Show all</button><button class="hb" id="wOnlyF">Only wires with findings</button></div>`;
+  el.innerHTML = `<div class="wph"><b>Wires on this layer</b><button class="hb sm" id="wpx" aria-label="Close">×</button></div>${WG.map(([id, l, d]) => `<label class="wrow${cnt[id] ? '' : ' none'}"><input type="checkbox" data-wg="${id}" ${S.wHide.has(id) ? '' : 'checked'}><span class="wsw w-${id}"></span><span class="wl"><b>${l}</b><small>${d}</small></span><span class="wc">${cnt[id] || 0}</span></label>`).join('')}<details class="wkey" open><summary>How to read the wires</summary><ul>${WIRE_KEY}<li><svg viewBox="0 0 44 12"><path d="M2 6H42" class="k-c"/><path d="M10 6h.1M26 6h.1" class="k-dot"/></svg><span><b>Moving lights</b> which way things flow</span></li></ul><p>Point at any wire to see what it is.</p></details><div class="wact"><button class="hb" id="wAll">Show all</button><button class="hb" id="wOnlyF">Only wires with findings</button></div>`;
   el.querySelectorAll('[data-wg]').forEach(
     c =>
       (c.onchange = () => {
@@ -637,7 +610,7 @@ export function wtoggle(on) {
   }
 }
 
-/* v4.25 tab indicators: one pill (view switch) or underline (inspector, findings, console tabs) that glides to the chosen tab */
+/* v4.25 tab indicators: one pill that glides to the chosen tab */
 const TIND = new Map();
 function slideTabs() {
   document.querySelectorAll('.vseg,.itabs,.tabs,.dtabs').forEach(tl => {
@@ -653,10 +626,8 @@ function slideTabs() {
     const set = p => {
       ind.style.transform = `translateX(${p.x}px)`;
       ind.style.width = p.w + 'px';
-      if (tl.classList.contains('vseg')) {
-        ind.style.top = p.y + 'px';
-        ind.style.height = p.h + 'px';
-      } else ind.style.top = p.y + p.h - 2 + 'px';
+      ind.style.top = p.y + 'px';
+      ind.style.height = p.h + 'px';
     };
     if (!ind) {
       ind = document.createElement('i');
@@ -695,7 +666,7 @@ function place(id) {
 export function init() {
   document.addEventListener('click', e => {
     const t = e.target.closest(
-      '[data-trail],[data-f],[data-go],[data-enter],[data-stack],[data-step],[data-act],[data-tab],[data-fk],[data-inview],[data-group],[data-q],[data-pv],[data-dt],[data-scen],[data-mini],[data-sib],[data-from],[data-copy],[data-key]',
+      '[data-trail],[data-f],[data-go],[data-enter],[data-stack],[data-step],[data-act],[data-tab],[data-fk],[data-inview],[data-group],[data-q],[data-dt],[data-mini],[data-sib],[data-from],[data-copy],[data-key]',
     );
     if (!t) return;
     const d = t.dataset;
@@ -744,10 +715,6 @@ export function init() {
     } else if (d.q !== undefined) {
       S.askA = +d.q;
       detail();
-    } else if (d.pv) {
-      S.preview = d.pv === 'after' ? 'after' : null;
-      render();
-      ui();
     } else if (d.dt) {
       if (d.dt === 'toggle') {
         S.cons = false;
@@ -756,8 +723,6 @@ export function init() {
         S.dtab = d.dt;
         drawer();
       }
-    } else if (d.scen) {
-      runScen(d.scen);
     } else if (d.mini) {
       if (S.cur !== 'system') setGraph('system', { node: d.mini });
       else {
@@ -773,8 +738,7 @@ export function init() {
       S.trail = [...defaultTrail(gg), S.cur];
       render();
       ui();
-    } else if (d.copy === 'pr') copy(S._pr, 'Mermaid');
-    else if (d.key && t.getAttribute('role') === 'treeitem') {
+    } else if (d.key && t.getAttribute('role') === 'treeitem') {
       putOSEL(d.key);
       const r = OROWS.find(r => r.it.key === d.key);
       if (r && r.has && e.target.closest('.tw')) {
@@ -799,17 +763,6 @@ export function init() {
       render();
       ui();
       toast(`Dismissed as “${r}”. It stays dismissed after rebuilds.`);
-    }
-    if (e.target.id === 'rejf') {
-      const n = $('rr').value.trim();
-      ST[f.id] = 'dismissed';
-      f.dismiss = { reason: "Won't fix", note: n || 'fix rejected', by: 'you · just now' };
-      S.rej = false;
-      S.fixOpen = false;
-      S.preview = null;
-      render();
-      ui();
-      toast('Fix rejected. The finding is marked won’t fix.');
     }
   });
   document.addEventListener('change', e => {

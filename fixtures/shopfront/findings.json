@@ -269,7 +269,7 @@
      "file": "payments/charge.ts",
      "line": 93,
      "kind": "missing",
-     "note": "missing: if (!isRetryable(err) || attempt >= MAX) throw err;"
+     "note": "nothing limits the attempts, or tells a decline from an outage"
     },
     {
      "file": "payments/charge.ts",
@@ -335,8 +335,8 @@
       ]
      },
      {
-      "question": "What breaks if I add a cap?",
-      "answer": "Declines will now surface as a thrown error. POST /checkout already maps thrown errors to 402 (checkout.ts:40), so the user sees \"Card declined\" instead of a spinner.",
+      "question": "What does the caller do with an error?",
+      "answer": "POST /checkout maps a thrown error to 402 (checkout.ts:40), so it could show \"Card declined\". It never gets one: chargeCard does not throw while it is retrying.",
       "cites": [
        "f-checkout#reply"
       ]
@@ -407,7 +407,7 @@
      "file": "payments/charge.ts",
      "line": 96,
      "kind": "missing",
-     "note": "missing: random jitter, e.g. sleep(random(0, 250 * 2 ** attempt))"
+     "note": "nothing varies the delay between attempts"
     },
     {
      "file": "payments/charge.ts",
@@ -538,7 +538,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "The three retry layers multiply. One click on Pay can start three server-side loops that never end, each making up to 3 network calls per pass. Retry in one layer only: keep the client retry, cap the server loop, and turn off SDK retries inside it.",
+    "explanation": "The three retry layers multiply. One click on Pay can start three server-side loops that never end, each making up to 3 network calls per pass. No layer knows that the others retry.",
     "cites": [
      "f-token#to",
      "fn-chargeCard#sdk"
@@ -621,7 +621,7 @@
      "file": "order-worker/consumer.ts",
      "line": 18,
      "kind": "missing",
-     "note": "missing: if ((job.data.attempt ?? 0) >= 3) → publish \"order.declined\""
+     "note": "nothing counts how often a job has gone round"
     },
     {
      "file": "order-worker/consumer.ts",
@@ -646,7 +646,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "A declined card is republished as a fresh order.created event, captured again, declined again, forever. The queue's maxDeliveries limit does not apply because each publish is a new message. Move declines to an order.declined topic or a dead-letter queue, and carry an attempt count.",
+    "explanation": "A declined card is republished as a fresh order.created event, captured again, declined again, forever. The queue's maxDeliveries limit does not apply because each publish is a new message, and nothing in the payload says it has been round before.",
     "cites": [
      "f-order#rq",
      "system#q"
@@ -732,7 +732,7 @@
      "file": "order-worker/loop.ts",
      "line": 2,
      "kind": "missing",
-     "note": "missing: if (signal.aborted) return;  (lets SIGTERM drain)"
+     "note": "nothing at the head of the loop checks for a shutdown"
     },
     {
      "file": "order-worker/loop.ts",
@@ -770,7 +770,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Add a shutdown signal checked at the loop head so deploys stop pulling new jobs and finish the current one.",
+    "explanation": "On a deploy, the worker keeps pulling new jobs until it is killed, so the job in hand can be cut off half done.",
     "fp_reason": "Likely intended: this is the worker's main loop. Kept open because SIGTERM cannot drain in-flight jobs.",
     "cites": [
      "lp-pull#head"
@@ -848,7 +848,7 @@
      "file": "order-worker/loop.ts",
      "line": 4,
      "kind": "missing",
-     "note": "missing: long poll (wait: 20) or backoff when idle"
+     "note": "nothing waits when the queue is empty"
     },
     {
      "file": "order-worker/loop.ts",
@@ -859,7 +859,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "An empty queue makes this spin at full CPU and hammer the broker. Use a long poll (wait: 20) or back off when nothing arrives.",
+    "explanation": "An empty queue makes this spin at full CPU and hammer the broker, because pull returns at once and the loop goes straight back to it.",
     "cites": [
      "lp-pull#pull"
     ]
@@ -952,7 +952,7 @@
      "file": "order-worker/receipt.ts",
      "line": 2,
      "kind": "missing",
-     "note": "missing: const products = await db.products.findMany(ids);"
+     "note": "nothing fetches the products together"
     },
     {
      "file": "order-worker/receipt.ts",
@@ -967,7 +967,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "A 20-item order makes 41 round trips. Fetch all products with one query and one tax lookup per distinct category.",
+    "explanation": "A 20-item order makes 41 round trips: one for the order, then a product query and a tax lookup for each item. The time grows with the size of the order.",
     "cites": [
      "lp-receipt#find",
      "lp-receipt#tax"
@@ -1061,7 +1061,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "applyDiscounts returns a new array every time, so the effect re-runs on every render: an endless render loop that pins the tab's CPU. Derive discounted prices with useMemo instead of storing them.",
+    "explanation": "applyDiscounts returns a new array every time, so the effect re-runs on every render: an endless render loop that pins the tab's CPU.",
     "cites": [
      "fn-cartEffect#eff"
     ]
@@ -1131,7 +1131,7 @@
      "file": "web/CartPage.tsx",
      "line": 32,
      "kind": "missing",
-     "note": "missing: return () => clearInterval(id);"
+     "note": "nothing clears this interval when the page closes"
     }
    ],
    "triage": {
@@ -1228,7 +1228,7 @@
      "file": "catalog/sync.ts",
      "line": 9,
      "kind": "missing",
-     "note": "missing: if (page.nextCursor === cursor || ++pages > 10_000) break;"
+     "note": "nothing notices a repeated cursor or a long run of pages"
     },
     {
      "file": "catalog/sync.ts",
@@ -1248,7 +1248,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "If the supplier ever returns the same cursor, the nightly job loops until the next deploy. Stop when the cursor repeats, and cap pages at, say, 10,000.",
+    "explanation": "If the supplier ever returns the same cursor, the nightly job loops until the next deploy.",
     "fp_reason": "Could be fine if Supplier API never repeats a cursor; I found no docs saying so.",
     "cites": [
      "lp-sync#cond"
@@ -1516,7 +1516,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Add an index on carts(session_id), created concurrently. Validate cart should drop from 170 ms to under 5 ms, and the Cart service stops being the second slowest box on the checkout path.",
+    "explanation": "Every cart check reads the whole carts table. It is most of the time spent in Validate cart, and it makes the Cart service the second slowest box on the checkout path.",
     "cites": [
      "db-map#t-carts",
      "f-checkout#val"
@@ -1597,7 +1597,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Add AND status = 'CHARGING' and check the row count; treat 0 rows as a duplicate delivery and ack it. That also takes the sting out of the order.created feedback loop (WH019).",
+    "explanation": "A second delivery of the same event moves an order that has already shipped back to PAID. The order.created feedback loop (WH019) makes second deliveries common.",
     "cites": [
      "db-map#c-paid",
      "st-order#PAID",
@@ -1668,7 +1668,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Collapse the three flags into one status: 'valid' | 'expired' | 'refreshing' | 'out', set only by a transition(event) function. The refresh then checks status === 'refreshing' before storing the token, so a logout mid-refresh wins.",
+    "explanation": "If someone logs out while the token is being refreshed, the refresh still finishes and stores a new token, so they are signed in again with loggedOut set.",
     "cites": [
      "st-session#imp",
      "f-token#out"
@@ -1728,7 +1728,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Type status as OrderStatus instead of string, then fix cancel.ts to write 'CANCELLED'. A one-off UPDATE moves the 212 existing rows. Add a CHECK constraint so SQL can't drift either.",
+    "explanation": "cancel.ts takes status as a plain string, so the compiler doesn't notice the spelling. The 212 orders written this way are skipped by every switch over status, and by any query for CANCELLED.",
     "cites": [
      "st-order#CANCELED",
      "st-order#CANCELLED"
@@ -1756,7 +1756,7 @@
    ],
    "why": [
     "No assignment or SQL in this repo writes CANCELLED.",
-    "It is almost certainly the state WH034 meant; fixing that finding fixes this one."
+    "WH034 writes a state one letter away from it, CANCELED."
    ],
    "confidence": "med",
    "reach": "entry",
@@ -1775,7 +1775,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Fixed by the WH034 fix. If CANCELLED really is set by another service, mark it in whorl.toml so the lens stops calling it dead.",
+    "explanation": "Every reader of CANCELLED waits for a state that no code here writes. Another service could be setting it; nothing in this repo shows that.",
     "cites": [
      "st-order#CANCELLED"
     ]
@@ -1826,7 +1826,7 @@
    ],
    "triage": {
     "agent": "Auditor · opus",
-    "explanation": "Add status: 'idle' | 'loading' | 'ready' | 'error' to the state and branch on it; clear error when prices load. This also gives the WH018 effect loop a status to guard on.",
+    "explanation": "When prices arrive after an error, both are set and the page shows the error over a cart that loaded.",
     "cites": [
      "st-cart#loading",
      "st-cart#error"

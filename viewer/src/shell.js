@@ -27,7 +27,8 @@ import { rpWidth } from './inspector.js';
 import { heatKey, heatRank } from './heat.js';
 import { healthPanel } from './health.js';
 import { stackPanel } from './stack.js';
-import { MER, drawer, runScen } from './console.js';
+import { ic } from './icons.js';
+import { MER, drawer } from './console.js';
 import { panel } from './findings.js';
 import { mini, ui } from './chrome.js';
 import { copy, dialog, keys, mid, pickFinding, search, toast, tour, wtoggle } from './actions.js';
@@ -154,12 +155,16 @@ export function layout(refit) {
   itabs();
   const tb = $('tbar');
   tb.style.left = '';
+  tb.classList.remove('tight');
   if (!S.mobile && !S.bare) {
     const a = app.getBoundingClientRect(),
       t = tb.getBoundingClientRect(),
-      nr = (parseFloat(app.style.getPropertyValue('--lw')) || 0) + 12 + $('nav').querySelector('.bar').offsetWidth;
+      nr = (parseFloat(app.style.getPropertyValue('--lw')) || 0) + 12 + $('nav').querySelector('.bar').offsetWidth,
+      room = a.width - (parseFloat(app.style.getPropertyValue('--rw')) || 0) - nr - 20;
+    // Beside a wide inspector the tools keep their icons and drop their words.
+    tb.classList.toggle('tight', t.width > room);
     /* from layout values, not the rect: the HUD may still be gliding */ if (t.left - a.left < nr + 8)
-      tb.style.left = nr + 8 + t.width / 2 + 'px';
+      tb.style.left = nr + 8 + tb.offsetWidth / 2 + 'px';
   }
   if (refit && !busy) {
     putFitV(fit());
@@ -198,7 +203,7 @@ export function itabs() {
     '</div>' +
     (S.mobile
       ? ''
-      : `<button class="rpx" id="bRpFull" aria-pressed="${!!S.rpFull}" title="${S.rpFull ? 'Exit full screen (Esc)' : 'Open the panel full screen'}" aria-label="${S.rpFull ? 'Exit full screen' : 'Full screen panel'}">${S.rpFull ? '⤡' : '⤢'}</button>`);
+      : `<button class="rpx" id="bRpFull" aria-pressed="${!!S.rpFull}" title="${S.rpFull ? 'Exit full screen (Esc)' : 'Open the panel full screen'}" aria-label="${S.rpFull ? 'Exit full screen' : 'Full screen panel'}">${ic(S.rpFull ? 'shrink' : 'expand')}</button>`);
   $('pFind').hidden = S.itab !== 'find';
   $('pCode').hidden = S.itab !== 'code';
   $('pHealth').hidden = S.itab !== 'health';
@@ -213,7 +218,7 @@ export function itabs() {
     !!(S.drill && S.sel && F.find(f => f.id === S.sel) && visible(F.find(f => f.id === S.sel))),
   );
   $('peek').innerHTML =
-    `<span><b class="c">${hi}</b> high</span><span><b class="w">${md}</b> medium</span>${S.diff ? `<span><b style="color:var(--new)">${nw}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc((F.find(f => f.id === S.sel) || {}).rule || '') : '611 loops'}</span>`;
+    `<span><b class="c">${hi}</b> high</span><span><b class="w">${md}</b> medium</span>${S.diff ? `<span><b class="n">${nw}</b> new</span>` : ''}<span style="margin-left:auto">${S.sel && S.drill ? esc((F.find(f => f.id === S.sel) || {}).rule || '') : '611 loops'}</span>`;
 }
 function setSnap(s, refit = true) {
   S.snap = s;
@@ -272,7 +277,7 @@ export function placeSel() {
   const d = direct(S.cur, n.id),
     hasCode = gr.layer >= 2 && !!codeOf(S.cur),
     worst = d.map(f => sevOf(f).s).sort((a, b) => SEVS.indexOf(b) - SEVS.indexOf(a))[0];
-  const sig = [S.cur, n.id, d.length, hasCode, kids(n).length, S.fixed].join('|');
+  const sig = [S.cur, n.id, d.length, hasCode, kids(n).length].join('|');
   if (el.dataset.sig !== sig) {
     el.dataset.sig = sig;
     el.innerHTML =
@@ -454,8 +459,13 @@ export const CMDS = [
   ['Play through: order.created replay', '', () => playOpen('replay')],
   ['Play through: CartPage render loop', '', () => playOpen('cart')],
   ['Integrations', '', () => integ()],
+  ...['dark', 'light', 'system'].map(v => [
+    'Theme: ' + v,
+    '',
+    () => document.querySelector(`[data-theme-set=${v}]`).click(),
+  ]),
   ['Show layers panel', 'O', () => setView('out')],
-  ['Show session console', '`', () => openCons()],
+  ['What Claude sees', '`', () => openCons()],
   ['Show code', '', () => showTab('code')],
   [
     'Toggle inspector',
@@ -478,22 +488,6 @@ export const CMDS = [
   ['Keyboard shortcuts', '?', () => keys()],
   ['Start the tour', '', () => tour(0)],
   ['Scroll wheel zooms (instead of pans)', '', () => wheelPref(!S.wheelZoom)],
-  [
-    'Play: first run in Claude Code',
-    '',
-    () => {
-      openCons('term');
-      runScen('map');
-    },
-  ],
-  [
-    'Play: Claude fixes a finding',
-    '',
-    () => {
-      openCons('term');
-      runScen('fix');
-    },
-  ],
 ];
 let lastFocus = null;
 export function openPal() {
