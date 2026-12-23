@@ -14,7 +14,7 @@ check() {
 
 check typecheck 'assets/src/validate-strict.sh .'
 check lint '{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; } && shellcheck assets/src/*.sh'
-check test '{ [ ! -d engine ] || pytest engine/; } && bats -r tests/'
+check test '{ [ ! -d engine ] || pytest engine/; } && bats -r tests/ && node --test tests/viewer/*.test.mjs'
 
 if [ -n "$failed" ]; then
   echo "FAILED:$failed" >&2

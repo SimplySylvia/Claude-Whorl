@@ -13,7 +13,7 @@ Read PRD.md before any change. The UI has two references. Look: the Exocortex de
 
 ## Checks
 assets/src/validate-strict.sh .
-pytest engine/ && bats -r tests/ && shellcheck hooks/*.sh engine/whorl assets/src/*.sh
+pytest engine/ && bats -r tests/ && node --test tests/viewer/*.test.mjs && shellcheck hooks/*.sh engine/whorl assets/src/*.sh
 npm --prefix viewer run build && npx playwright test tests/viewer
 
 ## Verification Commands
@@ -22,7 +22,7 @@ npm --prefix viewer run build && npx playwright test tests/viewer
 - **Build:** `npm --prefix viewer run build`
 - **Typecheck:** `assets/src/validate-strict.sh .`
 - **Lint:** `{ ! ls hooks/*.sh >/dev/null 2>&1 || shellcheck hooks/*.sh; } && { [ ! -f engine/whorl ] || shellcheck engine/whorl; } && shellcheck assets/src/*.sh`
-- **Test:** `{ [ ! -d engine ] || pytest engine/; } && bats -r tests/`
+- **Test:** `{ [ ! -d engine ] || pytest engine/; } && bats -r tests/ && node --test tests/viewer/*.test.mjs`
 - **Dev / start:** none
 - **Final proof only (not in Stop hook):** `npx playwright test tests/viewer`
 

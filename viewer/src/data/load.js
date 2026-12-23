@@ -1,0 +1,178 @@
+// Turns graph.json and findings.json into the short-keyed tables the viewer's drawing code reads.
+//
+// The drawing code came from the v4.28 demo, whose tables are G (pictures), F (findings), SMW (state writes) and so on.
+// Keeping those shapes means that code could move over unchanged. fixtures/shopfront/from-demo.mjs does the reverse.
+
+const split = id => { const i = id.indexOf('#'); return [id.slice(0, i), id.slice(i + 1)]; };
+const local = id => split(id)[1];
+/** Drop keys with no value: the drawing code tests for presence. */
+const tidy = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined));
+const flag = v => (v ? 1 : undefined);
+
+const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', state: 'state', 'loop-head': 'loop' };
+const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
+const EDGE_KIND = { http_call: 'http', async_call: 'async' };
+const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
+
+export function load(graph, findings) {
+  const runtime = graph.runtime ?? {};
+  return {
+    G: pictures(graph),
+    F: findings.findings.map(finding),
+    RULES: Object.fromEntries(Object.entries(findings.rules).map(([id, r]) => [id, { t: r.title, lim: r.limits }])),
+    MARKS: marks(graph, findings),
+    RTEV: Object.fromEntries(findings.findings.filter(f => f.runtime).map(f => [f.id, f.runtime])),
+    CODE: Object.fromEntries(Object.entries(graph.sources ?? {}).map(([file, s]) => [file, { start: s.start_line, lines: s.lines }])),
+    BLAST: blast(graph),
+    INTEG: graph.integrations ?? [],
+    ...system(graph),
+    ...machines(graph),
+    ...production(runtime),
+    ...play(graph),
+  };
+}
+
+function pictures(graph) {
+  const G = {}, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
+  for (const g of graph.graphs) {
+    const m = machines[g.id];
+    G[g.id] = tidy({
+      layer: +g.layer[1], title: g.title, lens: LENS[g.kind], seed: g.seed, file: g.file, start: g.start_line, codeOf: g.code_of,
+      comments: g.regions?.map(r => tidy({ id: r.id, title: r.title, ids: r.nodes.map(local), c: r.tint, src: r.source })),
+      init: m?.initial, score: m?.score, scoreWhy: m?.score_why, flags: m?.flags,
+      nodes: [], edges: [],
+    });
+  }
+  for (const n of graph.nodes) {
+    const [gid, id] = split(n.id), g = G[gid];
+    const state = machines[gid]?.states.find(s => s.name === id);
+    g.nodes.push(tidy({
+      id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n, g), lines: n.lines,
+      ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }),
+      io: flag(n.tags?.includes('io')), possible: flag(n.tags?.includes('possible')), traceOnly: flag(n.source === 'trace'),
+      mod: n.module, go: n.same_as?.replace('#', ':'),
+      terminal: flag(state?.terminal), dead: flag(state?.dead), unknown: flag(state?.unknown), writer: state?.writer,
+    }));
+  }
+  for (const e of graph.edges) {
+    const [gid, f] = split(e.from), g = G[gid], states = g.lens === 'state';
+    const ung = states && machines[gid].transitions.some(t => t.from === f && t.to === local(e.to) && t.writer === e.label && !t.guarded);
+    g.edges.push(tidy({
+      f, t: local(e.to), k: states ? (e.returns ? 'back' : undefined) : e.kind === 'next' ? undefined : EDGE_KIND[e.kind] ?? e.kind,
+      l: e.label, max: e.max, trace: flag(e.source === 'trace'), ung: flag(ung),
+    }));
+  }
+  return G;
+}
+
+function nodeKind(n, g) {
+  const tag = n.tags?.find(t => TAG_KINDS.includes(t));
+  if (tag) return tag;
+  // Inside a flow, a function box has its own look; on a function picture every box is part of one.
+  if (n.kind === 'function') return 'fn';
+  return NODE_KIND[n.kind];
+}
+
+function finding(f) {
+  const cite = id => split(id), t = f.triage ?? {};
+  return tidy({
+    id: f.id, rule: f.rule, title: f.title, file: f.at, stack: f.stack.map(s => [s.graph, s.nodes.map(local)]),
+    path: f.path.map(p => [...split(p.node), p.text]), why: f.why, conf: f.confidence, reach: f.reach, base: f.base_severity,
+    status: f.status, isNew: f.is_new, branchFixed: f.fixed_on_branch, beta: f.beta, dismiss: f.dismiss,
+    claude: tidy({ who: t.agent, text: t.explanation, fp: t.fp_reason, cites: (t.cites ?? []).map(cite) }),
+    qa: t.answers?.map(a => [a.question, a.answer, a.cites.map(cite)]),
+  });
+}
+
+/** Marks on lines this map carries the source of. A mark elsewhere still counts; there is no line here to draw it on. */
+function marks(graph, findings) {
+  const has = m => {
+    const s = graph.sources?.[m.file];
+    return s && m.line >= s.start_line && m.line < s.start_line + s.lines.length;
+  };
+  return Object.fromEntries(findings.findings.map(f => [f.id, f.marks.filter(has).map(m => {
+    if (m.kind === 'span') return { f: m.file, span: [m.line, m.end_line] };
+    const s = graph.sources[m.file], text = s.lines[m.line - s.start_line];
+    return tidy({
+      f: m.file, l: m.line, k: m.kind, n: m.step, note: m.note,
+      t: m.col_start === undefined ? undefined : text.slice(m.col_start, m.col_end),
+    });
+  })]).filter(([, list]) => list.length));
+}
+
+function blast(graph) {
+  const out = {};
+  for (const id of graph.changed ?? []) { const [gid, n] = split(id); (out[gid] ??= []).push(n); }
+  return out;
+}
+
+function system(graph) {
+  const out = { TECH: {}, REPO: {}, SYSLOGO: {}, SYSICO: {} };
+  for (const n of graph.nodes) {
+    const [gid, id] = split(n.id);
+    if (gid !== 'system') continue;
+    if (n.tech) out.TECH[id] = tidy({ l: n.tech.language, s: n.tech.stack, rt: n.tech.runs_on });
+    if (n.repo) out.REPO[id] = [n.repo.name, n.repo.path, n.repo.manifest];
+    if (n.logo) out.SYSLOGO[id] = n.logo;
+    if (n.icon) out.SYSICO[id] = n.icon;
+  }
+  return out;
+}
+
+function machines(graph) {
+  const out = { SMW: {}, SMLOOP: {}, SMSYS: {}, SMFN: {}, SMFNS: {} };
+  for (const m of graph.machines ?? []) {
+    for (const id of m.services ?? []) (out.SMSYS[local(id)] ??= []).push(m.id);
+    for (const w of m.writers ?? []) {
+      if (w.inline) out.SMLOOP[w.node] = [m.id, w.from, w.to];
+      else out.SMW[w.node] = w.from ? [m.id, w.to, w.at, w.from] : [m.id, w.to, w.at];
+    }
+    for (const f of m.functions ?? []) {
+      (out.SMFN[f.graph] ??= []).push(f.unguarded ? [m.id, f.summary, 'crit'] : [m.id, f.summary]);
+      if (f.short) out.SMFNS[f.graph] = f.short;
+    }
+  }
+  return out;
+}
+
+function production(rt) {
+  const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACE: null };
+  for (const m of rt.metrics ?? []) {
+    out.RT[m.node] = tidy({ p95: m.p95_ms, rps: m.calls_per_s, err: m.error_pct, budget: m.budget_ms, note: m.note });
+  }
+  for (const e of rt.edges ?? []) { const [gid, f] = split(e.from); out.RTE[`${gid}#${f}>${local(e.to)}`] = e.calls_per_s; }
+  for (const l of rt.log_patterns ?? []) (out.LOGS[l.node] ??= []).push([l.level, l.count, l.pattern]);
+  for (const q of rt.db_queries ?? []) {
+    out.DBQ[`${local(q.from)}>${local(q.to)}`] = tidy({
+      sql: q.sql, calls: q.calls, p95: q.p95_ms, plan: q.plan, logic: q.logic, issue: q.finding,
+      sm: q.writes_state && [q.writes_state.machine, q.writes_state.to],
+    });
+  }
+  for (const c of rt.db_labels ?? []) {
+    out.QCHIP[c.node] = [c.text, { high: 'crit', med: 'warn' }[c.severity] ?? ''];
+  }
+  for (const t of rt.db_schema ?? []) out.TABLES[local(t.table)] = tidy({ cols: t.columns, idx: t.indexes, note: t.note, sm: t.machine });
+  const t = rt.traces?.[0];
+  if (t) {
+    out.TRACE = {
+      id: t.id, title: t.title, when: t.when, total: t.total_ms,
+      spans: t.spans.map(s => [s.service, s.name, s.start_ms, s.duration_ms, s.node, s.error ? 1 : 0, s.depth]),
+    };
+  }
+  return out;
+}
+
+function play(graph) {
+  const PLAY = {}, PLAYFOR = {};
+  for (const p of graph.playthroughs ?? []) {
+    PLAY[p.id] = tidy({
+      title: p.title, src: p.source, sm: p.machine,
+      steps: p.steps.map(s => {
+        const [g, n] = split(s.node);
+        return tidy({ g, n, from: s.from && local(s.from), t: s.at_ms, txt: s.text, st: s.state, slow: flag(s.slow), err: flag(s.error) });
+      }),
+    });
+    for (const id of p.starts_for ?? []) PLAYFOR[id] = p.id;
+  }
+  return { PLAY, PLAYFOR };
+}
