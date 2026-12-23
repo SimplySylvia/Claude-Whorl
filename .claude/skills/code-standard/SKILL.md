@@ -17,7 +17,7 @@ description: How code in this repo is organised and documented. Use before you a
 4. Keep the direction of imports:
    - `viewer/src/core/` and `data/` import from no other folder.
    - `model/` and `layout/` import only from those two and each other. They never touch the page.
-   - In the engine, only `commands/` prints. `mapfile/` and `page/` return a value or raise an error.
+   - In the engine, only `commands/` prints. The other folders return a value or raise an error.
 
 ## While you write
 

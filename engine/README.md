@@ -1,15 +1,18 @@
 # The engine
 
-The Python that owns every fact on the map. It needs Python 3.11 or newer and nothing else: no package is installed to run it.
+The Python that owns every fact on the map. It needs Python 3.11 or newer. Reading code also needs the two
+packages in `requirements.txt`, which it installs in a folder of its own the first time. Checking and opening a map needs neither.
 
 | Path | What it is |
 | --- | --- |
 | [`whorl`](whorl) | The command. Skills call it by path, and it finds Python and runs the package below. |
 | [`whorl_core/`](whorl_core/) | The package |
+| [`requirements.txt`](requirements.txt) | The packages, with the hash of every file that may be installed |
 | [`schema/`](schema/) | The format of `graph.json` and `findings.json` |
 | [`tests/`](tests/) | Its tests |
 
 ```bash
+engine/whorl scan path/to/repo              # read a repo's code and count what is in it
 engine/whorl validate fixtures/shopfront   # check a map
 engine/whorl open --sample                 # open the sample map in the browser
 pytest engine/

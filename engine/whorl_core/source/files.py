@@ -1,0 +1,160 @@
+"""List a repo's code files with git, which already knows what to ignore and what has changed."""
+
+import hashlib
+import subprocess
+from pathlib import Path
+
+LANGUAGES = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx"}
+"""The reader for each kind of file."""
+
+DECLARATIONS = (".d.ts", ".d.mts", ".d.cts")
+"""Files that only describe types, so nothing in them runs."""
+
+
+class NotARepo(Exception):
+    """The folder isn't in a git repo, or git isn't on this machine."""
+
+
+def repo_root(folder):
+    """
+    Find the top of the repo that a folder is in.
+
+    Parameters
+    ----------
+    folder : str or pathlib.Path
+        The folder.
+
+    Returns
+    -------
+    pathlib.Path
+        The repo's own folder.
+    """
+    return Path(_git(folder, "rev-parse", "--show-toplevel").rstrip("\n"))
+
+
+def code_files(root):
+    """
+    List every file Whorl can read, whether or not it is committed.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    dict of str to str
+        The hash git gives what each file holds now, by its path from the root, sorted.
+
+    Notes
+    -----
+    Git has the hash of a committed file at hand, so only files changed since then are hashed. Links and submodules are
+    left out: what they lead to is read where it lives.
+    """
+    hashes, links = {}, set()
+    for entry in _listed(root, "ls-files", "-z", "--stage"):
+        about, path = entry.split("\t", 1)
+        mode, blob, _ = about.split(" ")
+        if not mode.startswith("100"):
+            links.add(path)
+        elif language(path):
+            hashes[path] = blob
+    changed = set(_listed(root, "ls-files", "-z", "--modified", "--others", "--exclude-standard"))
+    changed = sorted(path for path in changed - links if language(path) and "\n" not in path)
+    there = [path for path in changed if (root / path).is_file() and not (root / path).is_symlink()]
+    for path in changed:
+        hashes.pop(path, None)
+    if there:
+        hashes.update(zip(there, _git(root, "hash-object", "--stdin-paths", stdin="\n".join(there)).split()))
+    return dict(sorted(hashes.items()))
+
+
+def language(path):
+    """
+    Choose the reader for a file by its name.
+
+    Parameters
+    ----------
+    path : str
+        The file's path.
+
+    Returns
+    -------
+    str or None
+        ``ts`` or ``tsx``, or None for a file Whorl doesn't read.
+    """
+    return None if path.endswith(DECLARATIONS) else LANGUAGES.get(Path(path).suffix)
+
+
+def holds(code, blob):
+    """
+    Tell whether some content is what git's hash stands for.
+
+    Parameters
+    ----------
+    code : bytes
+        The content.
+    blob : str
+        The hash.
+
+    Returns
+    -------
+    bool
+        Whether they match, counting Windows line ends as plain ones, which is how git keeps them.
+    """
+    digest = hashlib.sha256 if len(blob) == 64 else hashlib.sha1
+    forms = (code, code.replace(b"\r\n", b"\n"))
+    return any(digest(b"blob %d\0" % len(form) + form).hexdigest() == blob for form in forms)
+
+
+def _listed(root, *command):
+    """
+    Run a git command that ends each entry with a zero byte.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        Where to run it.
+    *command : str
+        Its words.
+
+    Returns
+    -------
+    list of str
+        The entries.
+    """
+    return [entry for entry in _git(root, *command).split("\0") if entry]
+
+
+def _git(folder, *command, stdin=None):
+    """
+    Run git.
+
+    Parameters
+    ----------
+    folder : str or pathlib.Path
+        Where to run it.
+    *command : str
+        The words after ``git``.
+    stdin : str, optional
+        What to send it.
+
+    Returns
+    -------
+    str
+        What it printed.
+
+    Raises
+    ------
+    NotARepo
+        When it failed.
+    """
+    # Bytes, not text: Windows would change the line ends, and a path needn't be good UTF-8.
+    sent = None if stdin is None else stdin.encode("utf-8", "surrogateescape")
+    try:
+        done = subprocess.run(["git", "-C", str(folder), *command], input=sent, capture_output=True)
+    except OSError as e:
+        raise NotARepo("git isn't on this machine") from e
+    if done.returncode:
+        raise NotARepo(done.stderr.decode("utf-8", "replace").strip().removeprefix("fatal: "))
+    return done.stdout.decode("utf-8", "surrogateescape")

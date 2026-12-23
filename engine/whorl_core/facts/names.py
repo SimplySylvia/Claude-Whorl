@@ -1,0 +1,108 @@
+"""Give every function in a file a name that stays the same when code around it moves."""
+
+from .syntax import dotted, field, text, unquoted, unwrapped
+
+NAMED_BY = {"variable_declarator": "name", "public_field_definition": "name", "pair": "key", "assignment_expression": "left"}
+"""Where the name is, for a function that is the value of something."""
+
+
+def own_name(node):
+    """
+    Name a function by its own name, or by what it is given to.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        A function.
+
+    Returns
+    -------
+    str
+        ``load``, or ``<map>`` for a function handed to ``map(...)``, ``<onClick>`` for one in that JSX attribute, or ``default`` for the file's default export.
+    """
+    name = node.child_by_field_name("name")
+    if name is not None:
+        return _key(name)
+    parent = node.parent
+    while parent is not None and unwrapped(parent) == node and parent != node:
+        parent = parent.parent
+    if parent is None:
+        return "<function>"
+    if parent.type in NAMED_BY:
+        name = parent.child_by_field_name(NAMED_BY[parent.type])
+        return _key(name) if not name.type.endswith("_pattern") else "<function>"
+    if parent.type == "arguments":
+        return _handed_to(parent.parent)
+    if parent.type == "jsx_expression" and parent.parent.type == "jsx_attribute":  # onClick={() => …}
+        return f"<{text(parent.parent.named_children[0])}>"
+    return {"export_statement": "default", "return_statement": "<return>"}.get(parent.type, "<function>")
+
+
+def _handed_to(call):
+    """
+    Name a function that is an argument.
+
+    Parameters
+    ----------
+    call : tree_sitter.Node
+        The call it is handed to.
+
+    Returns
+    -------
+    str
+        The name of the constant that keeps the result, as in ``const save = useCallback(() => …)``. Otherwise the last
+        name of the call, in angle brackets.
+    """
+    kept = call.parent
+    if kept is not None and kept.type == "variable_declarator":
+        name = kept.child_by_field_name("name")
+        if name.type == "identifier":
+            return text(name)
+    called = call.child_by_field_name("function") or call.child_by_field_name("constructor")
+    return f"<{dotted(called).split('.')[-1]}>"
+
+
+def _key(name):
+    """
+    Write a name, whatever form it has in the code.
+
+    Parameters
+    ----------
+    name : tree_sitter.Node
+        A name, a string in quotes, a path such as ``module.exports.run``, or a computed key.
+
+    Returns
+    -------
+    str
+        The name, with no spaces and no ``/`` or ``#``, which have a meaning in a full name.
+    """
+    if name.type == "string":
+        name = unquoted(name)
+    elif name.type == "member_expression":
+        name = dotted(name)
+    elif name.type == "computed_property_name":
+        name = "[" + "".join(text(name)[1:-1].split())[:40] + "]"
+    else:
+        name = text(name)
+    return "".join(name.split()).replace("/", "|").replace("#", "~")
+
+
+def class_name(node):
+    """
+    Name a class.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        A class.
+
+    Returns
+    -------
+    str
+        Its name, or that of the constant that holds it.
+    """
+    if name := field(node, "name"):
+        return name
+    if node.parent is not None and node.parent.type == "variable_declarator":
+        return _key(node.parent.child_by_field_name("name"))
+    return "<class>"
