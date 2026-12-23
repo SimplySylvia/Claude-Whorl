@@ -196,23 +196,19 @@ const KB = (n, gr) =>
     exit: /^enter/.test(n.label) ? 'ENTER' : 'EXIT',
     fn: 'FN',
   })[n.kind] || (n.io ? 'I/O' : gr && gr.layer === 0 ? 'SERVICE' : gr && gr.layer === 3 ? 'STEP' : 'STEP');
-function oct(cx, cy, r) {
-  let p = [];
-  for (let k = 0; k < 8; k++) {
-    const a = Math.PI / 8 + (k * Math.PI) / 4;
-    p.push((cx + r * Math.cos(a)).toFixed(1) + ',' + (cy + r * Math.sin(a)).toFixed(1));
-  }
-  return p.join(' ');
-}
+/** A finding's severity as a shape as well as a colour: a square for high, a diamond for medium, a ring for low. */
 export function sevShape(s, cx, cy, r = 11) {
-  if (s === 'high')
-    return `<polygon points="${oct(cx, cy, r)}" fill="var(--red)" stroke="var(--board)" stroke-width="2"/>`;
-  if (s === 'med')
-    return `<polygon points="${cx},${cy - r - 1} ${cx + r + 1},${cy + r - 2} ${cx - r - 1},${cy + r - 2}" fill="var(--amber)" stroke="var(--board)" stroke-width="2"/>`;
-  return `<circle cx="${cx}" cy="${cy}" r="${r - 1}" fill="var(--ok)" stroke="var(--board)" stroke-width="2"/>`;
+  if (s === 'high') {
+    const a = r * 0.86;
+    return `<rect class="sq" x="${(cx - a).toFixed(1)}" y="${(cy - a).toFixed(1)}" width="${(2 * a).toFixed(1)}" height="${(2 * a).toFixed(1)}" rx="${(r * 0.36).toFixed(1)}"/>`;
+  }
+  if (s === 'med') {
+    const a = r * 0.76;
+    return `<rect class="di" x="${(cx - a).toFixed(1)}" y="${(cy - a).toFixed(1)}" width="${(2 * a).toFixed(1)}" height="${(2 * a).toFixed(1)}" rx="${(r * 0.22).toFixed(1)}" transform="rotate(45 ${cx} ${cy})"/>`;
+  }
+  return `<circle class="ri" cx="${cx}" cy="${cy}" r="${(r * 0.8).toFixed(1)}"/>`;
 }
-export const sevIcon = s =>
-  `<svg class="sev" viewBox="0 0 28 28" aria-hidden="true">${sevShape(s, 14, 14, 11)}${s === 'high' ? '<text x="14" y="18.5" text-anchor="middle" font-size="13" font-weight="700" fill="#fff" stroke="none">!</text>' : ''}</svg>`;
+export const sevIcon = s => `<svg class="sev" viewBox="0 0 28 28" aria-hidden="true">${sevShape(s, 14, 14, 11)}</svg>`;
 export function edgeGeom(gr, e, back) {
   if (!e._pts) {
     layoutGraph(gr, S.cur);
@@ -250,33 +246,24 @@ export function backSet(gr) {
 }
 /* corner radius of a box card, shared by nodeShape and drawFx so every ring and overlay stays concentric with it */
 function nodeRx(n) {
-  return n.kind === 'state' ? 18 : n.kind === 'loop' ? 14 : 8;
+  return n.kind === 'state' ? 22 : 16;
 }
-/* concentric radii: the title band is inset i inside the card, so its corners use rx - i (i = 1.5 is far below rx/2, plain
-   subtraction); the selection ring sits 6 px outside, so it uses rx + 6. dbShape keeps its own geometry (cylinder). */
-function nodeShape(n, p, cls) {
+/** A box: a card tinted by its kind, its outline (which a finding colours) and the ring that shows it is selected. */
+function nodeShape(n, p) {
   const x = p.x - NW / 2,
     y = p.y - NH / 2;
   if (n.kind === 'db' || n.kind === 'table') return dbShape(x, y);
   const rx = nodeRx(n),
-    i = 1.5,
-    h = S.far ? NH - 2 * i : HB;
-  const r2 = rx - i,
-    fy = y + NH - 40,
-    band = S.far
-      ? `<rect class="hd" x="${x + i}" y="${y + i}" width="${NW - 2 * i}" height="${NH - 2 * i}" rx="${r2}"/><rect class="sheen" x="${x + i}" y="${y + i}" width="${NW - 2 * i}" height="${NH - 2 * i}" rx="${r2}"/><path class="foot" d="M${x + i} ${fy}H${x + NW - i}V${y + NH - i - r2}a${r2} ${r2} 0 0 1 ${-r2} ${r2}H${x + i + r2}a${r2} ${r2} 0 0 1 ${-r2} ${-r2}z"/><path class="hilite" d="M${x + i + r2} ${y + i + 0.75}H${x + NW - i - r2}"/>`
-      : `<path class="hd" d="M${x + i} ${y + i + rx}a${rx - i} ${rx - i} 0 0 1 ${rx - i} ${-(rx - i)}h${NW - 2 * rx}a${rx - i} ${rx - i} 0 0 1 ${rx - i} ${rx - i}V${y + i + h}${S.far ? `a${rx - i} ${rx - i} 0 0 1 ${-(rx - i)} ${rx - i}h${-(NW - 2 * rx)}a${rx - i} ${rx - i} 0 0 1 ${-(rx - i)} ${-(rx - i)}` : `H${x + i}`}z"/>`;
-  const inner = '';
-  return `<rect class="shd" x="${x + 1}" y="${y + 4}" width="${NW - 2}" height="${NH}" rx="${rx}"/><rect class="body" x="${x}" y="${y}" width="${NW}" height="${NH}" rx="${rx}"/>${band}${inner}<rect class="ol" x="${x}" y="${y}" width="${NW}" height="${NH}" rx="${rx}"/><rect class="selr" x="${x - 6}" y="${y - 6}" width="${NW + 12}" height="${NH + 12}" rx="${rx + 6}"/>`;
+    card = cls => `<rect class="${cls}" x="${x}" y="${y}" width="${NW}" height="${NH}" rx="${rx}"/>`;
+  return `${card('body')}${card('hd')}${card('ol')}<rect class="selr" x="${x - 6}" y="${y - 6}" width="${NW + 12}" height="${NH + 12}" rx="${rx + 6}"/>`;
 }
-/* one outline layer drawn after the title band, so nothing ever covers its bottom or sides; severity is a solid colour, dashes are kept for external / trace-only boxes only */
-/* database: a real cylinder. The lid is its own ellipse in the kind colour, and the title sits on the drum below the lid, so nothing hides the shape */
+/** A database is a real cylinder. Its lid is its own ellipse, and the title sits on the drum below it. */
 function dbShape(x, y) {
   const R = NW / 2,
     ry = 11,
     cx = x + R,
     d = `M${x} ${y + ry}a${R} ${ry} 0 0 1 ${NW} 0v${NH - 2 * ry}a${R} ${ry} 0 0 1 ${-NW} 0z`;
-  return `<path class="shd" transform="translate(0 4)" d="${d}"/><path class="body" d="${d}"/>${S.far ? `<path class="sheen" d="${d}"/>` : ''}<ellipse class="hd lid" cx="${cx}" cy="${y + ry}" rx="${R - 1}" ry="${ry - 1}"/><ellipse class="lidhi" cx="${cx}" cy="${y + ry - 2}" rx="${R * 0.62}" ry="${ry * 0.42}"/><path class="ol" d="${d}M${x} ${y + ry}a${R} ${ry} 0 0 0 ${NW} 0"/><rect class="selr" x="${x - 5}" y="${y - 5}" width="${NW + 10}" height="${NH + 10}" rx="14"/>`;
+  return `<path class="body" d="${d}"/><path class="hd" d="${d}"/><ellipse class="lid" cx="${cx}" cy="${y + ry}" rx="${R - 1}" ry="${ry - 1}"/><path class="ol" d="${d}M${x} ${y + ry}a${R} ${ry} 0 0 0 ${NW} 0"/><rect class="selr" x="${x - 5}" y="${y - 5}" width="${NW + 10}" height="${NH + 10}" rx="16"/>`;
 }
 /* split a title over two lines at word, camelCase, slash or bracket boundaries; the second line ends in … only if it must */
 function wrapN(t, caps) {
@@ -362,7 +349,8 @@ function chipTip(t, cl, n, gr) {
   return t;
 }
 /* chip widths from the real font, so text never runs past its pill */
-const textW = (() => {
+const MONO = '"Atkinson Hyperlegible Mono"';
+export const textW = (() => {
   const cv = document.createElement('canvas').getContext('2d'),
     m = {};
   return (t, f) => {
@@ -395,17 +383,17 @@ export function wireGroup(e) {
 }
 /* hover text for each wire: what the line style means */
 const WK = {
-  call: ['Call', 'Solid line, filled arrow: one box calls the other and waits for the answer.'],
-  http: ['HTTP request', 'Double line, filled arrow: a call over the network to another service.'],
-  async: ['Async hand-off', 'Dotted line, open arrow: work is handed off and nobody waits for it.'],
-  emits: ['Emits an event', 'Dotted line, open arrow: an event or queue message is published.'],
-  subscribes: ['Subscribes', 'Dotted line, open arrow: this box listens for those events.'],
+  call: ['Call', 'Solid line, open arrow: one box calls the other and waits for the answer.'],
+  http: ['HTTP request', 'Solid line, open arrow: a call over the network to another service.'],
+  async: ['Async hand-off', 'Dotted line: work is handed off and nobody waits for it.'],
+  emits: ['Emits an event', 'Dotted line: an event or queue message is published.'],
+  subscribes: ['Subscribes', 'Dotted line: this box listens for those events.'],
   reads: ['Reads data', 'Line into a table or store: a read.'],
   writes: ['Writes data', 'Line into a table or store: a write.'],
-  effect: ['Side effect', 'Dashed line: a side effect, such as a React effect running again.'],
-  back: ['Loops back', 'Dashed line marked with a loop arrow: control goes back to an earlier step.'],
-  retry: ['Retry', 'Dashed line marked with a loop arrow: the step runs again after a failure.'],
-  continue: ['Continue', 'Dashed line: the loop goes round again.'],
+  effect: ['Side effect', 'A side effect, such as a React effect running again.'],
+  back: ['Loops back', 'Marked ↺: control goes back to an earlier step.'],
+  retry: ['Retry', 'Marked ↺: the step runs again after a failure.'],
+  continue: ['Continue', 'Marked ↺: the loop goes round again.'],
 };
 function wireTip(gr, e, k) {
   const nm = id => {
@@ -413,7 +401,7 @@ function wireTip(gr, e, k) {
     return n ? n.label : id;
   };
   const w = e.trace
-    ? ['Seen in traces', 'Violet dashed line: a connection only seen in Datadog traces, not in the code.']
+    ? ['Seen in traces', 'A connection only seen in Datadog traces, not in the code.']
     : WK[k] || WK.call;
   return `${w[0]}: ${nm(e.f)} → ${nm(e.t)}${e.l ? ' (' + e.l + ')' : ''}|${w[1]}`;
 }
@@ -425,7 +413,7 @@ function detailStrip(n, gr, x, y, wmax, isNew) {
     const m = modOf(gid, n);
     if (m) c[0] = [m, 'mchip m' + ((S._mods && S._mods.of[n.id]) ?? 0)];
   }
-  if (isNew) c.push(['NEW', 'nw']);
+  if (isNew) c.push(['new', 'nw']);
   if (S._bl && S._bl.has(n.id)) c.push(['⑂', 'br']);
   if (S.heat) {
     const h = healthOf(gid, n);
@@ -459,11 +447,11 @@ function detailStrip(n, gr, x, y, wmax, isNew) {
   let o = '',
     cx = x;
   for (const [t, cl, hh] of c) {
-    const w = Math.round(textW(t, '600 12px Inter,sans-serif') * (cl === 'kind' ? 1.12 : 1) + 18);
+    const w = Math.round(textW(t, `500 12px ${MONO}`) + 18);
     if (cx + w > x + wmax) break;
     const tip = chipTip(t, cl, n, gr);
     if (/^mchip/.test(cl)) {
-      const w2 = Math.round(textW(t, '600 12px Inter,sans-serif') + 30);
+      const w2 = Math.round(textW(t, `500 12px ${MONO}`) + 30);
       if (cx + w2 > x + wmax) break;
       o += `<g class="dc ${cl}" data-tip="${esc(tip)}"><rect x="${cx}" y="${y - 14}" width="${w2}" height="20" rx="10"/><circle class="mdot" cx="${cx + 11}" cy="${y - 4}" r="4"/><text x="${cx + 19}" y="${y}">${esc(t)}</text></g>`;
       cx += w2 + 7;
@@ -493,7 +481,7 @@ function farStrip(n, gr, x, y, wmax, isNew) {
     });
   if (hi) c.push(['high', String(hi)]);
   if (md) c.push(['med', String(md)]);
-  if (isNew) c.push(['nw', 'NEW']);
+  if (isNew) c.push(['nw', 'new']);
   if (S._bl && S._bl.has(n.id)) c.push(['br', '⑂']);
   if (S.heat) {
     const h = healthOf(gid, n);
@@ -521,11 +509,7 @@ function farStrip(n, gr, x, y, wmax, isNew) {
   for (const [cl, t, hh] of c) {
     const sev = cl === 'high' || cl === 'med',
       tl = cl === 'tech' && logoOf(t),
-      w = Math.round(
-        textW(t, cl === 'kind' ? '700 15px Inter,sans-serif' : '700 17px Inter,sans-serif') *
-          (cl === 'kind' ? 1.08 : 1) +
-          (sev ? 34 : tl ? 38 : 20),
-      );
+      w = Math.round(textW(t, `600 ${cl === 'kind' ? 15 : 17}px ${MONO}`) + (sev ? 34 : tl ? 38 : 20));
     if (cx + w > x + wmax) break;
     if (tl && LOGO[tl]) {
       o += `<g class="fc tech tlg"><rect x="${cx}" y="${y - 19}" width="${w}" height="24" rx="12"/>${logoTile(tl, cx + 14, y - 7, 11, true)}<text x="${cx + 28}" y="${y - 1}">${esc(t)}</text></g>`;
@@ -722,6 +706,10 @@ export function render() {
       }
     });
   }
+  // Boxes in a finding are outlined. A wire is coloured only where it closes a suspect loop, or belongs to the chosen finding.
+  const loops = cycles(gr).map(c => new Set(c));
+  for (const e of edgeSev.keys())
+    if (!(fw && fw.has(e.f) && fw.has(e.t)) && !loops.some(c => c.has(e.f) && c.has(e.t))) edgeSev.delete(e);
   const back = backSet(gr);
   let out = '';
   /* ghost parent frame */
@@ -757,10 +745,15 @@ export function render() {
     if (isCol(c)) continue;
     const w = c.r - c.l,
       h = c.b - c.t,
-      R = 8,
+      size = S.far ? 17 : 13,
+      tall = S.far ? 28 : 24,
       meta = S.far ? '' : `${c.n} boxes ▾`,
-      mw = meta.length * 6.6 + 14;
-    out += `<g class="cmt cc-${c.c}" data-cmt="${esc(c.id)}"><rect class="cmf" x="${c.l}" y="${c.t}" width="${w}" height="${h}" rx="${R}"/><path class="cmh" d="M${c.l} ${c.t + SPACE.ch}V${c.t + R}a${R} ${R} 0 0 1 ${R} ${-R}H${c.r - R}a${R} ${R} 0 0 1 ${R} ${R}V${c.t + SPACE.ch}z"/><text class="cmt-t" x="${c.l + 10}" y="${c.t + (S.far ? 19 : 18)}">${esc(cTitle(c, w - 20 - (meta ? mw : 0), S.far ? 17 : 13.5))}</text>${meta ? `<text class="cmt-m" x="${c.r - 10}" y="${c.t + 17}" text-anchor="end">${meta}</text>` : ''}<title>${esc(c.title + ' · ' + c.src)}</title></g>`;
+      mw = meta ? meta.length * 7.3 + 10 : 0,
+      title = cTitle(c, w - 52 - mw, size),
+      tw = textW(title, `600 ${size}px Urbanist`),
+      x = c.l + 14,
+      y = c.t - tall / 2;
+    out += `<g class="cmt cc-${c.c}" data-cmt="${esc(c.id)}"><rect class="cmf" x="${c.l}" y="${c.t}" width="${w}" height="${h}" rx="18"/><rect class="cmh" x="${x}" y="${y}" width="${(tw + mw + 24).toFixed(1)}" height="${tall}" rx="${tall / 2}"/><text class="cmt-t" x="${x + 12}" y="${y + tall / 2 + size * 0.35}">${esc(title)}</text>${meta ? `<text class="cmt-m" x="${(x + 22 + tw).toFixed(1)}" y="${y + 16}">${meta}</text>` : ''}<title>${esc(c.title + ' · ' + c.src)}</title></g>`;
   }
   /* module lens (v4.16 redesign): each module is a soft tinted region drawn as one shape (padded boxes joined along their own wires,
     like Bubble Sets), a solid name tab, and a matching chip on every box. Comment boxes, loop outlines and other wires step back while it is on. */
@@ -838,10 +831,6 @@ export function render() {
         { m, pts } = edgeGeom(gr, e, isB),
         sv = edgeSev.get(e),
         k = e.k || 'call';
-      /* pins + wire: exec pins are triangles, data pins are dots; long patched runs get square corners and reroute knots */
-      const exec = !['http', 'async', 'emits', 'subscribes', 'reads', 'writes', 'effect'].includes(k),
-        nb = pts.length - 2,
-        knots = nb >= 3;
       const L = pts.length,
         a = pts[L - 2] || pts[0],
         z = pts[L - 1],
@@ -849,30 +838,19 @@ export function render() {
         ux = (z.x - a.x) / ul,
         uy = (z.y - a.y) / ul;
       const dp = pts.map((q, i) =>
-          i === L - 1 ? { x: +(q.x - ux * 6).toFixed(1), y: +(q.y - uy * 6).toFixed(1) } : q,
+          i === L - 1 ? { x: +(q.x - ux * 3).toFixed(1), y: +(q.y - uy * 3).toFixed(1) } : q,
         ),
-        d = pathD(dp, knots ? 0 : SPACE.r);
+        d = pathD(dp, SPACE.r);
+      /* a ring where the wire starts, an open arrowhead where it ends */
       const s0 = pts[0],
-        s1 = pts[1] || s0,
-        sl = Math.hypot(s1.x - s0.x, s1.y - s0.y) || 1,
-        vx = (s1.x - s0.x) / sl,
-        vy = (s1.y - s0.y) / sl;
-      const tri = (c, dx, dy) =>
-        `<path class="pin ex" d="M${(c.x + dx * 5).toFixed(1)} ${(c.y + dy * 5).toFixed(1)}L${(c.x - dx * 4 - dy * 5).toFixed(1)} ${(c.y - dy * 4 + dx * 5).toFixed(1)}L${(c.x - dx * 4 + dy * 5).toFixed(1)} ${(c.y - dy * 4 - dx * 5).toFixed(1)}z"/>`;
-      const pin = (c, dx, dy) => (exec ? tri(c, dx, dy) : `<circle class="pin da" cx="${c.x}" cy="${c.y}" r="4.5"/>`);
+        ex = z.x - ux * 3,
+        ey = z.y - uy * 3,
+        wing = side => `${(ex - ux * 7 + side * uy * 5).toFixed(1)} ${(ey - uy * 7 - side * ux * 5).toFixed(1)}`;
       const pins =
         L > 1
-          ? (hide.has(e.f) ? '' : pin(s0, vx, vy)) +
-            (hide.has(e.t)
-              ? ''
-              : pin(exec ? { x: +(z.x - ux * 8).toFixed(1), y: +(z.y - uy * 8).toFixed(1) } : z, ux, uy))
+          ? (hide.has(e.f) ? '' : `<circle class="pin" cx="${s0.x}" cy="${s0.y}" r="4"/>`) +
+            (hide.has(e.t) ? '' : `<path class="pin" d="M${wing(1)}L${ex.toFixed(1)} ${ey.toFixed(1)}L${wing(-1)}"/>`)
           : '';
-      const kn = knots
-        ? pts
-            .slice(1, -1)
-            .map(q => `<circle class="knot" cx="${q.x}" cy="${q.y}" r="3.6"/>`)
-            .join('')
-        : '';
       const cls = [
         'e',
         'wg-' + wireGroup(e),
@@ -889,7 +867,6 @@ export function render() {
         S.heat ? 'hx' + heatEdge(e) : '',
         typeof edgeX === 'function' ? edgeX(e) : '',
       ].join(' ');
-      const mk = ['emits', 'subscribes', 'async'].includes(k) ? 'ao' : 'ar';
       const lb = e._lab,
         rps = S.mode === 'runtime' && RTE[S.cur + '#' + e.f + '>' + e.t],
         base = (e.l || '') + (e.max ? ' (max ' + e.max + ')' : ''),
@@ -900,15 +877,12 @@ export function render() {
         lb && show
           ? `<g class="lab${rps ? ' rt' : ''}"><rect x="${(lb.x - lw / 2).toFixed(1)}" y="${(lb.y - lb.h / 2).toFixed(1)}" width="${lw}" height="${lb.h}" rx="${lb.h / 2}"/><text x="${lb.x.toFixed(1)}" y="${(lb.y + 4.2).toFixed(1)}" text-anchor="middle">${esc(e.l || rps ? txt : '↺')}</text></g>`
           : '';
-      const glyph = '';
-      const me = exec ? '' : ` marker-end="url(#${mk})"`;
-      const body =
-        k === 'http' ? `<path class="outer" d="${d}"${me}/><path class="inner" d="${d}"/>` : `<path d="${d}"${me}/>`;
+      const body = `<path class="glow" d="${d}"/><path class="wire" d="${d}"/>`;
       const A0 = gr.nodes.find(n => n.id === e.f),
         dl = Math.round((A0 ? rk(A0) : 0) * 90 + 120),
         fx = `<path class="fl" d="${d}"/><path class="dr" d="${d}" pathLength="1" style="--rd:${dl}ms"/>`;
       if (lbl) LBS.push(`<g class="${cls} elab">${lbl}</g>`);
-      return `<g class="${cls}" data-tip="${esc(wireTip(gr, e, k))}">${body}${fx}${kn}${pins}${glyph}</g>`;
+      return `<g class="${cls}" data-tip="${esc(wireTip(gr, e, k))}">${body}${fx}${pins}</g>`;
     })
     .join('');
   /* wire labels go above every wire, so no line ever crosses a label */
@@ -938,8 +912,8 @@ export function render() {
       ].join(' ');
       let b = '';
       /* touched by this branch: a ⑂ chip in the strip instead of a ring that collided with the outline */
-      /* new on this branch: a green NEW chip in the strip, not another ring around the box */
-      /* finding badges sit inside the title bar (right end), like icons on a Blueprint title; the drill corner sits bottom-right */
+      /* new on this branch: a green "new" chip in the strip, not another ring around the box */
+      /* finding badges sit inside the title bar (right end), like icons on a Blueprint title; the way in sits bottom-right */
       let badge = '',
         nb = 0,
         lab2 = [];
@@ -949,8 +923,8 @@ export function render() {
         const by = S.far ? p.y - NH / 2 : p.y - NH / 2 + HB / 2 + 1;
         for (const s of ['high', 'med'])
           if (r[s]) {
-            badge += `<g class="badge" data-tip="${r[s]} ${s === 'high' ? 'high' : 'medium'}-severity finding${r[s] > 1 ? 's' : ''} inside this box|Rolled up from the layers beneath. Open the box to see where.">${sevShape(s, bx, by, 9.5)}<text x="${bx}" y="${by + 4.2}" text-anchor="middle">${r[s]}</text></g>`;
-            bx -= 23;
+            badge += `<g class="badge" data-tip="${r[s]} ${s === 'high' ? 'high' : 'medium'}-severity finding${r[s] > 1 ? 's' : ''} inside this box|Rolled up from the layers beneath. Open the box to see where."><rect x="${bx - 20}" y="${by - 10}" width="31" height="20" rx="10"/>${sevShape(s, bx - 11, by, 5)}<text x="${bx + 2}" y="${by + 4.2}" text-anchor="middle">${r[s]}</text></g>`;
+            bx -= 34;
             nb++;
           }
         if (!S.far) {
@@ -968,7 +942,7 @@ export function render() {
         y0 = p.y - NH / 2,
         tx = x0 + (S.far ? 40 : 31);
       /* title: near zoom shrinks the font to fit the bar (13.5 down to 11 px) before it shortens; far zoom wraps onto two lines at the far size */
-      const avail = NW - 34 - nb * 23 - 4;
+      const avail = NW - 34 - nb * 34 - 4;
       let tfs = 13.5,
         lab = n.label;
       let lines = [];
@@ -1019,12 +993,9 @@ export function render() {
         if (bl && LOGO[bl])
           return S.far ? logoTile(bl, x0 + 21, ty + dbY - 7.5, 17, true) : logoTile(bl, x0 + 18, ty + dbY - 4.5, 12);
         if (S.far)
-          return (
-            `<circle class="glw" cx="${x0 + 21}" cy="${(ty + dbY - 7.5).toFixed(1)}" r="14"/>` +
-            (ic
-              ? icon(ic, x0 + 21, ty + dbY - 7.5, 17)
-              : `<text class="gl" x="${x0 + 21}" y="${ty + dbY}" text-anchor="middle">${gl}</text>`)
-          );
+          return ic
+            ? icon(ic, x0 + 21, ty + dbY - 7.5, 17)
+            : `<text class="gl" x="${x0 + 21}" y="${ty + dbY}" text-anchor="middle">${gl}</text>`;
         return ic
           ? icon(ic, x0 + 18, ty + dbY - 4.5, 14)
           : `<text class="gl" x="${x0 + 12}" y="${ty + dbY}">${gl}</text>`;
@@ -1168,8 +1139,8 @@ export function drawFx() {
   /* the charge ring sits 6 px outside the card, so its radius is the card's + 6 (cylinders keep 14, like their selection ring) */
   const p = P(n),
     per = 2 * (NW + NH + 24),
-    crx = n.kind === 'db' || n.kind === 'table' ? 14 : nodeRx(n) + 6;
-  fx.innerHTML = `<rect class="charge" x="${p.x - NW / 2 - 6}" y="${p.y - NH / 2 - 6}" width="${NW + 12}" height="${NH + 12}" rx="${crx}" stroke-dasharray="${(S.charge.p * per).toFixed(0)} ${per}"/><text x="${p.x}" y="${p.y + NH / 2 + 24}" text-anchor="middle" font-size="12.5" fill="var(--ok)">keep zooming to enter</text>`;
+    crx = n.kind === 'db' || n.kind === 'table' ? 16 : nodeRx(n) + 6;
+  fx.innerHTML = `<rect class="charge" x="${p.x - NW / 2 - 6}" y="${p.y - NH / 2 - 6}" width="${NW + 12}" height="${NH + 12}" rx="${crx}" stroke-dasharray="${(S.charge.p * per).toFixed(0)} ${per}"/><text x="${p.x}" y="${p.y + NH / 2 + 24}" text-anchor="middle" font-size="12.5" fill="var(--text-accent)">keep zooming to enter</text>`;
 }
 export function fit() {
   const gr = g(S.cur),
@@ -1326,7 +1297,7 @@ export function enter(nid) {
   if (el) el.classList.add('portal');
   svg.classList.add('leaving');
   const p = P(n),
-    col = el ? getComputedStyle(el.querySelector('.hd') || el).fill : 'var(--node)';
+    col = el ? getComputedStyle(el.querySelector('.body') || el).fill : 'var(--surface-1)';
   fx.insertAdjacentHTML(
     'beforeend',
     `<rect class="veil" x="${p.x - NW / 2}" y="${p.y - NH / 2}" width="${NW}" height="${NH}" rx="${nodeRx(n)}" fill="${col}" opacity="0"><animate attributeName="opacity" from="0" to=".55" dur=".3s" fill="freeze"/></rect>`,

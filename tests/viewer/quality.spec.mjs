@@ -140,10 +140,11 @@ const SCREENS = {
   'the shortcuts': async page => { await page.keyboard.press('?'); },
 };
 
-for (const colorScheme of ['light', 'dark']) {
+for (const theme of ['light', 'dark']) {
   for (const [name, go] of Object.entries(SCREENS)) {
-    test(`axe finds nothing new at AA: ${name}, ${colorScheme}`, async ({ browser }) => {
-      const page = await (await browser.newContext({ ...DEVICES.desktop, colorScheme, reducedMotion: 'reduce' })).newPage();
+    test(`axe finds nothing new at AA: ${name}, ${theme}`, async ({ browser }) => {
+      const page = await (await browser.newContext({ ...DEVICES.desktop, reducedMotion: 'reduce' })).newPage();
+      await page.addInitScript(to => localStorage.setItem('whorl-theme', to), theme);
       await openViewer(page);
       await go(page);
       await settled(page);

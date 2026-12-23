@@ -234,7 +234,8 @@ function layoutDir(gr, gid, TB) {
     box,
     rects,
     frames,
-    heads: frames.map(f => ({ l: f.l, r: f.r, t: f.t, b: f.t + CH })),
+    // The title sits across the frame's top edge.
+    heads: frames.map(f => ({ l: f.l, r: f.r, t: f.t - 14, b: f.t + CH })),
     dir: TB ? 'TB' : 'LR',
     ext: {
       l: Math.min(...all.map(r => r.l)),
@@ -736,4 +737,3 @@ function placeLabels(gr) {
 export function ensureLayout(gid) {
   return layoutGraph(G[gid], gid);
 }
-export const DEMO_VER = 'v4.28';

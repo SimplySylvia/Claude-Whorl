@@ -54,7 +54,7 @@ export const HM_T = ['working well', 'minor issues', 'needs a look', 'struggling
 /* v4.14 heat field, built the way map heatmaps are: every box adds a soft kernel whose weight is how badly it is doing and whose radius grows with its traffic; the kernels blend into one field, and a filter maps the blended density onto one colour ramp (dark, magenta, red, orange, pale yellow: lightness rises with heat, so it reads in grey and for red-green colour blindness). Healthy boxes add nothing; they get a calm ring instead. */
 function heatW(gid, n) {
   const h = healthOf(gid, n);
-  if (h.bad < 0.12) return null;
+  if (h.b === 0) return null;
   const r = RT[gid + '#' + n.id],
     t = r && r.rps ? Math.min(1, Math.log10(r.rps + 1) / 3) : 0.35;
   return { w: Math.min(1, Math.pow(h.bad, 1.15)), rad: NW * 0.48 + t * NW * 0.42 + h.bad * 30, h };
@@ -62,7 +62,7 @@ function heatW(gid, n) {
 export function heatLayer(gr, hide, cols) {
   let o = '<g class="hmapf" filter="url(#hmf)" aria-hidden="true">';
   const k = (x, y, v, sx = 1, sy = 1) => {
-    o += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(v.rad * sx).toFixed(1)}" ry="${(v.rad * 0.72 * sy).toFixed(1)}" fill="#fff" fill-opacity="${v.w.toFixed(3)}"/>`;
+    o += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${(v.rad * sx).toFixed(1)}" ry="${(v.rad * 0.72 * sy).toFixed(1)}" fill="white" fill-opacity="${v.w.toFixed(3)}"/>`;
   };
   for (const n of gr.nodes) {
     if (hide.has(n.id)) continue;

@@ -126,7 +126,7 @@ export function detail() {
    <details><summary>Why it might be wrong</summary><ul class="why">${R.lim.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div>`;
     h += rtEv(f);
     const c = f.claude;
-    h += `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill" style="color:var(--new)">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${esc(c.fp)}</p>` : ''}<p>${esc(c.text)}</p><p class="note">Cites ${c.cites.map(citeBtn).join(', ')}</p></div>`;
+    h += `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill ver-ok">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${esc(c.fp)}</p>` : ''}<p>${esc(c.text)}</p><p class="note">Cites ${c.cites.map(citeBtn).join(', ')}</p></div>`;
     h += `<div class="acts">`;
     h += `<button class="go" data-act="handoff">Copy for Quorum</button>`;
     h += `<button class="go2" data-act="ask">Ask Claude</button>`;

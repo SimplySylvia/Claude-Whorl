@@ -160,7 +160,7 @@ export function keys() {
     [MODK + 'K or /', 'Search and commands'],
     ['O', 'Layers panel'],
     ['I', 'Inspector'],
-    ['`', 'Session console'],
+    ['`', 'What Claude sees'],
     ['M', 'Minimap'],
     ['F', 'Findings only'],
     ['T', 'Health heat map'],
@@ -490,7 +490,7 @@ const TOUR = () =>
         [
           '#side',
           'Everything else is in the sheet',
-          'Drag the handle up for findings, code with trouble overlays, the layer tree and the console. Drag it down to get the map back.',
+          'Drag the handle up for findings, code with trouble overlays, the layer tree and what Claude sees. Drag it down to get the map back.',
         ],
         ['#bSearch', 'Find anything', 'Search boxes, findings, files and commands from one place.'],
       ]
@@ -549,6 +549,17 @@ function canvasPref() {
   document.querySelectorAll('button[data-bg]').forEach(b => b.setAttribute('aria-checked', b.dataset.bg === S.bg));
   document.querySelectorAll('button[data-bgc]').forEach(b => b.setAttribute('aria-checked', b.dataset.bgc === S.bgc));
 }
+const WIRE_KEY = [
+  ['k-c', 'Solid', 'a call that waits for the answer'],
+  ['k-a', 'Dotted', 'an event or a queue: nobody waits'],
+  ['k-c', '↺ on the label', 'goes back to an earlier step: a loop or a retry'],
+  ['k-r', 'Red or amber', 'closes a loop that is part of a finding'],
+]
+  .map(
+    ([cls, name, words]) =>
+      `<li><svg viewBox="0 0 44 12"><circle cx="4" cy="6" r="2.5" class="k-o ${cls}"/><path d="M7 6H40" class="${cls}"/><path d="M36 2l5 4-5 4" class="k-o ${cls}"/></svg><span><b>${name}</b> ${words}</span></li>`,
+  )
+  .join('');
 function wpop() {
   const el = $('wpop'),
     gr = g(S.cur),
@@ -557,7 +568,7 @@ function wpop() {
     const w = wireGroup(e);
     cnt[w] = (cnt[w] || 0) + 1;
   });
-  el.innerHTML = `<div class="wph"><b>Wires on this layer</b><button class="hb sm" id="wpx" aria-label="Close">×</button></div>${WG.map(([id, l, d]) => `<label class="wrow${cnt[id] ? '' : ' none'}"><input type="checkbox" data-wg="${id}" ${S.wHide.has(id) ? '' : 'checked'}><span class="wsw w-${id}"></span><span class="wl"><b>${l}</b><small>${d}</small></span><span class="wc">${cnt[id] || 0}</span></label>`).join('')}<details class="wkey" open><summary>How to read the wires</summary><ul><li><svg viewBox="0 0 44 12"><path d="M2 6H34" class="k-c"/><path d="M33 1l9 5-9 5z" class="k-cf"/></svg><span><b>Solid, filled arrow</b> a call that waits for the answer</span></li><li><svg viewBox="0 0 44 12"><path d="M2 4H36M2 8H36" class="k-h"/><path d="M33 1l9 5-9 5z" class="k-cf"/></svg><span><b>Double line</b> a call over the network (HTTP)</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H36" class="k-a"/><path d="M33 1l9 5-9 5" class="k-ao"/></svg><span><b>Dotted, open arrow</b> an event or queue hand-off; nobody waits</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H34" class="k-b"/><path d="M33 1l9 5-9 5z" class="k-bf"/></svg><span><b>Dashed, marked ↺</b> goes back to an earlier step: a loop or retry</span></li><li><svg viewBox="0 0 44 12"><path d="M4 1l8 5-8 5z" class="k-cf"/><circle cx="30" cy="6" r="4" class="k-cf"/></svg><span><b>Triangle vs dot</b> at the ends: control flow vs data passed along</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H42" class="k-r"/></svg><span><b>Red or amber</b> the wire is part of a finding</span></li><li><svg viewBox="0 0 44 12"><path d="M2 6H42" class="k-c"/><path d="M10 6h4M26 6h4" class="k-dot"/></svg><span><b>Moving dots</b> the direction things flow</span></li></ul><p>Point at any wire to see what it is.</p></details><div class="wact"><button class="hb" id="wAll">Show all</button><button class="hb" id="wOnlyF">Only wires with findings</button></div>`;
+  el.innerHTML = `<div class="wph"><b>Wires on this layer</b><button class="hb sm" id="wpx" aria-label="Close">×</button></div>${WG.map(([id, l, d]) => `<label class="wrow${cnt[id] ? '' : ' none'}"><input type="checkbox" data-wg="${id}" ${S.wHide.has(id) ? '' : 'checked'}><span class="wsw w-${id}"></span><span class="wl"><b>${l}</b><small>${d}</small></span><span class="wc">${cnt[id] || 0}</span></label>`).join('')}<details class="wkey" open><summary>How to read the wires</summary><ul>${WIRE_KEY}<li><svg viewBox="0 0 44 12"><path d="M2 6H42" class="k-c"/><path d="M10 6h.1M26 6h.1" class="k-dot"/></svg><span><b>Moving lights</b> which way things flow</span></li></ul><p>Point at any wire to see what it is.</p></details><div class="wact"><button class="hb" id="wAll">Show all</button><button class="hb" id="wOnlyF">Only wires with findings</button></div>`;
   el.querySelectorAll('[data-wg]').forEach(
     c =>
       (c.onchange = () => {

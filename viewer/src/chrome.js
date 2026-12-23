@@ -3,7 +3,7 @@ import { APP, BLAST, F, G, LAYERS, MARKS } from './data/index.js';
 import { S, codeOf, direct, g, isOpen, kids, nodeRoll, parentsOf, sevOf, status, visible, witness } from './state.js';
 import { KC, NH, NW, P, apply, putView, reduce, sevShape, svg, tween, view } from './map.js';
 import { heatKey, modKey } from './heat.js';
-import { DEMO_VER } from './layout.js';
+import { ic } from './icons.js';
 import { outline } from './outline.js';
 import { panel } from './findings.js';
 import { insets, itabs, placeSel } from './shell.js';
@@ -24,24 +24,24 @@ export function ui() {
     .map(
       (id, i) =>
         (i === 0 && S.trail.length === 1
-          ? `<button class="sysdd" data-sys aria-haspopup="menu" aria-label="${esc(G[id].title)}: go to a system or map" title="Go to a system or map"><b>${esc(G[id].title)}</b><span class="lyr">${LN(G[id])}</span><svg class=\"chev\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M3 4.5l3 3 3-3\"/></svg></button>`
+          ? `<button class="sysdd" data-sys aria-haspopup="menu" aria-label="${esc(G[id].title)}: go to a system or map" title="Go to a system or map"><b>${esc(G[id].title)}</b><span class="lyr">${LN(G[id])}</span>${ic('down', 14)}</button>`
           : (i === S.trail.length - 1
               ? `<b>${esc(G[id].title)}</b><span class="lyr">${LN(G[id])}</span>`
               : `<button data-trail="${i}">${esc(G[id].title)}</button>`) +
             (i === 0
-              ? `<button class="sysb" data-sys aria-haspopup="menu" aria-label="Go to a system or map" title="Go to a system or map"><svg class=\"chev\" viewBox=\"0 0 12 12\" aria-hidden=\"true\"><path d=\"M3 4.5l3 3 3-3\"/></svg></button>`
-              : '')) + (i < S.trail.length - 1 ? `<span aria-hidden="true">›</span>` : ''),
+              ? `<button class="sysb" data-sys aria-haspopup="menu" aria-label="Go to a system or map" title="Go to a system or map">${ic('down', 14)}</button>`
+              : '')) + (i < S.trail.length - 1 ? ic('chev', 14) : ''),
     )
     .join('');
   $('crumbs').scrollLeft = 1e5;
   $('bTitle').innerHTML =
-    `<b>${esc(gr.title)}</b><small>${LN(gr)}${gr.lens ? '' : ` · layer ${gr.layer + 1} of 4`} · <span class="ver">${DEMO_VER}</span> ▾</small>`;
+    `<b>${esc(gr.title)}</b><small>${LN(gr)}${gr.lens ? '' : ` · layer ${gr.layer + 1} of 4`} ${ic('down', 12)}</small>`;
   $('bUp').disabled = S.trail.length < 2;
   $('levels').innerHTML = LAYERS.map((l, i) => {
     const ti = S.trail.findIndex(t => G[t].layer === i);
     return `<button data-trail="${ti}" aria-current="${gr.layer === i}" ${ti < 0 ? 'disabled title="Open a box to reach this layer"' : ''}>${l}</button>`;
   }).join('');
-  let tag = `<span>${S.mobile ? '' : gr.lens ? LN(gr) : `Layer ${gr.layer + 1} of 4 · ${LAYERS[gr.layer]}`}</span>`;
+  let tag = `<span>${!S.mobile && gr.lens ? LN(gr) : ''}</span>`;
   if (gr.seed) tag += `<span>seeded from ${esc(gr.seed)}</span>`;
   const ps = parentsOf[S.cur] || [];
   if (ps.length > 1)
@@ -74,15 +74,17 @@ export function ui() {
   const open = F.filter(isOpen),
     fresh = open.filter(f => f.isNew).length;
   $('banner').innerHTML =
-    `<span><span class="pill new">${fresh} new</span> <span class="pill fixed">${F.filter(f => f.branchFixed).length} fixed</span> ${open.length - fresh} unchanged</span><span>Blast radius: ${esc(blastRadius())}</span><span class="note">⑂ chip: touched by this branch. Green NEW chip: new finding.</span>`;
+    `<span><span class="pill new">${fresh} new</span> <span class="pill fixed">${F.filter(f => f.branchFixed).length} fixed</span> ${open.length - fresh} unchanged</span><span>Blast radius: ${esc(blastRadius())}</span><span class="note">⑂ touched by this branch. Green: part of a new finding.</span>`;
   $('bDiff').hidden = !APP.branch;
   $('bDiff').innerHTML = S.diff
-    ? `<span aria-hidden="true">⑂</span>${esc(APP.base)}…${esc(APP.branch?.split('/').at(-1))}`
-    : `<span aria-hidden="true">⑂</span>Compare with ${esc(APP.base)}`;
+    ? `${ic('git', 15)}<span>${esc(APP.branch?.split('/').at(-1))} vs ${esc(APP.base)}</span>`
+    : `${ic('git', 15)}<span>Compare with ${esc(APP.base)}</span>`;
   $('repo').textContent =
     `${APP.name.toLowerCase()}${APP.commit ? ' @ ' + APP.commit : ''}` +
     (APP.branch ? ` · ${APP.branch}${S.diff ? ' vs ' + APP.base : ''}` : '');
-  $('vsegc').innerHTML = vseg();
+  $('vsegc').innerHTML =
+    vseg() +
+    `<span class="cap">${gr.lens ? '' : `layer ${gr.layer + 1} of 4 · `}${LN(gr).toLowerCase()} · ${gr.nodes.length} boxes</span>`;
   mini();
   legend();
   codePanel();
@@ -165,7 +167,7 @@ export function mini() {
         d = direct(S.cur, n.id),
         r = kids(n).length ? nodeRoll(n) : { high: 0, med: 0 };
       const sv = r.high || d.some(f => sevOf(f).s === 'high') ? ' hi' : r.med || d.length ? ' md' : '';
-      return `<rect class="mmn${sv}${n.id === S.selNode ? ' on' : ''}" style="fill:var(--kb-${KC(n)})" x="${X(p.x - NW / 2)}" y="${Y(p.y - NH / 2)}" width="${(NW * s).toFixed(1)}" height="${(NH * s).toFixed(1)}" rx="1.5"/>`;
+      return `<rect class="mmn${sv}${n.id === S.selNode ? ' on' : ''}"  x="${X(p.x - NW / 2)}" y="${Y(p.y - NH / 2)}" width="${(NW * s).toFixed(1)}" height="${(NH * s).toFixed(1)}" rx="1.5"/>`;
     })
     .join('');
   o += `<rect class="mmv" id="mmv" x="0" y="0" width="0" height="0" rx="3"/></svg>`;
@@ -213,23 +215,29 @@ export function miniGo(mx, my, ms) {
   }
 }
 function legend() {
-  const ln = (st, mk) =>
-    `<svg viewBox="0 0 34 12"><path d="M2 6H30" stroke="${st.c || 'var(--mute)'}" stroke-width="${st.w || 1.6}" fill="none" stroke-dasharray="${st.d || ''}" ${mk ? 'marker-end="url(#ar)"' : ''}/>${st.dbl ? '<path d="M2 6H30" stroke="var(--board)" stroke-width="1.4"/>' : ''}</svg>`;
-  $('legend').innerHTML = `${[
-    ['entry', 'entry point'],
-    ['fn', 'step, function'],
-    ['io', 'I/O call'],
-    ['db', 'database, table'],
-    ['async', 'queue, event'],
-    ['state', 'state'],
-    ['loop', 'loop'],
-    ['timer', 'timer, wait'],
-    ['ext', 'external'],
-  ]
-    .map(([k, t]) => `<span class="lg-sw" style="background:var(--kb-${k})"></span><span>${t}</span>`)
-    .join(
-      '',
-    )}<svg viewBox="0 0 34 12"><path d="M2 6H22" stroke="var(--w-call)" stroke-width="2"/><path d="M22 1L31 6L22 11z" fill="var(--w-call)"/></svg><span>exec wire, ▶ pins</span><svg viewBox="0 0 34 12"><path d="M2 6H24" stroke="var(--w-http)" stroke-width="4"/><circle cx="28" cy="6" r="4" fill="var(--w-http)"/></svg><span>HTTP, ● data pins</span>${ln({ d: '2 4', w: 2, c: 'var(--w-async)' })}<span>event, async</span>${ln({ w: 1.8, c: 'var(--w-data)' })}<span>reads, writes</span>${ln({ d: '6 4', c: 'var(--w-state)' })}<span>effect → state</span><svg viewBox="0 0 34 12"><path d="M2 10H14V2H32" stroke="var(--w-call)" stroke-width="2" fill="none"/><circle cx="14" cy="10" r="3" fill="var(--w-call)"/><circle cx="14" cy="2" r="3" fill="var(--w-call)"/></svg><span>reroute knots</span>${ln({ d: '7 5' })}<span>back-edge ↺</span><svg viewBox="0 0 34 14">${sevShape('high', 8, 7, 6)}${sevShape('med', 24, 8, 6)}</svg><span>High, Medium</span><svg viewBox="0 0 34 14"><rect x="2" y="2" width="30" height="10" rx="3" fill="none" stroke="var(--red)" stroke-width="2"/><rect x="3.5" y="4" width="3" height="6" rx="1.5" fill="var(--red)"/></svg><span>solid outline + edge bar: finding in box</span><span class="smk" style="color:var(--ok)">⑂</span><span>touched by this branch</span>${ln({ d: '3 3', w: 2 })}<span>seen only in traces</span><span class="smk">◆</span><span>writes a state machine</span><span class="smk" style="color:var(--ok)">⛁</span><span>query (Runtime, Data views)</span>${g(S.cur).lens === 'state' ? `<svg viewBox="0 0 34 14"><circle cx="5" cy="7" r="4" fill="var(--ink)"/><path d="M11 7h18" stroke="var(--ink)" stroke-width="1.5"/></svg><span>initial state</span><svg viewBox="0 0 34 14"><rect x="2" y="1" width="30" height="12" rx="6" fill="none" stroke="var(--ink)"/><rect x="5" y="3.5" width="24" height="7" rx="3.5" fill="none" stroke="var(--ink)"/></svg><span>terminal</span><svg viewBox="0 0 34 14"><rect x="2" y="1" width="30" height="12" rx="6" fill="none" stroke="var(--mute)" stroke-dasharray="3 3"/></svg><span>dead (never written)</span><svg viewBox="0 0 34 14"><rect x="2" y="1" width="30" height="12" rx="6" fill="var(--hl)" stroke="var(--red)" stroke-dasharray="4 2"/></svg><span>unknown or impossible</span>${ln({ d: '6 4', c: 'var(--red)' })}<span>unguarded write (from any state)</span>` : ''}`;
+  const line = cls => `<svg viewBox="0 0 34 12"><g class="e ${cls}"><path class="wire" d="M2 6H32"/></g></svg>`,
+    shape = s => `<svg viewBox="0 0 34 14">${sevShape(s, 17, 7, 6)}</svg>`,
+    kinds = [
+      ['entry', 'entry, queue, event, state'],
+      ['fn', 'service, step, loop'],
+      ['db', 'database, table'],
+      ['timer', 'timer, wait'],
+      ['ext', 'outside this repo'],
+    ].map(([k, t]) => [`<i class="lg-sw" style="background:var(--k-${k})"></i>`, t]),
+    wires = [
+      [line('call'), 'waits for an answer'],
+      [line('async'), 'event or queue, nobody waits'],
+      [line('crit'), 'part of a high finding'],
+      [line('warn'), 'part of a medium finding'],
+    ],
+    findings = [
+      [shape('high'), 'high'],
+      [shape('med'), 'medium'],
+      [shape('low'), 'low'],
+    ];
+  $('legend').innerHTML = [...kinds, ...wires, ...findings]
+    .map(([mark, text]) => `${mark}<span>${text}</span>`)
+    .join('');
 }
 export function codePanel() {
   const gr = g(S.cur),
@@ -254,15 +262,14 @@ export function codePanel() {
       sev = status(f) === 'open' ? sevOf(f).s : 'low';
     }
   }
-  const other =
-    S.ov
-      ? F.filter(x => isOpen(x) && x.id !== (f && f.id))
-          .map(x => {
-            const m = (MARKS[x.id] || []).find(m => m.f === c.file && m.k === 'cause');
-            return m ? { line: m.l, f: x } : null;
-          })
-          .filter(Boolean)
-      : [];
+  const other = S.ov
+    ? F.filter(x => isOpen(x) && x.id !== (f && f.id))
+        .map(x => {
+          const m = (MARKS[x.id] || []).find(m => m.f === c.file && m.k === 'cause');
+          return m ? { line: m.l, f: x } : null;
+        })
+        .filter(Boolean)
+    : [];
   $('codep').innerHTML =
     `<h3>${esc(c.file)}</h3><div class="ovleg"><label><input type="checkbox" id="ovt" ${S.ov ? 'checked' : ''}> Trouble overlays</label>${S.ov ? OVLEG : ''}</div>${codeHTML({ start: c.start, lines: c.lines }, { file: c.file, marks, sev, cur: S.step, other, witness: wl, hover: hv })}${S.ov && other.length ? '<p class="note" style="padding:0 12px">Gutter shapes mark other findings in this file. Click one to open it.</p>' : ''}`;
 }

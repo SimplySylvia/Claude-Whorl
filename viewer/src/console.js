@@ -1,4 +1,5 @@
 import { $, esc } from './env.js';
+import { ic } from './icons.js';
 import { backSet, reduce, setGraph } from './map.js';
 import { S, codeOf, cycles, defaultTrail, g, isOpen, parentsOf, sevOf, witness } from './state.js';
 import { F, G, QCHIP, RT, SMW } from './data/index.js';
@@ -90,7 +91,7 @@ export const MER = () => {
 export function drawer() {
   $('dtabs').innerHTML =
     `<button role="tab" aria-selected="true" data-dt="ctx">What Claude sees</button>` +
-    `<button class="tog hb sm" data-dt="toggle" aria-label="Close" title="Close ( \` )">×</button>`;
+    `<button class="tog hb sm" data-dt="toggle" aria-label="Close" title="Close ( \` )">${ic('x')}</button>`;
   const c = ctxJSON();
   const h = `<div class="two"><div class="box"><h3>whorl_context for “${esc(c.label)}”</h3><p class="note">The one MCP call Claude makes before editing this code. About ${c.tok} tokens. It follows your selection on the map.</p><pre>${esc(c.s)}</pre></div><div class="box"><h3>Other tools on whorl serve</h3><table><tbody><tr><td><code>query</code>, <code>path</code></td><td>slices of the graph, path from System to a line</td></tr><tr><td><code>callers</code>, <code>impact</code></td><td>who reaches this node; flows and systems above it</td></tr><tr><td><code>findings</code>, <code>excerpt</code></td><td>open hits; exact source lines for a node</td></tr><tr><td><code>post_label</code>, <code>post_triage</code>, <code>claim_task</code></td><td>agent writes, rejected unless schema-valid and every cited id exists</td></tr></tbody></table></div></div>`;
   $('dbody').innerHTML = h;
