@@ -1,6 +1,6 @@
 # Whorl: product requirements and build plan
 
-Version 1.2 · 23 December 2026 · Living copy: https://claude.ai/artifact/Lg7RWpDNKb8LMvzvtQQKX7
+Version 1.3 · 23 December 2026 · Living copy: https://claude.ai/artifact/Lg7RWpDNKb8LMvzvtQQKX7
 
 ## Overview
 
@@ -23,7 +23,8 @@ The bugs that hurt most in production are loops: a retry with no cap, a queue th
 - Find bad logic with deterministic rules that cite file, line and an evidence path. No finding comes from a model alone.
 - Make the codebase easier to understand: plain names, what each part does, and what a request touches on its way.
 - Let Claude explain and triage findings. Whorl surfaces an issue and stops there; see "Whorl surfaces, it does not fix".
-- Keep the map fresh while Claude edits code.
+- Give the same map for the same commit, every time and on every machine, with no model involved.
+- Redraw the map as each commit lands, and use the commit history as a timeline to go back through.
 - Put a picture in a pull request's description when the change is hard to follow in words.
 - Lay production data (Datadog or OpenTelemetry) over the map as heat when it is available, to confirm and rank findings, never to invent them.
 
@@ -48,7 +49,7 @@ Decided on 23 December 2026. Whorl shows how the code works and where it goes wr
 
 ### The MVP
 
-The first release is Phases 0 to 3: the full visual page, where a person can navigate a codebase from System to a line of code and understand how it works, with production data laid over it as heat when a source is connected. Platform, pull request pictures, the full States view and Python come after it.
+The first release is Phases 0 to 3: the full visual page, where a person can navigate a codebase from System to a line of code and understand how it works, watch the map change with each commit, go back through earlier commits, with production data laid over it as heat when a source is connected. Platform, pull request pictures, the full States view and Python come after it.
 
 ## Users and core stories
 
@@ -61,6 +62,8 @@ The primary user is a developer working in Claude Code on a codebase they did no
 | Developer, asking | I ask "why does checkout retry forever?" in plain words | Claude answers from the graph, citing node ids, with a small Mermaid slice and a viewer link |
 | Developer, new to the code | I want to know what this service does and what happens when someone checks out | Every box has a plain name and a short line on what it does, marked as Claude's words; a flow can be followed from entry to reply |
 | Developer, acting on a finding | I want to hand an issue to whoever fixes it, with the evidence | "Copy for Quorum" copies the path, the lines and what was checked; after the code changes, the next map marks the finding fixed |
+| Developer, building | I keep the page open and see the map change with each commit | A normal commit shows on the open page within about 2 seconds; what changed is lit, and nothing else moves |
+| Developer, looking back | I want to see how the code got this way | A timeline of commits; pick one and the whole map is as it was then, and picking the newest brings back exactly today's map |
 | Developer, editing | While Claude edits code, I want to hear only when it makes a loop worse | The PostToolUse hook stays silent unless a new High or Medium finding appears |
 | Developer, opening a PR | Claude adds a picture to the description when my change is hard to follow in a diff | `pr-diagram` starts by itself, draws the changed part from the graph as a PNG, and places it after the words it explains; a small change gets no picture |
 | Reviewer | I can see what changed in a loop, a path or a deployment without holding both versions in my head | Before and after are two clearly separate halves, no name is cut off, and measured numbers are never mixed with estimates |
@@ -83,7 +86,7 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 
 **Platform sits above L0.** It is stored as `platform`, so L0 to L3 keep their numbers in the schema and the rules. A service that can't be matched to a resource stays on the map with "where does this run?".
 
-**Zoom contract.** A node may have several parents (a helper shared by three flows); the breadcrumb follows the path taken and a "shared by 3 flows" chip switches. Edges roll up into weighted edges; findings roll up as the worst computed severity beneath a node. Async edges match only on constant topic or key strings; unresolved topics are labelled, never guessed, and a loop that closes only through an async edge is an event loop, drawn dashed. Node positions are computed once and kept across rebuilds.
+**Zoom contract.** A node may have several parents (a helper shared by three flows); the breadcrumb follows the path taken and a "shared by 3 flows" chip switches. Edges roll up into weighted edges; findings roll up as the worst computed severity beneath a node. Async edges match only on constant topic or key strings; unresolved topics are labelled, never guessed, and a loop that closes only through an async edge is an event loop, drawn dashed. Box positions follow the rules under "Same commit, same map".
 
 **Loop identity.** Each loop is one record with a `kind` (retry, poll, event, recursion, iteration, pagination, state-cycle, effect), one witness cycle per layer, and `implemented_by` (down) and `realizes` (up) links. A finding is one loop seen at several depths, never one finding per layer. The viewer shows this as the loop stack strip.
 
@@ -96,7 +99,7 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 
 ### Lenses (toggles on any layer)
 
-- **Heat map** (T): health score 0 to 100 per box from runtime p95 against budget, errors, lag and rolled-up findings; blended field, hot wires, score rings and a heat key. Heat needs a connected source; without one the button offers to connect it. A box the source knows nothing about says "no data".
+- **Heat map** (T): health score 0 to 100 per box from runtime p95 against budget, errors, lag and rolled-up findings; blended field, hot wires, score rings and a heat key. Production data joins the score only when a source is connected. Without one, the score uses findings only, says so, and offers to connect a source.
 - **Modules**: tinted regions around nodes of the same package or folder (repos at the System layer), with name tabs and a module key. Import cycle and god module rules show here.
 - **Findings only** (F): dims everything without a finding.
 - **Wires** (W): per-kind wire toggles with a How-to-read key.
@@ -104,6 +107,18 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 ### Findings
 
 Every finding carries an evidence path (ordered nodes and edges with file:line), the facts that matched, its assumptions, a confidence (high, medium, low), and a stable fingerprint (rule + node id + normalized code hash, never line numbers). Severity is computed: `base impact × reach × confidence`. A high-impact, low-confidence hit shows as "Medium (unconfirmed)". Each finding also carries code marks written by the rule (`cause`, `effect`, `missing`, `guard`, `span`) that the Code tab draws as overlays. Status is one of open, dismissed (with reason) or fixed (the rule no longer matches); `baselined` is reserved.
+
+### The map over time
+
+**Live.** The page can stay open while a person or Claude builds. After each commit Whorl updates the map and the page picks it up by itself, with no server: it re-reads one small file on disk that names the newest map. New and changed boxes light up, removed ones fade, and everything else stays where it was. Edits that aren't committed yet show as one extra stop, "Now, not committed".
+
+**How it hears of a commit.** A hook sees the commits Claude makes. For commits made anywhere else, `whorl watch` looks at the repo's current commit while the page is in use, or the person can let Whorl add a git hook. It never adds one without asking. If neither runs, the next session catches up on every commit it missed.
+
+**Timeline.** A bar under the map with one mark per commit on the current branch, newest on the right. Marks show size of change and where a finding appeared or went away. Pick one, step with , and . or play them in order. A merge is one stop. Every layer, finding and link works at an old commit, and the page says clearly that it is showing the past. "Compare" lights what changed between any two stops.
+
+**What each stop is made of.** Facts are stored by file content, so going back only reads files Whorl hasn't seen in that form. An old commit is always checked with today's rules, so two stops can be compared. Heat on an old stop uses only numbers recorded for that time; if there are none it says "no data from then".
+
+**Limits.** The first run draws the newest commit first and then fills in the last 300 behind it. A shallow clone says where its history starts. Commits lost to a rebase or an amend drop off the timeline.
 
 ### State machines
 
@@ -196,6 +211,24 @@ Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstre
 
 ## Architecture
 
+### Same commit, same map
+
+The map is worked out from the commit alone: its files, Whorl's version and the settings committed in the repo. Never from the order things were read, the time, the machine, or what was drawn before.
+
+1. **Read.** Each file becomes a small set of facts, stored under the file's content hash. Line numbers are kept apart, so moving code down a page changes no facts.
+2. **Join.** Facts become boxes and wires. Each answer records what it depended on, including files it looked for and didn't find, so a change wakes only what relied on it.
+3. **Check.** Rules run on the joined map.
+4. **Place.** System and Flow boxes keep a fixed place, saved in `.whorl/layout.json` and committed. A new box takes a free spot beside its neighbours; no other box moves. On the timeline, a box that still exists is drawn where it is today, and one that is gone where it last was. Function and Loop pictures are small and are laid out fresh in code order.
+5. **Name.** Claude's names and summaries are the only part a model writes. They are saved against the code they describe, marked as Claude's words, and never decide what is drawn or where.
+
+- **Ids** are made of kind, file and name. When a box disappears and identical code appears elsewhere, the two are linked, and the position and dismissals carry over. If two match equally well, neither is linked.
+- **Every wire says how it was found:** syntax, types, a framework pattern, or seen in production. Anything unresolved is counted and shown, never guessed.
+- **The proof is a replay test:** walk real commits forwards, backwards and at random. Every map must equal, byte for byte, one built from nothing at that commit.
+
+A trial on 300 commits of a public TypeScript repo (344,000 lines) passed this with no differences. A typical step took 0.002 s once files were read, and the changes for all 299 steps came to 0.6 MB beside a 1.1 MB map. It covered functions, calls and loops, not rules, Flow, System or positions. See [the research](https://claude.ai/artifact/KYhvpoLQmzecLxJj6Vo8ov).
+
+### How the parts fit
+
 Scripts own the facts, agents own the words. A deterministic engine (`whorl`) scans, parses, builds the graph, runs the rules and writes a SQLite store; an MCP server exposes that store to Claude; a static viewer draws it. One agent and a handful of skills read the store and explain it, and can only write to agent-owned tables through validated MCP tools.
 
 ```mermaid
@@ -236,11 +269,11 @@ whorl/
 │   └── label-clusters/        # context: fork, small model
 ├── hooks/
 │   ├── hooks.json
-│   ├── session-start.sh  post-edit.sh  stop-delta.sh  subagent-cite.sh  save-report.sh
+│   ├── session-start.sh  post-edit.sh  post-commit.sh  stop-delta.sh  subagent-cite.sh  save-report.sh
 │   └── band/                  # optional hooks module (TS): status band "map: 12 files stale"
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
-│   ├── whorl/                 # scan, parse, graph, platform, layout, rules, state, cite, draw, serve, ingest, export
+│   ├── whorl/                 # scan, facts, join, platform, layout, rules, state, history, watch, cite, draw, serve, ingest, export
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
@@ -261,7 +294,7 @@ whorl/
 
 | Component | What it does | Built with |
 | --- | --- | --- |
-| `whorl` CLI | `map`, `check --delta`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
+| `whorl` CLI | `map`, `check --delta`, `watch`, `history`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
 | Graph store | `.whorl/graph.db`, re-indexed by file hash; exports `graph.json` and `findings.json` for the viewer | SQLite |
 | MCP server | `whorl serve` over stdio, declared in `.mcp.json` | MCP Python SDK |
 | Viewer | Static single-file HTML that loads `graph.json` and `findings.json`; no server needed | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
@@ -275,7 +308,7 @@ whorl/
 | --- | --- |
 | `/whorl:map` | Index the repo, run rules, print first findings, write the viewer |
 | `/whorl:audit [filter]` | Run the Auditor on open findings: false-positive triage and one-paragraph explanations |
-| `/whorl:open [node or finding]` | Open the viewer at a node, finding or layer |
+| `/whorl:open [node or finding] [--at commit]` | Open the viewer at a node, finding or layer, now or at an earlier commit |
 | `/whorl:pr-diagram [PR]` | Draw the changed part of a branch or an open PR and put it in the description; Claude also starts it by itself |
 | `/whorl:ingest [datadog or otel or postgres]` | Pull runtime aggregates into the store for Runtime, Data, heat and play-through |
 
@@ -295,6 +328,7 @@ whorl/
 | --- | --- | --- |
 | SessionStart | `session-start.sh` | One line of context, such as "Whorl: map 12 files stale, 3 High open" |
 | PostToolUse `Write\|Edit` | `post-edit.sh` | `whorl check --delta --files <path>`; silent unless a new High or Medium appears, then states it with file and line; slow graph rules run async |
+| PostToolUse `Bash` | `post-commit.sh` | When the repo's current commit has changed, updates the map in the background; says nothing |
 | Stop | `stop-delta.sh` | Session delta ("1 new High in sync.ts:7, 1 no longer matches"), shown to the person; never blocks |
 | SubagentStop `^whorl:auditor$` | `subagent-cite.sh` | Runs `whorl cite`; blocks the Auditor once if the final text has uncited claims |
 | SubagentStop | `save-report.sh` | Saves an agent's report to the `Report file:` path, as in Quorum |
@@ -313,8 +347,9 @@ whorl/
 | Path | Committed |
 | --- | --- |
 | `.whorl/config.toml` (rule severities, thresholds, entry-point hints, languages, latency budgets) | Yes |
-| `.whorl/overrides.json` (flow renames, layout pins) | Yes |
-| `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
+| `.whorl/overrides.json` (flow renames) | Yes |
+| `.whorl/layout.json` (where System and Flow boxes sit) | Yes |
+| `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
 
 Personal settings live in `userConfig`: `open_viewer` (never, ask, always), `auto_refresh`, `agent_depth` (scripts only or full), `auditor_model`, `label_model`. Parse caches go in `${CLAUDE_PLUGIN_DATA}`.
 
@@ -353,6 +388,7 @@ Floating panels have a solid background and an edge you can see in both themes. 
 - Scroll wheel zooms by default (setting to turn off); trackpad and Shift+scroll pan; Space+drag and H pan; V selects.
 - Crossing a layer: double-click, Enter, or keep zooming into a box (fill ring). Zoom out past fit goes up. Esc closes, then deselects, then goes up. Entering a layer pushes history, so Back goes up.
 - Selected box: glass selection bar (Open, findings, Code, What Claude sees, ⋯), right-click menu, hover cards on every badge and chip (`data-tip`).
+- Timeline (L) above the tool bar: one mark per commit, `,` and `.` to step, play, compare, and "Back to now". While it shows an old commit, the frame and a banner say so.
 - Ctrl+\ hides all panels.
 
 ### Map drawing
@@ -397,6 +433,8 @@ The prototype's inspection scripts become Playwright tests that run on the Shopf
 | --- | --- |
 | First findings on about 50k lines of TypeScript | Under 60 s, printed before flow naming finishes |
 | `whorl check --delta` for one edited file (PostToolUse) | Under 1.5 s for syntax rules; graph rules async |
+| A normal commit, from commit to the open page | Under 2 s |
+| Step to another commit on the timeline | Under 0.3 s once history is filled in |
 | Re-index after a 10-file change | Under 5 s, by file hash |
 | `whorl_context` reply | About 300 tokens, under 200 ms |
 | Viewer first paint with 2,000 functions | Under 1 s; about 40 nodes per level before grouping |
@@ -404,7 +442,7 @@ The prototype's inspection scripts become Playwright tests that run on the Shopf
 
 ### Correctness
 
-- Same commit, same output: node ids, fingerprints, positions and code marks are deterministic. CI checks this by running `whorl map` twice on the fixture and diffing.
+- Same commit, same output: node ids, fingerprints, positions and code marks are deterministic. CI replays the fixture's commits and compares every map with one built from nothing.
 - Every rule has must-fire and must-not-fire fixtures. A rule ships only when its false-positive rate on three real open-source repos is under 20% after Auditor triage (measured by hand-labelling a sample of 20 hits).
 - No finding without a `path[]` and at least one `cause` mark.
 
@@ -467,22 +505,24 @@ Gate:
 
 Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers with Phase 1 findings, kept fresh by hooks.
 
-1. `scan` (gitignore-aware, file hashes) and `parse` (tree-sitter TypeScript/TSX, cached in `${CLAUDE_PLUGIN_DATA}`).
-2. `graph`: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
-3. `layout`: deterministic positions per layer, kept across rebuilds via `overrides.json` pins; port the prototype's router (`4b-route`) to run at build time where possible.
+1. `scan` (gitignore-aware, git's own file hashes) and `facts` (tree-sitter TypeScript/TSX, one small record per file content, cached in `${CLAUDE_PLUGIN_DATA}`, line numbers apart).
+2. `join`, with recorded dependencies: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
+3. `layout`: Function and Loop pictures laid out in code order; port the prototype's router (`4b-route`) to run at build time where possible.
 4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures.
 5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet).
 6. `export` to `graph.json` and `findings.json`; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
 9. Inline suppressions with reasons.
-10. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each, including one that asks for a fix and expects the issue explained and handed over instead.
+10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit.
+11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each, including one that asks for a fix and expects the issue explained and handed over instead.
 
 Gate:
 
 - [ ] First findings under 60 s on a 50k-line open-source TypeScript repo
 - [ ] Every Phase 1 rule has passing must-fire and must-not-fire fixtures and under 20% false positives on 3 real repos
-- [ ] `whorl map` twice on the same commit gives byte-identical `graph.json` and `findings.json`
+- [ ] Replay test on 2 real repos: at least 200 commits forwards, backwards and at random, every `graph.json` and `findings.json` byte-identical to one built from nothing, on macOS and Linux
+- [ ] With the page open, a normal commit shows within 2 s and no unchanged box moves
 - [ ] An Auditor write that cites an unknown id or misquotes code is rejected (test)
 
 ### Phase 2: Flows and system
@@ -491,15 +531,18 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 
 1. Entry-point detectors for Express, Next.js route handlers and BullMQ workers (Guess: pick by the first test repos).
 2. Flow builder: one flow per entry point, notable steps only, roll-ups, multi-parent breadcrumbs.
-3. System builder: deployable units from package and deploy manifests, externals from SDK imports, repos as System-layer modules, tech stack from lockfiles.
-4. Async edges on constant topics and keys; event-loop detection.
-5. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data.
-6. Branch diff (`--base`) in the viewer.
-7. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.
+3. `layout.json` for System and Flow: fixed places, free spot beside neighbours for a new box.
+4. System builder: deployable units from package and deploy manifests, externals from SDK imports, repos as System-layer modules, tech stack from lockfiles.
+5. Async edges on constant topics and keys; event-loop detection.
+6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data.
+7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code.
+8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare.
+9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.
 
 Gate:
 
 - [ ] On 3 real repos, every HTTP route and queue consumer appears as a flow
+- [ ] On 2 real repos, going back 200 commits and returning gives exactly today's map, and a box that never changed never moves
 - [ ] Zoom trail from a System badge to the loop's line of code works on real data
 
 ### Phase 3: Heat map and production data
@@ -510,7 +553,7 @@ Goal: Runtime and Data views, the heat map and play-through on real production d
 2. OpenTelemetry fallback (OTLP file or collector) and read-only Postgres (schema, `pg_stat_statements`, EXPLAIN).
 3. Span-to-box matching by route, span name and code location; unmatched resources to `ingest.log`.
 4. Rules WH025 and WH027; "seen in production" blocks and trace waterfalls on findings.
-5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data. With no source connected, the map works in full and Heat offers to connect one; a box with no data says so and is never drawn as healthy.
+5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data. With no source connected, the map works in full; Heat scores findings only, says so, and offers to connect one. A box with no production data says so.
 
 Gate:
 
@@ -564,7 +607,7 @@ Goal: the full States view and state lens, the remaining rules, and Python.
 3. WH024 cache stampede (opt-in).
 4. `whorl draw` for a state change.
 5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.
-6. Optional: Cytoscape renderer for very large views; localhost bridge for live refresh.
+6. Optional: Cytoscape renderer for very large views.
 
 Gate:
 
@@ -577,6 +620,7 @@ Gate:
 
 - The name is Whorl; commands are `/whorl:*`.
 - Whorl surfaces issues and makes the code easier to understand; it never fixes or suggests fixes. Quorum handles fixes, and Impulse tickets may come later (23 December 2026; this drops the Fixer, `/whorl:fix` and verify receipts).
+- The map updates with each commit while building, commit history works as a timeline to go back through, and the map is as deterministic as it can be (23 December 2026).
 - The MVP is the full visual page for navigating a codebase, with heat-map data over it when that data is available (23 December 2026).
 - One agent (Auditor) plus skills; Guide, Cartographer and Summarizer are skills.
 - The design system sets the look and the v4.28 prototype sets the behaviour (23 December 2026; before that, the prototype set both). The prototype file stays locked.
@@ -596,6 +640,8 @@ Gate:
 - 60 s first-findings target, about 40 nodes per level, severity weights, heat-map weights and buckets.
 - The order after the MVP, and the MVP gate.
 - One-line summaries on boxes, and the wording "Copy for Quorum".
+- Committing box positions (`layout.json`), which the timeline depends on.
+- 300 commits filled in at first, the timeline's keys, and checking old commits with today's rules.
 - Hooks that report and never block.
 - Platform as a layer above System, and which deployment tools come first.
 - The details under Pictures for pull requests: the name `pr-diagram`, when it starts, the four kinds, about 12 boxes, the three columns, and leaving production numbers out on public repos.
@@ -610,7 +656,7 @@ Gate:
 
 - Which real repo is the first test subject after the Shopfront fixture?
 - Is the plugin public on a marketplace from day one, or private until Phase 2?
-- From the [map-building research](https://claude.ai/artifact/KYhvpoLQmzecLxJj6Vo8ov): when does the slower type-checker pass run, are map positions committed to the repo, and which frameworks come first for the Flow layer?
+- From the [map-building research](https://claude.ai/artifact/KYhvpoLQmzecLxJj6Vo8ov): when does the slower type-checker pass run, and which frameworks come first for the Flow layer?
 
 ### Risks
 
@@ -620,6 +666,7 @@ Gate:
 | Python install friction for a plugin | Single launcher script with pinned deps and a clear first-run message; test on clean macOS, Linux and Windows |
 | Prototype code is hard to port (436 KB, one file) | Phase 0 ports it unchanged behind a data loader, guarded by screenshot diffs and inspection tests, and restyles it in a separate step |
 | Large repos overwhelm the map | Roll-ups, about 40 nodes per level, comment boxes, Cytoscape fallback in Phase 6 |
+| Refreshing a page opened from disk is limited in some browsers | Tried in Chromium only; test Safari and Firefox in Phase 1, step 10, and fall back to a small local server |
 | Runtime matching is wrong | Unmatched spans go to `ingest.log`; runtime can only confirm or rank |
 
 ## Handoff to Claude Code

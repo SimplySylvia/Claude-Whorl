@@ -5,4 +5,4 @@ description: How to query Whorl's graph (callers, paths, impact, findings) throu
 
 # explore
 
-**Not built yet.** PRD.md, build plan Phase 1, step 10. Until then, don't use this skill.
+**Not built yet.** PRD.md, build plan Phase 1, step 11. Until then, don't use this skill.

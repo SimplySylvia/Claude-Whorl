@@ -6,5 +6,5 @@ effort: high
 tools: Read, Grep
 ---
 
-**Not built yet.** PRD.md, build plan Phase 1, step 10 (the whorl MCP read tools, `post_triage` and `post_label`
+**Not built yet.** PRD.md, build plan Phase 1, step 11 (the whorl MCP read tools, `post_triage` and `post_label`
 come with Phase 1, step 7). Until then, reply that the Auditor isn't available yet and stop.
