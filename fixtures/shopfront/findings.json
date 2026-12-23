@@ -1,0 +1,1837 @@
+{
+ "schema_version": 1,
+ "graph_rev": "shopfront-1",
+ "rules": {
+  "WH001": {
+   "title": "Loop with no reachable exit",
+   "limits": [
+    "A worker main loop may be meant to run forever; the rule still fires because shutdown cannot drain it.",
+    "An exit through process.exit or a thrown error from a callee is not seen."
+   ]
+  },
+  "WH007": {
+   "title": "Swallowed error in a retry loop",
+   "limits": [
+    "A logger that rethrows is not modelled."
+   ]
+  },
+  "WH012a": {
+   "title": "Retry with no cap",
+   "limits": [
+    "A deadline enforced by a caller (AbortSignal, request timeout) is not traced across async boundaries.",
+    "Errors returned as values, not thrown, are not modelled."
+   ]
+  },
+  "WH013": {
+   "title": "State with no path to a terminal state",
+   "limits": [
+    "Beta lens: only literal assignments are seen. A state left by a SQL update or another service is invisible."
+   ]
+  },
+  "WH015": {
+   "title": "N+1 I/O in a loop",
+   "limits": [
+    "A client that batches calls in the same tick (DataLoader style) makes this harmless.",
+    "A loop over a list that is always tiny is not costly."
+   ]
+  },
+  "WH016": {
+   "title": "Retry without jitter or timeout",
+   "limits": [
+    "A timeout set globally on the SDK client is not seen if configured in another file."
+   ]
+  },
+  "WH017": {
+   "title": "Interval never cleared",
+   "limits": [
+    "A component that never unmounts makes the leak harmless, but React StrictMode mounts twice in development."
+   ]
+  },
+  "WH018": {
+   "title": "Effect sets its own dependency",
+   "limits": [
+    "A guard comparing old and new values inside the setter is not recognised unless it is an early return."
+   ]
+  },
+  "WH019": {
+   "title": "Event feedback loop",
+   "limits": [
+    "Topic names built at runtime lower confidence to Low.",
+    "A dedupe key added by middleware outside the handler is not seen."
+   ]
+  },
+  "WH020": {
+   "title": "Retries stacked across layers",
+   "limits": [
+    "SDK default retry counts come from a per-library table; a version change can alter them.",
+    "The client retry in the web app is matched by route string."
+   ]
+  },
+  "WH021": {
+   "title": "Pagination with no progress guard",
+   "limits": [
+    "A well-behaved API never repeats a cursor; Supplier API is not in the known-SDK table, so confidence is Low."
+   ]
+  },
+  "WH023": {
+   "title": "Polling with no backoff when idle",
+   "limits": [
+    "queue.pull may block server-side despite wait: 0 on some brokers."
+   ]
+  },
+  "WH025": {
+   "title": "Unindexed filter on a hot query",
+   "limits": [
+    "Needs Database Monitoring or EXPLAIN access; without it the rule only sees the query text and stays silent.",
+    "A table that will always stay small makes a sequential scan fine."
+   ]
+  },
+  "WH027": {
+   "title": "State write without a state check",
+   "limits": [
+    "A check done in code just before the UPDATE, in the same transaction, is recognised; one done in another service is not.",
+    "Idempotent handlers that dedupe by message id upstream make this harmless."
+   ]
+  },
+  "WH030": {
+   "title": "Flag soup: booleans that act as one state",
+   "limits": [
+    "Needs 3 or more flags read together in one condition; two flags are left alone."
+   ]
+  },
+  "WH031": {
+   "title": "Impossible flag combination is reachable",
+   "limits": [
+    "Only sees assignments in this repo; a combination set by another tab or worker is not modelled."
+   ]
+  },
+  "WH032": {
+   "title": "State written from many places",
+   "limits": [
+    "Counts write sites; a thin setter that everything calls counts once."
+   ]
+  },
+  "WH033": {
+   "title": "Unguarded transition: write from any state",
+   "limits": [
+    "Same check as WH027, for code assignments as well as SQL."
+   ]
+  },
+  "WH034": {
+   "title": "Unknown or misspelled state written",
+   "limits": [
+    "Needs a declared set of states (type, enum or CHECK constraint) to compare against."
+   ]
+  },
+  "WH035": {
+   "title": "Dead state: declared, never written",
+   "limits": [
+    "A state written only by SQL or another service looks dead; runtime data can clear it."
+   ]
+  },
+  "WH036": {
+   "title": "Switch over states is not exhaustive",
+   "limits": [
+    "TypeScript never-checks and default branches that throw are treated as exhaustive."
+   ]
+  },
+  "WH037": {
+   "title": "Status typed as string",
+   "limits": [
+    "Silent when the column has a CHECK constraint or the type is narrowed at the boundary."
+   ]
+  },
+  "WH038": {
+   "title": "State inferred from which data is present",
+   "limits": [
+    "Only flags pairs like data == null and error == null read together as a status."
+   ]
+  },
+  "WH039": {
+   "title": "Lifecycle timestamps disagree with status",
+   "limits": [
+    "Needs the timestamp columns in the schema; e.g. paid_at set while status = PENDING."
+   ]
+  },
+  "WH040": {
+   "title": "Racing writers, no compare-and-set",
+   "limits": [
+    "Needs two or more writers from different entry points; one writer is never a race."
+   ]
+  },
+  "WH041": {
+   "title": "Side effect fired from a state watcher",
+   "limits": [
+    "Effects in the transition function itself are fine; this flags effects in watchers and subscriptions."
+   ]
+  }
+ },
+ "findings": [
+  {
+   "id": "wh-7f3a",
+   "rule": "WH012a",
+   "title": "Retry with no cap",
+   "at": "payments/charge.ts:88",
+   "loop": "lp-charge",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#pay",
+      "system#stripe"
+     ]
+    },
+    {
+     "graph": "f-checkout",
+     "nodes": [
+      "f-checkout#charge",
+      "f-checkout#err"
+     ]
+    },
+    {
+     "graph": "fn-chargeCard",
+     "nodes": [
+      "fn-chargeCard#loop"
+     ]
+    },
+    {
+     "graph": "lp-charge",
+     "nodes": [
+      "lp-charge#head",
+      "lp-charge#try",
+      "lp-charge#cat",
+      "lp-charge#slp"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "f-checkout#charge",
+     "text": "Charge card throws on any Stripe error"
+    },
+    {
+     "node": "f-checkout#err",
+     "text": "Stripe error? has one outgoing edge: retry"
+    },
+    {
+     "node": "lp-charge#cat",
+     "text": "catch increments attempt (L94) and logs"
+    },
+    {
+     "node": "lp-charge#slp",
+     "text": "sleep(500), then back-edge to while (true)"
+    },
+    {
+     "node": "lp-charge#head",
+     "text": "condition is the literal true: no counter check"
+    }
+   ],
+   "why": [
+    "Loop condition is the literal true (L88).",
+    "Only exit is the return on success (L90).",
+    "attempt is written at L94 but never read in any condition.",
+    "Back-edge sleep → while has no comparison on it."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": true,
+   "marks": [
+    {
+     "file": "payments/charge.ts",
+     "line": 88,
+     "col_start": 9,
+     "col_end": 13,
+     "kind": "cause",
+     "step": 5,
+     "note": "condition is the literal true"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 87,
+     "col_start": 6,
+     "col_end": 17,
+     "kind": "effect",
+     "note": "counter declared…"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 93,
+     "col_start": 6,
+     "col_end": 17,
+     "kind": "cause",
+     "step": 1,
+     "note": "catches every error, card_declined included"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 93,
+     "kind": "missing",
+     "note": "missing: if (!isRetryable(err) || attempt >= MAX) throw err;"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 94,
+     "col_start": 6,
+     "col_end": 15,
+     "kind": "effect",
+     "step": 3,
+     "note": "…counted, never read in a condition"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 96,
+     "col_start": 6,
+     "col_end": 22,
+     "kind": "effect",
+     "step": 4,
+     "note": "then back to L88"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 90,
+     "col_start": 6,
+     "col_end": 12,
+     "kind": "guard",
+     "note": "only exit: success"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 88,
+     "end_line": 98,
+     "kind": "span"
+    }
+   ],
+   "runtime": [
+    "412 traces in 24 h made 5 or more Stripe calls; the worst made 61.",
+    "POST /checkout p95 is 31.2 s against a 3 s budget.",
+    "18,204 \"charge failed {card_declined}\" warnings a day, all from charge.ts:94."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Every Stripe failure, including a hard decline like card_declined, is retried every 500 ms forever. Because POST /checkout awaits chargeCard, a declined card never gets a reply; the request hangs until the client times out. The idempotency key also makes Stripe return the same stored error on each retry, so the loop cannot succeed once it fails.",
+    "cites": [
+     "fn-chargeCard#loop",
+     "lp-charge#cat",
+     "f-checkout#entry"
+    ],
+    "answers": [
+     {
+      "question": "Is this finding real?",
+      "answer": "Yes. I traced the only caller, POST /checkout (routes/checkout.ts:12), and nothing wraps chargeCard in a timeout or AbortSignal. A decline is not retryable, but the catch block treats every error the same.",
+      "cites": [
+       "f-checkout#entry",
+       "lp-charge#cat"
+      ]
+     },
+     {
+      "question": "What calls this?",
+      "answer": "One caller: the Charge card step in POST /checkout. Through the web app's fetch interceptor, each user click can call it up to 3 times.",
+      "cites": [
+       "f-checkout#charge",
+       "f-token#to"
+      ]
+     },
+     {
+      "question": "What breaks if I add a cap?",
+      "answer": "Declines will now surface as a thrown error. POST /checkout already maps thrown errors to 402 (checkout.ts:40), so the user sees \"Card declined\" instead of a spinner.",
+      "cites": [
+       "f-checkout#reply"
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "id": "wh-91c2",
+   "rule": "WH016",
+   "title": "Retry without jitter or timeout",
+   "at": "payments/charge.ts:96",
+   "loop": "lp-charge",
+   "stack": [
+    {
+     "graph": "f-checkout",
+     "nodes": [
+      "f-checkout#charge",
+      "f-checkout#err"
+     ]
+    },
+    {
+     "graph": "fn-chargeCard",
+     "nodes": [
+      "fn-chargeCard#sleep",
+      "fn-chargeCard#sdk"
+     ]
+    },
+    {
+     "graph": "lp-charge",
+     "nodes": [
+      "lp-charge#slp",
+      "lp-charge#try"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "lp-charge#slp",
+     "text": "sleep(500) is a constant: no random term"
+    },
+    {
+     "node": "lp-charge#try",
+     "text": "stripe.charges.create gets no timeout option"
+    }
+   ],
+   "why": [
+    "Delay is the constant 500 ms (L96); no random factor.",
+    "No timeout or AbortSignal in the options at L92."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "open",
+   "is_new": true,
+   "marks": [
+    {
+     "file": "payments/charge.ts",
+     "line": 96,
+     "col_start": 18,
+     "col_end": 21,
+     "kind": "cause",
+     "step": 1,
+     "note": "constant delay, no jitter"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 96,
+     "kind": "missing",
+     "note": "missing: random jitter, e.g. sleep(random(0, 250 * 2 ** attempt))"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 92,
+     "col_start": 8,
+     "col_end": 31,
+     "kind": "cause",
+     "step": 2,
+     "note": "no timeout or AbortSignal"
+    }
+   ],
+   "runtime": [
+    "Retries land at exact 500 ms steps; after the Stripe incident at 09:14, calls spiked 14×."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "When Stripe has a blip, every in-flight checkout retries in lockstep every 500 ms, which keeps the pressure on exactly when Stripe is struggling. Without a timeout a hung connection blocks the loop for the SDK default of 80 s.",
+    "cites": [
+     "lp-charge#slp",
+     "lp-charge#try"
+    ]
+   }
+  },
+  {
+   "id": "wh-a40e",
+   "rule": "WH020",
+   "title": "Retries stacked across layers",
+   "at": "web/api.ts:5 → payments/charge.ts:88",
+   "loop": "lp-charge",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#web",
+      "system#api",
+      "system#pay",
+      "system#stripe"
+     ]
+    },
+    {
+     "graph": "f-token",
+     "nodes": [
+      "f-token#send",
+      "f-token#to"
+     ]
+    },
+    {
+     "graph": "f-checkout",
+     "nodes": [
+      "f-checkout#charge",
+      "f-checkout#err"
+     ]
+    },
+    {
+     "graph": "lp-charge",
+     "nodes": [
+      "lp-charge#head",
+      "lp-charge#try"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "f-token#to",
+     "text": "Web client retries a timed-out request 3 times"
+    },
+    {
+     "node": "f-checkout#err",
+     "text": "chargeCard retries with no cap"
+    },
+    {
+     "node": "fn-chargeCard#sdk",
+     "text": "stripe-node retries each call 2 more times"
+    }
+   ],
+   "why": [
+    "web/api.ts:5 retries on timeout: ×3.",
+    "chargeCard loop: uncapped (see WH012a).",
+    "stripe-node maxNetworkRetries default for this version: 2, so ×3.",
+    "Product: 3 × ∞ × 3 attempts per user click."
+   ],
+   "confidence": "med",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": true,
+   "marks": [
+    {
+     "file": "web/api.ts",
+     "line": 2,
+     "col_start": 18,
+     "col_end": 23,
+     "kind": "cause",
+     "step": 1,
+     "note": "× 3 client attempts on timeout"
+    },
+    {
+     "file": "web/api.ts",
+     "line": 2,
+     "end_line": 8,
+     "kind": "span"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 88,
+     "col_start": 9,
+     "col_end": 13,
+     "kind": "cause",
+     "step": 2,
+     "note": "× ∞ server attempts"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 90,
+     "col_start": 19,
+     "col_end": 40,
+     "kind": "cause",
+     "step": 3,
+     "note": "× 3 (SDK maxNetworkRetries: 2)"
+    },
+    {
+     "file": "payments/charge.ts",
+     "line": 88,
+     "end_line": 98,
+     "kind": "span"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "The three retry layers multiply. One click on Pay can start three server-side loops that never end, each making up to 3 network calls per pass. Retry in one layer only: keep the client retry, cap the server loop, and turn off SDK retries inside it.",
+    "cites": [
+     "f-token#to",
+     "fn-chargeCard#sdk"
+    ]
+   }
+  },
+  {
+   "id": "wh-2b77",
+   "rule": "WH019",
+   "title": "Event feedback loop on order.created",
+   "at": "order-worker/consumer.ts:19",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#q",
+      "system#ow"
+     ]
+    },
+    {
+     "graph": "f-order",
+     "nodes": [
+      "f-order#pull",
+      "f-order#handle",
+      "f-order#cap",
+      "f-order#dec",
+      "f-order#rq"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "system#q",
+     "text": "Order worker subscribes to order.created"
+    },
+    {
+     "node": "f-order#dec",
+     "text": "On decline…"
+    },
+    {
+     "node": "f-order#rq",
+     "text": "…it publishes order.created with the same payload"
+    },
+    {
+     "node": "system#ow",
+     "text": "The queue delivers it back to the same worker"
+    }
+   ],
+   "why": [
+    "consumer.ts:8 subscribes to the literal topic \"order.created\".",
+    "consumer.ts:19 publishes the literal topic \"order.created\".",
+    "No hop counter, attempt field or dedupe key in the payload."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "order-worker/consumer.ts",
+     "line": 8,
+     "col_start": 16,
+     "col_end": 31,
+     "kind": "cause",
+     "step": 1,
+     "note": "subscribes to order.created"
+    },
+    {
+     "file": "order-worker/consumer.ts",
+     "line": 12,
+     "col_start": 6,
+     "col_end": 35,
+     "kind": "effect",
+     "step": 2,
+     "note": "declines fall through"
+    },
+    {
+     "file": "order-worker/consumer.ts",
+     "line": 18,
+     "kind": "missing",
+     "note": "missing: if ((job.data.attempt ?? 0) >= 3) → publish \"order.declined\""
+    },
+    {
+     "file": "order-worker/consumer.ts",
+     "line": 19,
+     "col_start": 22,
+     "col_end": 37,
+     "kind": "cause",
+     "step": 3,
+     "note": "publishes the topic it consumes"
+    },
+    {
+     "file": "order-worker/consumer.ts",
+     "line": 19,
+     "col_start": 39,
+     "col_end": 47,
+     "kind": "effect",
+     "note": "same payload: no hop count or dedupe key"
+    }
+   ],
+   "runtime": [
+    "order.created was republished 2,310 times in 24 h; 14 orders went round more than 50 times."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "A declined card is republished as a fresh order.created event, captured again, declined again, forever. The queue's maxDeliveries limit does not apply because each publish is a new message. Move declines to an order.declined topic or a dead-letter queue, and carry an attempt count.",
+    "cites": [
+     "f-order#rq",
+     "system#q"
+    ]
+   }
+  },
+  {
+   "id": "wh-0d19",
+   "rule": "WH001",
+   "title": "Loop with no reachable exit",
+   "at": "order-worker/loop.ts:2",
+   "loop": "lp-pull",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#ow"
+     ]
+    },
+    {
+     "graph": "f-order",
+     "nodes": [
+      "f-order#pull"
+     ]
+    },
+    {
+     "graph": "fn-pullLoop",
+     "nodes": [
+      "fn-pullLoop#loop"
+     ]
+    },
+    {
+     "graph": "lp-pull",
+     "nodes": [
+      "lp-pull#head",
+      "lp-pull#pull",
+      "lp-pull#chk",
+      "lp-pull#handle",
+      "lp-pull#cat"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "lp-pull#head",
+     "text": "while (true) with no break, return or throw inside"
+    },
+    {
+     "node": "lp-pull#chk",
+     "text": "continue returns to the head"
+    },
+    {
+     "node": "lp-pull#handle",
+     "text": "success path returns to the head"
+    },
+    {
+     "node": "lp-pull#cat",
+     "text": "error path returns to the head"
+    }
+   ],
+   "why": [
+    "Condition is the literal true (L2).",
+    "No break, return or throw in the body.",
+    "No call in the condition."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "order-worker/loop.ts",
+     "line": 2,
+     "col_start": 9,
+     "col_end": 13,
+     "kind": "cause",
+     "step": 1,
+     "note": "no break, return or throw inside"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 2,
+     "kind": "missing",
+     "note": "missing: if (signal.aborted) return;  (lets SIGTERM drain)"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 4,
+     "col_start": 14,
+     "col_end": 22,
+     "kind": "effect",
+     "step": 2,
+     "note": "back to L2"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 7,
+     "col_start": 6,
+     "col_end": 27,
+     "kind": "effect",
+     "step": 3,
+     "note": "success: back to L2"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 10,
+     "col_start": 6,
+     "col_end": 28,
+     "kind": "effect",
+     "step": 4,
+     "note": "error: back to L2"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 2,
+     "end_line": 12,
+     "kind": "span"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Add a shutdown signal checked at the loop head so deploys stop pulling new jobs and finish the current one.",
+    "fp_reason": "Likely intended: this is the worker's main loop. Kept open because SIGTERM cannot drain in-flight jobs.",
+    "cites": [
+     "lp-pull#head"
+    ]
+   }
+  },
+  {
+   "id": "wh-55d0",
+   "rule": "WH023",
+   "title": "Polling with no backoff when idle",
+   "at": "order-worker/loop.ts:3",
+   "loop": "lp-pull",
+   "stack": [
+    {
+     "graph": "f-order",
+     "nodes": [
+      "f-order#pull"
+     ]
+    },
+    {
+     "graph": "fn-pullLoop",
+     "nodes": [
+      "fn-pullLoop#pull"
+     ]
+    },
+    {
+     "graph": "lp-pull",
+     "nodes": [
+      "lp-pull#head",
+      "lp-pull#pull",
+      "lp-pull#chk"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "lp-pull#pull",
+     "text": "queue.pull({ wait: 0 }) returns at once when empty"
+    },
+    {
+     "node": "lp-pull#chk",
+     "text": "continue goes straight back with no sleep"
+    }
+   ],
+   "why": [
+    "pull is called with wait: 0 (L3).",
+    "The continue path (L4) has no sleep or backoff."
+   ],
+   "confidence": "med",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "order-worker/loop.ts",
+     "line": 3,
+     "col_start": 35,
+     "col_end": 42,
+     "kind": "cause",
+     "step": 1,
+     "note": "returns at once when the queue is empty"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 4,
+     "col_start": 14,
+     "col_end": 22,
+     "kind": "cause",
+     "step": 2,
+     "note": "retries with no sleep: spins"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 4,
+     "kind": "missing",
+     "note": "missing: long poll (wait: 20) or backoff when idle"
+    },
+    {
+     "file": "order-worker/loop.ts",
+     "line": 2,
+     "end_line": 12,
+     "kind": "span"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "An empty queue makes this spin at full CPU and hammer the broker. Use a long poll (wait: 20) or back off when nothing arrives.",
+    "cites": [
+     "lp-pull#pull"
+    ]
+   }
+  },
+  {
+   "id": "wh-c3e8",
+   "rule": "WH015",
+   "title": "N+1 I/O in a loop",
+   "at": "order-worker/receipt.ts:4",
+   "loop": "lp-receipt",
+   "stack": [
+    {
+     "graph": "f-order",
+     "nodes": [
+      "f-order#receipt"
+     ]
+    },
+    {
+     "graph": "fn-buildReceipt",
+     "nodes": [
+      "fn-buildReceipt#loop",
+      "fn-buildReceipt#find",
+      "fn-buildReceipt#tax"
+     ]
+    },
+    {
+     "graph": "lp-receipt",
+     "nodes": [
+      "lp-receipt#head",
+      "lp-receipt#find",
+      "lp-receipt#tax",
+      "lp-receipt#push"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "lp-receipt#head",
+     "text": "for … of order.items"
+    },
+    {
+     "node": "lp-receipt#find",
+     "text": "awaited DB query per item"
+    },
+    {
+     "node": "lp-receipt#tax",
+     "text": "awaited HTTP call per item"
+    }
+   ],
+   "why": [
+    "Two awaited calls inside the loop body (L4, L5).",
+    "Arguments depend on the loop variable, so they can be batched, not hoisted."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "order-worker/receipt.ts",
+     "line": 3,
+     "col_start": 2,
+     "col_end": 33,
+     "kind": "effect",
+     "step": 1,
+     "note": "runs once per item"
+    },
+    {
+     "file": "order-worker/receipt.ts",
+     "line": 4,
+     "col_start": 20,
+     "col_end": 58,
+     "kind": "cause",
+     "step": 2,
+     "note": "1 query per item"
+    },
+    {
+     "file": "order-worker/receipt.ts",
+     "line": 5,
+     "col_start": 16,
+     "col_end": 51,
+     "kind": "cause",
+     "step": 3,
+     "note": "1 HTTP call per item"
+    },
+    {
+     "file": "order-worker/receipt.ts",
+     "line": 2,
+     "kind": "missing",
+     "note": "missing: const products = await db.products.findMany(ids);"
+    },
+    {
+     "file": "order-worker/receipt.ts",
+     "line": 3,
+     "end_line": 7,
+     "kind": "span"
+    }
+   ],
+   "runtime": [
+    "41 SELECT products spans per order on average (Datadog DBM, signature 3be1…).",
+    "Build receipt p95 1.7 s against a 300 ms budget; the loop is 97% of it."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "A 20-item order makes 41 round trips. Fetch all products with one query and one tax lookup per distinct category.",
+    "cites": [
+     "lp-receipt#find",
+     "lp-receipt#tax"
+    ]
+   }
+  },
+  {
+   "id": "wh-e612",
+   "rule": "WH018",
+   "title": "Effect sets its own dependency",
+   "at": "web/CartPage.tsx:21",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#web"
+     ]
+    },
+    {
+     "graph": "f-cart",
+     "nodes": [
+      "f-cart#eff",
+      "f-cart#disc",
+      "f-cart#set"
+     ]
+    },
+    {
+     "graph": "fn-cartEffect",
+     "nodes": [
+      "fn-cartEffect#eff",
+      "fn-cartEffect#set"
+     ]
+    },
+    {
+     "graph": "st-cart",
+     "nodes": [
+      "st-cart#loading",
+      "st-cart#ready"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "fn-cartEffect#eff",
+     "text": "useEffect depends on [prices]"
+    },
+    {
+     "node": "fn-cartEffect#set",
+     "text": "…and calls setPrices with a new array"
+    }
+   ],
+   "why": [
+    "Deps array is [prices] (L23).",
+    "Body calls setPrices (L22) with a fresh array, so the value always changes.",
+    "No early return or equality guard."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "web/CartPage.tsx",
+     "line": 23,
+     "col_start": 5,
+     "col_end": 13,
+     "kind": "cause",
+     "step": 1,
+     "note": "depends on prices"
+    },
+    {
+     "file": "web/CartPage.tsx",
+     "line": 22,
+     "col_start": 4,
+     "col_end": 37,
+     "kind": "cause",
+     "step": 2,
+     "note": "writes a new array to prices: re-runs forever"
+    },
+    {
+     "file": "web/CartPage.tsx",
+     "line": 21,
+     "end_line": 23,
+     "kind": "span"
+    }
+   ],
+   "runtime": [
+    "Datadog RUM: CartPage re-renders about 60 times a second per open tab."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "applyDiscounts returns a new array every time, so the effect re-runs on every render: an endless render loop that pins the tab's CPU. Derive discounted prices with useMemo instead of storing them.",
+    "cites": [
+     "fn-cartEffect#eff"
+    ]
+   }
+  },
+  {
+   "id": "wh-7a01",
+   "rule": "WH017",
+   "title": "Interval never cleared",
+   "at": "web/CartPage.tsx:30",
+   "stack": [
+    {
+     "graph": "f-cart",
+     "nodes": [
+      "f-cart#poll",
+      "f-cart#get"
+     ]
+    },
+    {
+     "graph": "fn-cartEffect",
+     "nodes": [
+      "fn-cartEffect#eff2",
+      "fn-cartEffect#timer"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "fn-cartEffect#eff2",
+     "text": "effect with [] deps…"
+    },
+    {
+     "node": "fn-cartEffect#timer",
+     "text": "…starts setInterval and returns no cleanup"
+    }
+   ],
+   "why": [
+    "setInterval at L30; no clearInterval in scope.",
+    "The effect returns nothing (L29–33)."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "baselined",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "web/CartPage.tsx",
+     "line": 33,
+     "col_start": 5,
+     "col_end": 7,
+     "kind": "effect",
+     "step": 1,
+     "note": "runs once per mount"
+    },
+    {
+     "file": "web/CartPage.tsx",
+     "line": 30,
+     "col_start": 4,
+     "col_end": 16,
+     "kind": "cause",
+     "step": 2,
+     "note": "interval id is thrown away"
+    },
+    {
+     "file": "web/CartPage.tsx",
+     "line": 32,
+     "kind": "missing",
+     "note": "missing: return () => clearInterval(id);"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Each visit to the cart page adds another 5-second poller that keeps running after the page closes.",
+    "cites": [
+     "fn-cartEffect#timer"
+    ]
+   }
+  },
+  {
+   "id": "wh-3f90",
+   "rule": "WH021",
+   "title": "Pagination with no progress guard",
+   "at": "catalog/sync.ts:6",
+   "loop": "lp-sync",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#cron",
+      "system#sup"
+     ]
+    },
+    {
+     "graph": "f-sync",
+     "nodes": [
+      "f-sync#page",
+      "f-sync#ups"
+     ]
+    },
+    {
+     "graph": "fn-syncCatalog",
+     "nodes": [
+      "fn-syncCatalog#loop"
+     ]
+    },
+    {
+     "graph": "lp-sync",
+     "nodes": [
+      "lp-sync#head",
+      "lp-sync#list",
+      "lp-sync#ups",
+      "lp-sync#asg",
+      "lp-sync#cond"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "lp-sync#list",
+     "text": "fetch a page with the current cursor"
+    },
+    {
+     "node": "lp-sync#asg",
+     "text": "cursor = page.nextCursor"
+    },
+    {
+     "node": "lp-sync#cond",
+     "text": "loop while cursor is set: no check that it changed, no page cap"
+    }
+   ],
+   "why": [
+    "Exit depends only on nextCursor being empty (L10).",
+    "No comparison of old and new cursor.",
+    "No maximum page count."
+   ],
+   "confidence": "low",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "med",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "catalog/sync.ts",
+     "line": 7,
+     "col_start": 23,
+     "col_end": 60,
+     "kind": "effect",
+     "step": 1,
+     "note": "fetch with the current cursor"
+    },
+    {
+     "file": "catalog/sync.ts",
+     "line": 9,
+     "col_start": 4,
+     "col_end": 28,
+     "kind": "cause",
+     "step": 2,
+     "note": "never compared with the previous cursor"
+    },
+    {
+     "file": "catalog/sync.ts",
+     "line": 9,
+     "kind": "missing",
+     "note": "missing: if (page.nextCursor === cursor || ++pages > 10_000) break;"
+    },
+    {
+     "file": "catalog/sync.ts",
+     "line": 10,
+     "col_start": 4,
+     "col_end": 18,
+     "kind": "cause",
+     "step": 3,
+     "note": "exits only when the cursor is empty"
+    },
+    {
+     "file": "catalog/sync.ts",
+     "line": 6,
+     "end_line": 10,
+     "kind": "span"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "If the supplier ever returns the same cursor, the nightly job loops until the next deploy. Stop when the cursor repeats, and cap pages at, say, 10,000.",
+    "fp_reason": "Could be fine if Supplier API never repeats a cursor; I found no docs saying so.",
+    "cites": [
+     "lp-sync#cond"
+    ]
+   }
+  },
+  {
+   "id": "wh-8b24",
+   "rule": "WH015",
+   "title": "N+1 I/O in a loop",
+   "at": "cart/price.ts:9",
+   "stack": [
+    {
+     "graph": "f-checkout",
+     "nodes": [
+      "f-checkout#price"
+     ]
+    },
+    {
+     "graph": "fn-priceCart",
+     "nodes": [
+      "fn-priceCart#loop",
+      "fn-priceCart#get"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "fn-priceCart#loop",
+     "text": "for … of cart.items"
+    },
+    {
+     "node": "fn-priceCart#get",
+     "text": "awaited pricing.get per item"
+    }
+   ],
+   "why": [
+    "Awaited call inside the loop body (L9)."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "dismissed",
+   "is_new": false,
+   "dismiss": {
+    "reason": "Intended",
+    "note": "pricing client batches calls in the same tick (DataLoader).",
+    "by": "Sylvia · 2 Dec"
+   },
+   "marks": [
+    {
+     "file": "cart/price.ts",
+     "line": 8,
+     "col_start": 2,
+     "col_end": 32,
+     "kind": "effect",
+     "step": 1,
+     "note": "runs once per item"
+    },
+    {
+     "file": "cart/price.ts",
+     "line": 9,
+     "col_start": 14,
+     "col_end": 41,
+     "kind": "cause",
+     "step": 2,
+     "note": "1 call per item (batched by the client)"
+    },
+    {
+     "file": "cart/price.ts",
+     "line": 8,
+     "end_line": 11,
+     "kind": "span"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Dismissed by a person; the Auditor reads this reason on later runs.",
+    "cites": [
+     "fn-priceCart#get"
+    ]
+   }
+  },
+  {
+   "id": "wh-4c6d",
+   "rule": "WH013",
+   "title": "State with no path to a terminal state",
+   "at": "orders/refunds.ts:17",
+   "stack": [
+    {
+     "graph": "st-order",
+     "nodes": [
+      "st-order#REFUND"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "st-order#PAID",
+     "text": "PAID → REFUND_PENDING (refunds.ts:17)"
+    },
+    {
+     "node": "st-order#REFUND",
+     "text": "no assignment ever moves an order out of REFUND_PENDING"
+    }
+   ],
+   "why": [
+    "12 literal assignments to order.status found.",
+    "None reads REFUND_PENDING and writes another state."
+   ],
+   "confidence": "med",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "open",
+   "is_new": false,
+   "beta": true,
+   "marks": [
+    {
+     "file": "orders/refunds.ts",
+     "line": 17,
+     "col_start": 8,
+     "col_end": 24,
+     "kind": "effect",
+     "step": 1,
+     "note": "PAID → REFUND_PENDING"
+    },
+    {
+     "file": "orders/refunds.ts",
+     "line": 17,
+     "col_start": 35,
+     "col_end": 51,
+     "kind": "cause",
+     "step": 2,
+     "note": "no code ever moves an order out of this state"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Refunds are requested but nothing completes them in code, so these orders stay pending. The refund webhook may set the state in SQL, which the lens cannot see.",
+    "cites": [
+     "st-order#REFUND"
+    ]
+   }
+  },
+  {
+   "id": "wh-1e5b",
+   "rule": "WH007",
+   "title": "Swallowed error in a retry loop",
+   "at": "payments/charge.ts:93 (on main)",
+   "loop": "lp-charge",
+   "stack": [
+    {
+     "graph": "fn-chargeCard",
+     "nodes": [
+      "fn-chargeCard#loop"
+     ]
+    },
+    {
+     "graph": "lp-charge",
+     "nodes": [
+      "lp-charge#cat"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "lp-charge#cat",
+     "text": "On main the catch block was empty"
+    }
+   ],
+   "why": [
+    "On main, catch {} had no rethrow, log or counter. This branch adds log.warn."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "fixed",
+   "is_new": false,
+   "fixed_on_branch": true,
+   "marks": [
+    {
+     "file": "payments/charge.ts@main",
+     "line": 91,
+     "col_start": 6,
+     "col_end": 13,
+     "kind": "cause",
+     "step": 1,
+     "note": "empty catch: error swallowed (on main)"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Fixed by this branch: failures are now logged. The loop itself is still unbounded (WH012a).",
+    "cites": [
+     "lp-charge#cat"
+    ]
+   }
+  },
+  {
+   "id": "wh-d201",
+   "rule": "WH025",
+   "title": "Unindexed filter on a hot query",
+   "at": "cart/validate.ts:9",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#cart",
+      "system#db"
+     ]
+    },
+    {
+     "graph": "f-checkout",
+     "nodes": [
+      "f-checkout#val"
+     ]
+    },
+    {
+     "graph": "db-map",
+     "nodes": [
+      "db-map#c-val",
+      "db-map#t-carts"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "f-checkout#val",
+     "text": "Validate cart runs on every checkout and every cart view"
+    },
+    {
+     "node": "db-map#c-val",
+     "text": "SELECT … FROM carts WHERE session_id = $1"
+    },
+    {
+     "node": "db-map#t-carts",
+     "text": "EXPLAIN: Seq Scan on carts, 1.2M rows; no index on session_id"
+    }
+   ],
+   "why": [
+    "Query signature 8f2c… runs 220 times a second (Datadog DBM).",
+    "The plan is a sequential scan; carts is indexed on id and user_id only.",
+    "p95 180 ms, 61% of Validate cart."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "med",
+   "severity": "med",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "cart/validate.ts",
+     "line": 9,
+     "kind": "cause",
+     "step": 1,
+     "note": "filters on session_id, which has no index"
+    }
+   ],
+   "runtime": [
+    "220 calls a second, p95 180 ms, from Datadog DBM."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Add an index on carts(session_id), created concurrently. Validate cart should drop from 170 ms to under 5 ms, and the Cart service stops being the second slowest box on the checkout path.",
+    "cites": [
+     "db-map#t-carts",
+     "f-checkout#val"
+    ]
+   }
+  },
+  {
+   "id": "wh-d202",
+   "rule": "WH027",
+   "title": "State write without a state check",
+   "at": "order-worker/handle.ts:31",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#ow",
+      "system#db"
+     ]
+    },
+    {
+     "graph": "f-order",
+     "nodes": [
+      "f-order#cap",
+      "f-order#paid"
+     ]
+    },
+    {
+     "graph": "st-order",
+     "nodes": [
+      "st-order#PAID",
+      "st-order#FULFILLED"
+     ]
+    },
+    {
+     "graph": "db-map",
+     "nodes": [
+      "db-map#c-paid",
+      "db-map#t-orders"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "f-order#paid",
+     "text": "After capture, handleOrder sets status = PAID"
+    },
+    {
+     "node": "db-map#c-paid",
+     "text": "UPDATE orders SET status = 'PAID' WHERE id = $1, with no AND status = 'CHARGING'"
+    },
+    {
+     "node": "st-order#FULFILLED",
+     "text": "So a re-delivered order.created moves FULFILLED back to PAID"
+    }
+   ],
+   "why": [
+    "The other status writes check the current state in WHERE (charge.ts:86, refunds.ts:17).",
+    "This one does not, so the machine allows any state → PAID.",
+    "Datadog logs: 37 orders logged \"order paid\" after \"order fulfilled\" in 24 h."
+   ],
+   "confidence": "med",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "order-worker/handle.ts",
+     "line": 31,
+     "kind": "cause",
+     "step": 2,
+     "note": "UPDATE with no state in its WHERE"
+    }
+   ],
+   "runtime": [
+    "37 FULFILLED → PAID transitions in 24 h, from log order."
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Add AND status = 'CHARGING' and check the row count; treat 0 rows as a duplicate delivery and ack it. That also takes the sting out of the order.created feedback loop (WH019).",
+    "cites": [
+     "db-map#c-paid",
+     "st-order#PAID",
+     "f-order#paid"
+    ]
+   }
+  },
+  {
+   "id": "wh-s301",
+   "rule": "WH031",
+   "title": "Impossible flag combination is reachable",
+   "at": "web/api.ts:15",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#web"
+     ]
+    },
+    {
+     "graph": "f-token",
+     "nodes": [
+      "f-token#ref",
+      "f-token#out"
+     ]
+    },
+    {
+     "graph": "st-session",
+     "nodes": [
+      "st-session#refreshing",
+      "st-session#imp"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "f-token#ref",
+     "text": "refresh() sets isRefreshing = true and awaits POST /token"
+    },
+    {
+     "node": "f-token#out",
+     "text": "logout() sets loggedOut = true but does not clear isRefreshing"
+    },
+    {
+     "node": "st-session#imp",
+     "text": "When the refresh resolves, it writes a token for a logged-out user"
+    }
+   ],
+   "why": [
+    "token, isRefreshing and loggedOut are read together in 4 conditions (WH030 flag cluster).",
+    "3 flags give 8 combinations; the code names 4 of them.",
+    "isRefreshing && loggedOut is reachable from logout() while a refresh is in flight."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "web/api.ts",
+     "line": 15,
+     "kind": "cause",
+     "step": 2,
+     "note": "loggedOut is set while isRefreshing is still true"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Collapse the three flags into one status: 'valid' | 'expired' | 'refreshing' | 'out', set only by a transition(event) function. The refresh then checks status === 'refreshing' before storing the token, so a logout mid-refresh wins.",
+    "cites": [
+     "st-session#imp",
+     "f-token#out"
+    ]
+   }
+  },
+  {
+   "id": "wh-s302",
+   "rule": "WH034",
+   "title": "Unknown state written: CANCELED",
+   "at": "admin/cancel.ts:22",
+   "stack": [
+    {
+     "graph": "system",
+     "nodes": [
+      "system#pay",
+      "system#db"
+     ]
+    },
+    {
+     "graph": "st-order",
+     "nodes": [
+      "st-order#PENDING",
+      "st-order#CANCELED"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "st-order#PENDING",
+     "text": "cancelOrder() runs on PENDING orders from the admin tool"
+    },
+    {
+     "node": "st-order#CANCELED",
+     "text": "It writes 'CANCELED' (one L); the type declares 'CANCELLED'. status is typed string, so it compiles (WH037)"
+    }
+   ],
+   "why": [
+    "'CANCELED' is not in OrderStatus; the closest declared state is 'CANCELLED' (edit distance 1).",
+    "Every switch over status falls into default for these orders.",
+    "Datadog logs: 212 orders with status CANCELED in 30 days."
+   ],
+   "confidence": "high",
+   "reach": "entry",
+   "base_severity": "high",
+   "severity": "high",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "admin/cancel.ts",
+     "line": 22,
+     "kind": "cause",
+     "step": 2,
+     "note": "writes 'CANCELED', which the type doesn't declare"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Type status as OrderStatus instead of string, then fix cancel.ts to write 'CANCELLED'. A one-off UPDATE moves the 212 existing rows. Add a CHECK constraint so SQL can't drift either.",
+    "cites": [
+     "st-order#CANCELED",
+     "st-order#CANCELLED"
+    ]
+   }
+  },
+  {
+   "id": "wh-s303",
+   "rule": "WH035",
+   "title": "Dead state: CANCELLED is never written",
+   "at": "orders/model.ts:3",
+   "stack": [
+    {
+     "graph": "st-order",
+     "nodes": [
+      "st-order#CANCELLED"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "st-order#CANCELLED",
+     "text": "Declared in OrderStatus, read by 3 switches, written by nothing in this repo"
+    }
+   ],
+   "why": [
+    "No assignment or SQL in this repo writes CANCELLED.",
+    "It is almost certainly the state WH034 meant; fixing that finding fixes this one."
+   ],
+   "confidence": "med",
+   "reach": "entry",
+   "base_severity": "low",
+   "severity": "low",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "orders/model.ts",
+     "line": 3,
+     "kind": "cause",
+     "step": 1,
+     "note": "declared here, written nowhere"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Fixed by the WH034 fix. If CANCELLED really is set by another service, mark it in whorl.toml so the lens stops calling it dead.",
+    "cites": [
+     "st-order#CANCELLED"
+    ]
+   }
+  },
+  {
+   "id": "wh-s304",
+   "rule": "WH038",
+   "title": "Cart state inferred from which data is present",
+   "at": "web/CartPage.tsx:41",
+   "stack": [
+    {
+     "graph": "st-cart",
+     "nodes": [
+      "st-cart#loading",
+      "st-cart#error"
+     ]
+    }
+   ],
+   "path": [
+    {
+     "node": "st-cart#loading",
+     "text": "loading is shown when prices == null && error == null"
+    },
+    {
+     "node": "st-cart#error",
+     "text": "A failed retry keeps the old error and sets prices, so both are present: the view shows stale prices with an error"
+    }
+   ],
+   "why": [
+    "Render branches on prices and error being null, not on a status.",
+    "prices set + error set is a fifth state no branch handles."
+   ],
+   "confidence": "med",
+   "reach": "entry",
+   "base_severity": "low",
+   "severity": "low",
+   "status": "open",
+   "is_new": false,
+   "marks": [
+    {
+     "file": "web/CartPage.tsx",
+     "line": 41,
+     "kind": "cause",
+     "step": 1,
+     "note": "the view branches on null, not on a status"
+    }
+   ],
+   "triage": {
+    "agent": "Auditor · opus",
+    "explanation": "Add status: 'idle' | 'loading' | 'ready' | 'error' to the state and branch on it; clear error when prices load. This also gives the WH018 effect loop a status to guard on.",
+    "cites": [
+     "st-cart#loading",
+     "st-cart#error"
+    ]
+   }
+  }
+ ]
+}

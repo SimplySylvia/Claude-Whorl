@@ -282,7 +282,8 @@ whorl/
 │   │   └── design/            # tokens.json and components.css, copied from the design system
 │   ├── build.mjs              # bundles one self-contained index.html
 │   └── dist/index.html        # committed build output, copied into .whorl/view/
-├── fixtures/shopfront/        # sample TypeScript app that reproduces the demo's findings
+├── fixtures/shopfront/        # the demo's sample map as graph.json and findings.json, and the script that writes them; the
+│                              #   TypeScript app that reproduces its findings joins it in Phase 1
 ├── tests/                     # pytest (engine), bats (hooks), Playwright (viewer)
 ├── evals/                     # case.yaml + prompt.md + graders/ + scaffold.sh, run.sh
 ├── guides/  assets/           # docs; diagrams in light and dark SVG
@@ -692,7 +693,7 @@ Read PRD.md before any change. The look comes from the Exocortex design system a
 
 ## Checks
 claude plugin validate --strict .
-pytest engine/ && bats -r tests/ && shellcheck hooks/*.sh engine/whorl
+pytest engine/ && bats -r tests/ && node --test tests/viewer/*.test.mjs && shellcheck hooks/*.sh engine/whorl
 npm --prefix viewer run build && npx playwright test tests/viewer
 ```
 

@@ -44,6 +44,17 @@ jobs:
       - name: bats
         run: bats -r tests/
 
+  viewer:
+    name: viewer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: node tests
+        run: node --test tests/viewer/*.test.mjs
+
   validate:
     name: claude plugin validate --strict
     runs-on: ubuntu-latest

@@ -140,3 +140,10 @@ def test_a_file_in_the_working_folder_cant_replace_a_module(tmp_path):
     write(tmp_path)
     (tmp_path / "json.py").write_text("raise SystemExit('hijacked')", encoding="utf-8")
     assert run(tmp_path, cwd=tmp_path).returncode == 0
+
+
+def test_shopfront_fixture_passes():
+    folder = WHORL.parent.parent / "fixtures" / "shopfront"
+    done = subprocess.run([WHORL, "validate", folder], capture_output=True, text=True)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "22 pictures, 144 boxes, 19 findings" in done.stdout
