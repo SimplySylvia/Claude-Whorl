@@ -6,4 +6,4 @@ argument-hint: "[PR]"
 
 # /whorl:pr-diagram
 
-**Not built yet.** PRD.md, build plan Phase 1, step 10. Until then, don't start this skill by yourself; if the user runs it, tell them it isn't available yet and stop.
+**Not built yet.** PRD.md, build plan Phase 5, step 3. Until then, don't start this skill by yourself; if the user runs it, tell them it isn't available yet and stop.

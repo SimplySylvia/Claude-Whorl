@@ -26,11 +26,13 @@ Every finding must be prefixed with exactly one of these tags:
   - Breaking bash 3.2 (macOS system bash): `declare -A`, `mapfile`, `${var,,}`, `|&`.
   - Unquoted paths, or paths matched with forward slashes only (a hook gets backslash paths on Windows).
   - A hook that misreads its stdin JSON (missing field, no `jq` guard) or exits non-zero by accident, blocking the user's tool call or Stop.
-  - A Stop or SubagentStop hook that can block more than once (missing the `stop_hook_active` guard).
+  - A Stop hook that blocks at all (Whorl reports, it never holds a turn), or a SubagentStop hook that can block more
+    than once (missing the `stop_hook_active` guard).
   - A PostToolUse hook that does slow graph work on the turn path instead of async.
 - **Skills and agents (Markdown):**
   - A skill's `steps.md` and its `SKILL.md` drifting apart.
-  - An agent whose tool list allows more than its role in PRD.md (the Auditor never edits; the Fixer works only in a worktree).
+  - An agent whose tool list allows more than its role in PRD.md (the Auditor never edits).
+  - Anything that edits the user's code, proposes a change to it, or tells Claude to make one: an agent or skill with Edit or Write on the repo, a finding that says what to write instead, a hook message that asks for a fix.
 - **Viewer (`viewer/`):**
   - A behavior change from `prototype/whorl-demo-v4.html` (layout, shortcuts, gestures, zoom, routing, motion timing) not called for by PRD.md.
   - A look that isn't the design system's: a raw color, font, radius or shadow outside `viewer/src/design/`, or a demo style that PRD.md's "Look" table replaces (from Phase 0, step 6 on; step 4 keeps the demo's styles on purpose).

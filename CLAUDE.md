@@ -8,6 +8,7 @@ Read PRD.md before any change. The UI has two references. Look: the Exocortex de
 - No top-level bin/. CLI lives in engine/; skills call it by path.
 - Every rule ships with fire and nofire fixtures. Rule ids are WH###.
 - Follow Claude-Quorum conventions for manifests, hooks, skills (SKILL.md + steps.md) and evals.
+- Whorl surfaces issues. It never edits code, runs a fix or suggests one (PRD.md, "Whorl surfaces, it does not fix").
 - Work one PRD build-plan step per PR. Do not start a phase before its gate passes.
 
 ## Checks
