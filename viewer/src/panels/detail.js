@@ -1,0 +1,96 @@
+import { $, esc } from '../core/dom.js';
+import { S } from '../core/state.js';
+import { F, G, MARKS, RULES } from '../data/index.js';
+import { logoTag } from '../map/icons.js';
+import { severityIcon } from '../map/severity.js';
+import {
+  SEVERITY_NAMES,
+  boxesIn,
+  findingsAt,
+  findingsBeneath,
+  isOpen,
+  severityOf,
+  status,
+  visible,
+} from '../model/findings.js';
+import { graphOf, graphsUnder, kids, layerName, parentsOf } from '../model/graph.js';
+import { LANGUAGES, LANGUAGE_LOGOS, logoFor, techOf } from '../model/tech.js';
+import { boxFacts } from './box-detail.js';
+import { runtimeEvidence } from './runtime.js';
+import { findingExcerpts } from './source.js';
+
+function citeButton(c) {
+  const gr = G[c[0]],
+    n = gr.nodes.find(m => m.id === c[1]);
+  return `<button class="cite" data-go="${c[0]}:${c[1]}">${esc(c[0])}#${esc(c[1])}</button><span class="sr"> (${esc(n ? n.label : '')})</span>`;
+}
+
+export function drawDetail() {
+  const f = F.find(x => x.id === S.sel);
+  if (f && visible(f) && S.drill) {
+    const sv = severityOf(f),
+      st = status(f),
+      R = RULES[f.rule],
+      gr = graphOf(S.cur);
+    let h = `<button class="back" data-act="back">‹ All findings</button><div class="dh">${severityIcon(sv.s)}<div style="flex:1"><h2>${esc(f.title)}</h2><p class="meta">${f.rule} · ${esc(f.file)} · id ${f.id}</p></div></div>`;
+    h += `<p style="display:flex;flex-wrap:wrap;gap:5px">${S.diff && f.isNew && st === 'open' ? '<span class="pill new">new on this branch</span>' : ''}${st !== 'open' ? `<span class="pill ${st === 'fixed' ? 'fixed' : 'base'}">${st}</span>` : ''}${f.beta ? '<span class="pill base">beta lens</span>' : ''}<span class="pill base" title="${esc(sv.expl)}">${SEVERITY_NAMES[sv.s]}${sv.unc ? ' (unconfirmed)' : ''}</span></p>`;
+    h += `<p class="note">Severity: ${esc(sv.expl)}.</p>`;
+    h += `<div class="stack" aria-label="This loop at each layer">${f.stack.map(([gid, ns], i) => `${i ? '<span aria-hidden="true">›</span>' : ''}<button data-stack="${gid}" aria-current="${gid === S.cur}"><small>${layerName(G[gid])}</small>${esc(G[gid].title)}</button>`).join('')}</div>`;
+    if (st === 'dismissed' && f.dismiss)
+      h += `<div class="fact"><div class="lab"><b>Dismissed</b> · ${esc(f.dismiss.by)}</div>${esc(f.dismiss.reason)}: ${esc(f.dismiss.note)}</div>`;
+    h += `<div class="fact"><div class="lab"><b>Fact</b><span class="pill base">script · deterministic</span><span>whorl rules run · ${f.rule}</span></div>
+   <p style="margin:4px 0;font-weight:600;font-size:14px">Why this fired</p><ol class="steps">${f.path.map((p, i) => `<li><button data-step="${i}" aria-pressed="${S.step === i}">${esc(p[2])}</button> <span class="meta">${esc(G[p[0]].title)}</span></li>`).join('')}</ol>
+   ${S.ov && MARKS[f.id] ? `<p style="margin:8px 0 0;font-weight:600;font-size:14px">Where in the code</p>${findingExcerpts(f)}<p class="note" style="margin:4px 0 0">Numbers match the steps above. Wavy: cause. Dotted: consequence. Dashed box: what is not there. Click a mark to light its step.</p>` : ''}
+   <p style="margin:8px 0 2px;font-weight:600;font-size:14px">Facts the rule matched</p><ul class="why">${f.why.map(w => `<li>${esc(w)}</li>`).join('')}</ul>
+   <details><summary>Why it might be wrong</summary><ul class="why">${R.lim.map(w => `<li>${esc(w)}</li>`).join('')}</ul></details></div>`;
+    h += runtimeEvidence(f);
+    const c = f.claude;
+    h += `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill ver-ok">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${esc(c.fp)}</p>` : ''}<p>${esc(c.text)}</p><p class="note">Cites ${c.cites.map(citeButton).join(', ')}</p></div>`;
+    h += `<div class="acts">`;
+    h += `<button class="go" data-act="handoff">Copy for Quorum</button>`;
+    h += `<button class="go2" data-act="ask">Ask Claude</button>`;
+    if (st === 'open' || st === 'baselined') h += `<button class="go2" data-act="dismiss">Dismiss…</button>`;
+    if (st === 'dismissed') h += `<button class="go2" data-act="restore">Restore</button>`;
+    h += `<button class="go2" data-act="mer">Copy Mermaid</button></div>`;
+    if (S.dis === f.id)
+      h += `<form class="pop" id="disf"><p style="margin:0 0 4px;font-weight:600">Why dismiss it?</p>${['False positive', 'Intended', 'Test-only code', "Won't fix"].map((r, i) => `<label><input type="radio" name="dr" value="${r}" ${i === 0 ? 'checked' : ''}> ${r}</label>`).join('')}<label for="dn" class="note">Note (the Auditor reads it on later runs)</label><textarea id="dn" placeholder="e.g. handled by the gateway's 10 s timeout"></textarea><div class="acts"><button class="go" type="submit">Dismiss</button><button class="go2" type="button" data-act="discancel">Cancel</button></div></form>`;
+    if (S.ask === f.id) {
+      const qa = f.qa || [];
+      h += `<div class="pop"><p style="margin:0 0 6px;font-weight:600">Ask Claude about this finding</p><div class="chips">${(qa.length ? qa.map(q => q[0]) : ['Is this finding real?', 'What calls this?', 'What breaks if I change it?']).map((q, i) => `<button class="chip" data-q="${i}" aria-pressed="${S.askA === i}">${esc(q)}</button>`).join('')}</div>`;
+      if (S.askA != null) {
+        const a = qa[S.askA];
+        h += a
+          ? `<div class="claude" style="margin:6px 0"><div class="lab"><b>Claude</b><span>main session · answers cite the graph</span></div><p>${esc(a[1])}</p><p class="note">Cites ${a[2].map(citeButton).join(', ')}</p></div>`
+          : `<p class="note">In the plugin this goes to your Claude Code session. Copy the prompt below and paste it there.</p>`;
+      }
+      h += `<button class="go2" data-act="copyask">Copy prompt for Claude Code</button></div>`;
+    }
+    $('detail').innerHTML = h;
+    return;
+  }
+  if (S.selNode) {
+    const gr = graphOf(S.cur),
+      n = gr.nodes.find(m => m.id === S.selNode);
+    if (n) {
+      const d = findingsAt(S.cur, n.id),
+        r = kids(n).length ? findingsBeneath(n) : null,
+        ps = parentsOf[kids(n)[0]] || [];
+      $('detail').innerHTML =
+        `<h2>${esc(n.label)}</h2><p class="meta">${esc(S.cur)}#${esc(n.id)}${n.sub ? ' · ' + esc(n.sub) : ''}${n.lines ? ' · lines ' + n.lines.join(', ') : ''}${n.mod ? ' · ' + esc(n.mod) : ''}</p>
+   <p>${d.length ? `In ${d.length} finding${d.length > 1 ? 's' : ''} at this layer: ` + d.map(x => `<button class="cite" data-f="${x.id}">${esc(x.title)}</button>`).join(', ') + '.' : 'No finding at this layer.'}${r ? ` Beneath it: ${r.high} high, ${r.med} medium.` : ''}</p>
+   ${(() => {
+     const t = techOf(S.cur, n);
+     if (!t) return '';
+     const L = LANGUAGES[t.l];
+     return `<div class="techs"><h3>Tech stack</h3><p class="meta">${LANGUAGE_LOGOS[t.l] ? logoTag(LANGUAGE_LOGOS[t.l]) : `<span class="ldot" style="background:${L[1]}"></span>`}${esc(L[0])} · ${esc(t.rt)}</p><ul class="tlist">${t.s.map(x => `<li>${logoFor(x) ? logoTag(logoFor(x)) : '<span class="lgt none"></span>'}${esc(x)}</li>`).join('')}</ul><p class="note">From the lockfiles and manifests the indexer reads (package.json, go.mod, pyproject.toml) and, for runtime and hosting, from Datadog service tags. <button class="linkb" data-itab="stack">Whole stack, across repos →</button></p></div>`;
+   })()}${ps.length > 1 ? `<p class="note">Its flow is shared by ${ps.length} systems.</p>` : ''}${boxFacts(S.cur, n)}
+   <div class="acts">${kids(n).length ? `<button class="go" data-enter="${esc(n.id)}">Open ${esc(G[kids(n)[0]].title)}</button>` : ''}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
+      return;
+    }
+  }
+  const gr = graphOf(S.cur),
+    here = F.filter(f => isOpen(f) && boxesIn(f, S.cur)),
+    below = F.filter(f => isOpen(f) && !boxesIn(f, S.cur) && f.stack.some(s => graphsUnder(S.cur).has(s[0])));
+  $('detail').innerHTML =
+    `<h2>${esc(gr.title)}</h2><p>${here.length ? `${here.length} finding${here.length > 1 ? 's' : ''} at this layer.` : 'No findings at this layer.'} ${below.length ? `${below.length} more beneath it: open a box with a red or amber badge.` : ''}</p><p class="note">Pick a finding to light its loop at every layer, or click a box to inspect it. Double-click or keep scrolling to go down a layer; Esc goes up.</p>`;
+}

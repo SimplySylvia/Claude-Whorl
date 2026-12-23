@@ -7,7 +7,8 @@ import { fileURLToPath } from 'node:url';
 const src = fileURLToPath(new URL('../../viewer/src/', import.meta.url));
 const read = name => fs.readFileSync(src + name, 'utf8');
 const list = (dir, ext) => fs.readdirSync(src + dir).filter(f => f.endsWith(ext)).sort().map(f => dir + f);
-const styles = list('styles/', '.css'), code = [...list('', '.js'), 'index.html'];
+const scripts = fs.readdirSync(src, { recursive: true }).filter(f => f.endsWith('.js')).map(f => f.replaceAll('\\', '/')).sort();
+const styles = list('styles/', '.css'), code = [...scripts, 'index.html'];
 
 /** Every match of `pattern`, as "file:line match". */
 const found = (files, pattern) => files.flatMap(file => read(file).split('\n').flatMap((line, i) => [...line.matchAll(pattern)].map(m => `${file}:${i + 1} ${m[0]}`)));
