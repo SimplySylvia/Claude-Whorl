@@ -52,8 +52,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: node tests
-        run: node --test tests/viewer/*.test.mjs
+      - name: Install
+        run: npm --prefix viewer ci && npm --prefix tests/viewer ci
+      - name: dist is up to date
+        run: npm --prefix viewer run check
+      - name: Install Chromium
+        run: cd tests/viewer && npx playwright install --with-deps chromium
+      - name: node tests + Playwright
+        run: npm --prefix tests/viewer test
 
   validate:
     name: claude plugin validate --strict
