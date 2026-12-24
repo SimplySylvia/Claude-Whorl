@@ -66,6 +66,8 @@ def test_a_call_in_one_file(code, lead):
         ("class B { f() {} } class A extends B { f() { super.f() } }", "A.f", "function a.ts B.f"),
         ("class B { f() {} } class A { constructor(private b: B) {} g() { this.b.f() } }", "A.g", "function a.ts B.f"),
         ("interface B {} class A { b: B; g() { this.b.f() } }", "A.g", "unresolved type not followed"),
+        ("class A { constructor() {} static g() { return new this() } }", "A.g", "function a.ts A.constructor"),
+        ("class A { static g() { return new this() } }", "A.g", "unresolved method not found"),
         ("class A extends A { g() { this.f() } }", "A.g", "unresolved method not found"),
     ],
 )
