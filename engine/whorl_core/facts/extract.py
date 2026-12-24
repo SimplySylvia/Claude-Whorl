@@ -6,10 +6,10 @@ from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, own_name
 from .notes import read_note
 from .seen import Seen
-from .syntax import dotted, text, token_hash, unquoted, unwrapped
+from .syntax import called, dotted, is_awaited, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 8
+VERSION = 9
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -336,14 +336,14 @@ class _Reader:
         loop : int or None
             The number of the loop it is in.
         """
-        called = node.child_by_field_name("function") or node.child_by_field_name("constructor")
-        if called is not None and called.type == "import":
+        what = called(node)
+        if what is not None and what.type == "import":
             given = node.child_by_field_name("arguments").named_children
             if given and given[0].type == "string":
                 self.imports.append({"from": unquoted(given[0]), "names": {}, "later": True})
             return
         how = "new" if node.type == "new_expression" else "call"
-        self._add_call(node, function, {"to": dotted(called), "how": how, "loop": loop})
+        self._add_call(node, function, {"to": dotted(what), "how": how, "loop": loop})
 
     def _add_call(self, node, function, call):
         """
@@ -358,10 +358,7 @@ class _Reader:
         call : dict
             ``to``, ``how`` and ``loop``.
         """
-        around = node.parent
-        while around is not None and around.type in ("parenthesized_expression", "non_null_expression"):
-            around = around.parent
-        call["await"] = around is not None and around.type == "await_expression"
+        call["await"] = is_awaited(node)
         number = self.call_numbers[node.id] = len(self.functions[function]["calls"])
         self.calls.setdefault(function, []).append((number, node))
         self.functions[function]["calls"].append(call)

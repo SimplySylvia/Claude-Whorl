@@ -1,7 +1,7 @@
 """WH005: a slow call that every turn of a loop makes in the same way, when once would do."""
 
 from ..facts.seen import Clue
-from ..facts.syntax import unwrapped
+from ..facts.syntax import called, is_awaited, unwrapped
 from ..facts.variables import FUNCTIONS
 from ..layout.loop import draw_loop
 from .boxes import box_at
@@ -34,7 +34,7 @@ def _look(seen):
             continue
         inside = [(at, call) for at, call in seen.calls.get(function, ()) if body.start_byte <= call.start_byte < body.end_byte]
         for at, call in inside:
-            waited = call.parent.type == "await_expression"
+            waited = is_awaited(call)
             sure = outside(call) == "asks" and (waited or chain(call)[-1].endswith("Sync"))
             if (sure or waited) and around(call) == loop and every_time(call, loop) and _is_same(call, loop, seen.variables):
                 if any(_may_change(other, call if sure else None) for _, other in inside):
@@ -61,7 +61,7 @@ def _may_change(call, asking):
     """
     what = outside(call)
     if what is None:
-        return call.parent.type == "await_expression" and not ASKS.match(chain(call)[-1])
+        return is_awaited(call) and not ASKS.match(chain(call)[-1])
     if what == "asks":
         return False
     place = chain(call)[:-1]
@@ -116,7 +116,7 @@ def _leads_to(node, call):
         Whether it is, or is the same call.
     """
     while call is not None and call != node:
-        call = unwrapped(call.child_by_field_name("function") or call.child_by_field_name("object"))
+        call = unwrapped(called(call) or call.child_by_field_name("object"))
     return call is not None
 
 

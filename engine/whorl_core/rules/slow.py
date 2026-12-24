@@ -2,7 +2,7 @@
 
 import re
 
-from ..facts.syntax import field, text, unwrapped
+from ..facts.syntax import called, field, text, unwrapped
 from ..facts.variables import FUNCTIONS
 
 STORES = re.compile(r"(prisma|repository|repo|db|database|redis|knex|pool|mongo|mongoose|clickhouse|drizzle|kysely|trx|tx|dao)$", re.I)
@@ -60,7 +60,7 @@ def chain(call):
     while node is not None:
         node = unwrapped(node)
         if node.type in ("call_expression", "new_expression"):
-            node = node.child_by_field_name("function") or node.child_by_field_name("constructor")
+            node = called(node)
         elif node.type == "member_expression":
             names.append(field(node, "property"))
             node = node.child_by_field_name("object")

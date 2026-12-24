@@ -1,7 +1,7 @@
 """Which variable a name in a file stands for, and what the file does to it."""
 
 from .modules import names_in
-from .syntax import WRAPPERS, text, unwrapped
+from .syntax import WRAPPERS, called, text, unwrapped
 
 FUNCTIONS = {
     "function_declaration",
@@ -322,7 +322,7 @@ def _is_changed_inside(name):
         return parent.child_by_field_name("left") == node
     if parent.type == "unary_expression":
         return parent.child_by_field_name("operator").type == "delete"
-    return parent.type == "update_expression" or (parent.type == "call_expression" and parent.child_by_field_name("function") == node)
+    return parent.type == "update_expression" or (parent.type == "call_expression" and called(parent) == node)
 
 
 def _is_plain_type(node):

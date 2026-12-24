@@ -50,6 +50,8 @@ def functions(code, language="ts"):
         ("const load = () => 1", ["load"]),
         ("const load = (() => 1) as Loader", ["load"]),
         ("const save = useCallback(() => {}, [])", ["save"]),
+        ("const stop = bus.on('open', () => stop())", ["<on>"]),
+        ("const done = await run(() => 1)", ["<run>"]),
         ("items.map(x => x)", ["<map>"]),
         ("export default () => {}", ["default"]),
         ("export default function main() {}", ["main"]),
@@ -80,6 +82,7 @@ def test_a_function_in_jsx_is_named_for_its_attribute():
     [
         ("stripe.charges.create(1)", {"to": "stripe.charges.create", "how": "call", "await": False}),
         ("await db?.query('x')", {"to": "db.query", "how": "call", "await": True}),
+        ("await db.get<Row<number>>(1)", {"to": "db.get", "how": "call", "await": True}),
         ("await (load())!", {"to": "load", "how": "call", "await": True}),
         ("new Queue('orders')", {"to": "Queue", "how": "new", "await": False}),
         ("(client as any).send()", {"to": "client.send", "how": "call", "await": False}),

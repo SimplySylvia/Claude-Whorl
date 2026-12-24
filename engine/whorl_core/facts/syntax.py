@@ -79,6 +79,47 @@ def unwrapped(node):
     return node
 
 
+def called(call):
+    """
+    Find what a call calls.
+
+    Parameters
+    ----------
+    call : tree_sitter.Node
+        The call.
+
+    Returns
+    -------
+    tree_sitter.Node or None
+        The part before the brackets. The grammar takes ``await load<Row>(id)`` for a call of ``await load``, and this gives ``load``.
+    """
+    node = call.child_by_field_name("function") or call.child_by_field_name("constructor")
+    return node.named_children[0] if node is not None and node.type == "await_expression" else node
+
+
+def is_awaited(call):
+    """
+    Tell whether the code waits for what a call gives.
+
+    Parameters
+    ----------
+    call : tree_sitter.Node
+        The call.
+
+    Returns
+    -------
+    bool
+        Whether it does, also when the call has types, as in ``await load<Row>(id)``.
+    """
+    before = call.child_by_field_name("function")
+    if before is not None and before.type == "await_expression":
+        return True
+    around = call.parent
+    while around is not None and around.type in ("parenthesized_expression", "non_null_expression"):
+        around = around.parent
+    return around is not None and around.type == "await_expression"
+
+
 def dotted(node):
     """
     Write what a call calls as names joined by dots.

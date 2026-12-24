@@ -1,7 +1,7 @@
 """WH006: a loop over a list that goes through the whole list again for each item."""
 
 from ..facts.seen import Clue
-from ..facts.syntax import dotted, field, text, unwrapped
+from ..facts.syntax import called, dotted, field, text, unwrapped
 from ..facts.variables import FUNCTIONS, within
 from ..layout.loop import draw_loop
 from .boxes import box_at
@@ -101,10 +101,10 @@ def _list_of(call):
     tree_sitter.Node or None
         ``rows`` for ``rows.find(…)``. None when the call does something else.
     """
-    called = unwrapped(call.child_by_field_name("function"))
-    if called is None or called.type != "member_expression" or field(called, "property") not in GOES_THROUGH:
+    what = unwrapped(called(call))
+    if what is None or what.type != "member_expression" or field(what, "property") not in GOES_THROUGH:
         return None
-    return unwrapped(called.child_by_field_name("object"))
+    return unwrapped(what.child_by_field_name("object"))
 
 
 def _hits(db):
