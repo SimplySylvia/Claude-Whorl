@@ -82,7 +82,7 @@ its README. A test's name says what it checks, so a test needs no more than that
 ## Rules
 
 - **Every rule ships with fixtures.** A rule `WH###` comes with `fire` and `nofire` files under
-  `engine/rules/fixtures/WH###/`.
+  `engine/rules/fixtures/WH###/`. The rule is one file in `engine/whorl_core/rules/`, and is found by its name.
 - **The Shopfront data is generated.** `fixtures/shopfront/from-demo.mjs` writes both files from the demo's sample data.
   Change the script, not the JSON.
 - **Deterministic output.** The same commit gives byte-identical `graph.json` and `findings.json`.
