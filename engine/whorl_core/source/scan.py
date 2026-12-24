@@ -5,6 +5,7 @@ from concurrent.futures import ProcessPoolExecutor
 
 from .. import facts
 from ..packages import ready
+from ..rules.registry import LOOKS
 from .cache import keep, recall
 from .files import code_files, holds, language
 
@@ -137,7 +138,7 @@ def read_file(job):
             code = file.read()
     except OSError:
         code = b""
-    found = facts.extract(code, language(path))
+    found = facts.extract(code, language(path), LOOKS)
     if holds(code, blob):  # not when the file was saved again after it was listed
         keep(blob, language(path), found)
     return found

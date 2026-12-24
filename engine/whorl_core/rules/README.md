@@ -8,8 +8,9 @@
 | [`dismissed.py`](dismissed.py) | Keeps what people say about findings that are wrong or meant |
 | [`switch.py`](switch.py) | Turns a rule on or off in that file |
 | [`rule.py`](rule.py) | What a rule is, and what it says when it fires |
+| [`clues.py`](clues.py) | Gets back what a rule saw while the code was read |
 | [`severity.py`](severity.py) | How serious a finding is |
-| [`boxes.py`](boxes.py) | Finds the box that a line is drawn in |
+| [`boxes.py`](boxes.py) | Finds the picture and the box that a line is drawn in |
 | [`turns.py`](turns.py) | What the rules about loops that never end have in common |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
 | [`wh002.py`](wh002.py) | A loop whose condition nothing can change |
@@ -21,12 +22,16 @@ the cause. It also carries the reasons it might be wrong.
 
 **Severity** starts at the rule's own level. It is one lower in a test, and one lower when the rule isn't sure.
 
-**A finding keeps its id** (`wh-` and 12 digits) while its loop stays the same, also when the code moves. The id is made of the rule,
-the loop and the loop's code.
+**A finding keeps its id** (`wh-` and 12 digits) while its loop or function stays the same, also when the code moves. The id is made
+of the rule, the loop or function, and its code. A rule about a small part of a function can say so, and then only that part counts.
 
 **To add a rule,** write `wh###.py` here with a `RULE`, and put `fire.ts` and `nofire.ts` in
-[`../../rules/fixtures/WH###/`](../../rules/). Nothing else lists the rules, so there is nothing else to change. A rule that needs to
-know something new about the code also needs it read in [`../facts/`](../facts/) and kept in [`../store/`](../store/).
+[`../../rules/fixtures/WH###/`](../../rules/). Nothing else lists the rules, so there is nothing else to change.
+
+**A rule can look at the code itself** when the map doesn't hold what it needs. It gives its `RULE` a `look`, which gets every file once,
+taken apart into functions, loops, calls and variables, and yields a `Clue` for what it sees. `clues(db, "WH###")` gives them back when
+the rule runs on the whole map. `wh002.py` is a short example. Clues are kept like all other facts, so only files that changed are looked
+at again, and a change to a rule makes every file be looked at again by itself.
 
 **A team sets the rules** in `.whorl/config.toml`, which it commits:
 
@@ -44,8 +49,8 @@ or leave it on unnoticed.
 
 **A person corrects a finding** with `engine/whorl dismiss wh-290b6d918640 --reason false-positive --note "…"`. The reason is
 `false-positive`, `intended`, `test-only`, `wont-fix`, or `other` with a note. It is kept in `.whorl/dismissed.json`, which the team
-commits, with the name git has for the person. The finding stays away when the code around it moves. It comes back when the code of its
-loop changes, and then says what was said before. `engine/whorl rules` counts the false positives of each rule.
+commits, with the name git has for the person. The finding stays away when the code around it moves. It comes back when that code
+changes, and then says what was said before. `engine/whorl rules` counts the false positives of each rule.
 
 A comment does the same for one place. It goes on the line of the cause or the loop's first line, or right above one of them:
 

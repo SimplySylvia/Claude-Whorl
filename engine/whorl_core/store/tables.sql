@@ -69,6 +69,18 @@ CREATE TABLE notes (
 );
 CREATE INDEX notes_by_file ON notes (file);
 
+-- What a rule saw in the code that the rest of the map doesn't hold.
+CREATE TABLE clues (
+  rule TEXT NOT NULL,
+  node TEXT NOT NULL,              -- the function it is in
+  number INTEGER NOT NULL,         -- its place among everything the rules saw in the file
+  loop INTEGER,                    -- the number of the loop it is about, in that function
+  data TEXT NOT NULL,              -- JSON: what it saw, in the rule's own words
+  lines TEXT NOT NULL,             -- JSON: the lines it is about
+  PRIMARY KEY (rule, node, number)
+) WITHOUT ROWID;
+CREATE INDEX clues_by_node ON clues (node);
+
 CREATE TABLE loops (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,              -- iteration, retry, poll, pagination, recursion or other
@@ -78,8 +90,6 @@ CREATE TABLE loops (
   written TEXT,                    -- for, for-of, for-in, while or do. NULL for a recursion
   async INTEGER NOT NULL,
   hash TEXT NOT NULL,              -- changes when its code does, not when it moves. Empty for a recursion
-  fixed TEXT NOT NULL,             -- JSON: what its condition reads, when nothing can change it while the loop runs
-  changes TEXT NOT NULL,           -- JSON: the numbers of the calls that change the list it goes over, and whether that is sure
   dead TEXT NOT NULL,              -- JSON: the code in it that can never run, why, and where
   first_line INTEGER,
   last_line INTEGER,

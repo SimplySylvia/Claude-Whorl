@@ -1,16 +1,15 @@
 """Turn one file's code into facts."""
 
 from .blocks import loop_blocks
-from .changes import changes
 from .classes import read_class
-from .conditions import fixed
 from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, own_name
 from .notes import read_note
+from .seen import Seen
 from .syntax import dotted, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 7
+VERSION = 8
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -21,7 +20,7 @@ TOP = "<file>"
 """The name of the code outside every function, which runs when the file is loaded."""
 
 
-def extract(code, language):
+def extract(code, language, looks=None):
     """
     Read the facts in a file.
 
@@ -31,6 +30,8 @@ def extract(code, language):
         What the file holds.
     language : str
         ``ts`` or ``tsx``.
+    looks : dict of str to collections.abc.Callable, optional
+        What rules look for, by the rule's id. Each gets a `seen.Seen` and yields a `seen.Clue` for what it sees.
 
     Returns
     -------
@@ -47,7 +48,7 @@ def extract(code, language):
     grammar = tree_sitter_typescript.language_tsx() if language == "tsx" else tree_sitter_typescript.language_typescript()
     parser = tree_sitter.Parser(tree_sitter.Language(grammar))
     root = parser.parse(code.replace(b"\r\n", b"\n")).root_node
-    return _Reader(root).read()
+    return _Reader(root).read(looks or {})
 
 
 class _Reader:
@@ -77,6 +78,8 @@ class _Reader:
         As `notes.read_note` writes them.
     note_lines : list of list of int
         The first and last line of each.
+    places : list of tuple of (str, tree_sitter.Node)
+        Each function's full name, with its code.
     loops : list of tuple of (str, tree_sitter.Node)
         Each loop, with the function it is in.
     numbers : dict of int to int
@@ -89,15 +92,20 @@ class _Reader:
 
     def __init__(self, root):
         self.root = root
-        self.functions, self.lines = {}, {}
+        self.functions, self.lines, self.places = {}, {}, []
         self.imports, self.passed_on, self.exports = [], [], {}
         self.repeats, self.classes = {}, {}
         self.notes, self.note_lines = [], []
         self.loops, self.numbers, self.call_numbers, self.calls = [], {}, {}, {}
 
-    def read(self):
+    def read(self, looks):
         """
         Walk the tree in the order the code is written.
+
+        Parameters
+        ----------
+        looks : dict of str to collections.abc.Callable
+            As in `extract`.
 
         Returns
         -------
@@ -120,17 +128,15 @@ class _Reader:
                 self.note_lines.append([node.start_point.row + 1, node.end_point.row + 1])
             inside = self._visit(node, function, prefix, loop)
             waiting.extend((child, *inside) for child in reversed(node.named_children))
-        variables = Variables(self.root)
         for function, node in self.loops:
             fact = self.functions[function]["loops"][self.numbers[node.id]]
             fact["hash"] = token_hash(node)
             fact["blocks"], lines, fact["dead"], dead_lines = loop_blocks(node, self.numbers)
-            fact["fixed"] = fixed(node, variables)
-            fact["changes"] = changes(node, self.calls.get(function, ()), variables)
             self.lines[function]["blocks"].append(lines)
             self.lines[function]["dead"].append(dead_lines)
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
+        clues, clue_lines = self._clues(looks)
         return {
             "functions": self.functions,
             "classes": self.classes,
@@ -139,9 +145,36 @@ class _Reader:
             "passed_on": self.passed_on,
             "broken": self.root.has_error,
             "notes": self.notes,
+            "clues": clues,
             "lines": self.lines,
             "note_lines": self.note_lines,
+            "clue_lines": clue_lines,
         }
+
+    def _clues(self, looks):
+        """
+        Let the rules look at the file.
+
+        Parameters
+        ----------
+        looks : dict of str to collections.abc.Callable
+            As in `extract`.
+
+        Returns
+        -------
+        clues : list of dict
+            What each saw: ``rule``, ``function``, ``loop`` and ``data``.
+        lines : list of list of int
+            The lines each is about.
+        """
+        loops = [(function, self.numbers[node.id], node) for function, node in self.loops]
+        seen = Seen(self.root, self.places, loops, self.calls, Variables(self.root))
+        clues, lines = [], []
+        for rule, look in looks.items():
+            for clue in look(seen):
+                clues.append({"rule": rule, "function": clue.function, "loop": clue.loop, "data": clue.data})
+                lines.append(list(clue.lines))
+        return clues, lines
 
     def _visit(self, node, function, prefix, loop):
         """
@@ -236,6 +269,7 @@ class _Reader:
             "loops": [],
         }
         at = [node.start_point.row + 1, node.end_point.row + 1]
+        self.places.append((name, node))
         self.lines[name] = {"at": at, "calls": [], "loops": [], "blocks": [], "dead": []}
         return name
 

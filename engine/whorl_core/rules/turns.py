@@ -59,4 +59,4 @@ def every_turn(db, loop, problem, why):
             path.append((box, f"{boxes[box]['label']} leads back to the start"))
             marks.append({"line": boxes[box]["lines"][-1], "kind": "effect", "step": len(path), "note": f"back to L{first}"})
     marks.append({"line": first, "end_line": last, "kind": "span"})
-    return Hit(loop, picture, path, [line.replace("{head}", f"{head['label']} (L{first})") for line in why], marks)
+    return Hit(picture, path, [line.replace("{head}", f"{head['label']} (L{first})") for line in why], marks)

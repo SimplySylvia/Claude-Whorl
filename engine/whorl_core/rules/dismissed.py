@@ -17,7 +17,7 @@ REASONS = {
 """Why a finding can be dismissed, and how that is written."""
 
 FIELDS = ("rule", "loop", "at", "reason", "note", "by")
-"""What is kept of each."""
+"""What is kept of each. ``loop`` is the picture it is on, which is a function's when it isn't about a loop."""
 
 
 class BadDismissal(Exception):
@@ -84,7 +84,8 @@ def dismiss(root, finding, reason, note, by):
     if reason == "other" and not note.strip():
         raise BadDismissal("Say why in a note, with --note")
     file = finding["at"].rpartition(":")[0]  # no line, since it would be wrong after the next change
-    said = {"rule": finding["rule"], "loop": finding["loop"], "at": file, "reason": reason, "note": note.strip(), "by": by}
+    said = {"rule": finding["rule"], "loop": finding["stack"][-1]["graph"], "at": file}
+    said.update(reason=reason, note=note.strip(), by=by)
     _write(root, {**read_dismissed(root), finding["id"]: said})
 
 

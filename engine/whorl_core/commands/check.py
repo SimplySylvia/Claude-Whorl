@@ -87,7 +87,7 @@ def _print(finding, limits, dismissed):
         print(f"  Dismissed by {said['by']}: {said['reason']}" + (f". {said['note']}" if said["note"] else ""))
         return
     for said in dismissed.values():
-        if (said["rule"], said["loop"]) == (finding["rule"], finding["loop"]):
+        if (said["rule"], said["loop"]) == (finding["rule"], finding["stack"][-1]["graph"]):
             note = f" ({said['note']})" if said["note"] else ""
             before = f"Dismissed before by {said['by']} as {REASONS[said['reason']]}{note}"
-            print(f"  {before}, and the loop's code has changed since.")
+            print(f"  {before}, and its code has changed since.")

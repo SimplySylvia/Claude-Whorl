@@ -7,7 +7,9 @@ import pytest
 
 from whorl_core.layout.function import draw_function
 from whorl_core.layout.loop import draw_loop
+from whorl_core.rules.boxes import call_box, function_picture
 from whorl_core.rules.registry import RULES
+from whorl_core.rules.rule import Hit
 from whorl_core.rules.run import check
 from whorl_core.store.update import update
 
@@ -76,7 +78,7 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(found, rule):
     assert len({finding["id"] for finding in result["findings"]}) == len(result["findings"])
     for finding in result["findings"]:
         assert any(mark["kind"] == "cause" for mark in finding["marks"])
-        assert [stop["graph"][:3] for stop in finding["stack"]] == ["fn-", "lp-"]
+        assert [stop["graph"][:3] for stop in finding["stack"]] in (["fn-", "lp-"], ["fn-"])
         for stop in finding["stack"]:
             draw = draw_function if stop["graph"].startswith("fn-") else draw_loop
             boxes = {box["id"] for box in draw(db, stop["graph"][3:])["nodes"]}
@@ -106,3 +108,32 @@ def test_a_dismissed_finding_still_fits_the_format(found):
     [finding] = result["findings"]
     assert (finding["status"], finding["dismiss"]["note"]) == ("dismissed", "a worker")
     jsonschema.validate(result, json.loads((ENGINE / "schema" / "findings.schema.json").read_text()))
+
+
+def test_an_id_of_a_small_part_of_a_function_follows_only_that_part(found, monkeypatch):
+    """Two hits on the same code in one function still get ids of their own."""
+    def hits(db):
+        """
+        Hit every call to ``bad``.
+
+        Parameters
+        ----------
+        db : sqlite3.Connection
+            The store.
+
+        Yields
+        ------
+        whorl_core.rules.rule.Hit
+            One for each.
+        """
+        for node, line in db.execute("SELECT caller, line FROM calls WHERE name = 'bad' ORDER BY number").fetchall():
+            picture = function_picture(db, node)
+            yield Hit(picture, [(call_box(picture, line)["id"], "bad")], ["bad"], [{"line": line, "kind": "cause"}], code="bad")
+
+    monkeypatch.setattr("whorl_core.rules.run.RULES", [RULES[0]._replace(hits=hits)])
+    before, after = (
+        [finding["id"] for finding in found({"a.ts": f"export function f() {{\n {code} \n}}"})[1]["findings"]]
+        for code in ("bad(1)\nbad(2)", "good()\nbad(1)\nbad(2)")
+    )
+    assert before == after
+    assert len(set(before)) == 2
