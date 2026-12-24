@@ -69,6 +69,7 @@ CREATE TABLE loops (
   async INTEGER NOT NULL,
   fixed TEXT NOT NULL,             -- JSON: what its condition reads, when nothing can change it while the loop runs
   changes TEXT NOT NULL,           -- JSON: the numbers of the calls that change the list it goes over, and whether that is sure
+  dead TEXT NOT NULL,              -- JSON: the code in it that can never run, why, and where
   first_line INTEGER,
   last_line INTEGER,
   blocks TEXT NOT NULL,            -- JSON: its blocks and the ways between them, with lines

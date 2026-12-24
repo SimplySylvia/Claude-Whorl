@@ -34,7 +34,7 @@ Each function has:
 | `named` | Whether it can call itself by a name that nothing outside knows |
 | `names` | The names it makes itself, so a call to one of them isn't taken for an import |
 | `calls` | `to`, such as `stripe.charges.create`; `how`: `call`, `new` or `jsx`; `loop`, the number of the loop it is in; `await` |
-| `loops` | `kind`; `in`, the number of the loop around it; `await`, for `for await`; `blocks`; `fixed`, the variables its condition reads when nothing can change them while it runs, else empty; `changes`, the numbers of the calls that change the list it goes over, and whether that is `sure` |
+| `loops` | `kind`; `in`, the number of the loop around it; `await`, for `for await`; `blocks`; `fixed`, the variables its condition reads when nothing can change them while it runs, else empty; `changes`, the numbers of the calls that change the list it goes over, and whether that is `sure`; `dead`, the code in it that can never run, and why |
 
 A block has a `kind` (`head`, `step`, `if`, `switch`, `try`, or `loop` for a loop inside), the `text` it decides on, and `next`: each place it can go
 and how. A place is the number of a block, or `out`, `return` or `throw`. Block 0 is the head, so a way to 0 is another turn.

@@ -3,6 +3,7 @@
 import json
 
 from ..layout.loop import draw_loop
+from .boxes import box_at
 from .rule import Hit, Rule
 
 
@@ -60,32 +61,12 @@ def _hit(db, loop, calls, confidence):
     path = [(head["id"], f"{head['label']} goes over {name}")]
     marks = [{"line": first, "kind": "effect", "step": 1, "note": f"goes over {name}"}]
     for called, line in calls:
-        path.append((_box_at(picture, line)["id"], f"{called}() changes it"))
+        path.append((box_at(picture, line)["id"], f"{called}() changes it"))
         marks.append({"line": line, "kind": "cause", "step": len(path), "note": f"changes {name}"})
     marks.append({"line": first, "end_line": last, "kind": "span"})
     why = [f"{head['label']} (L{first}) reads {name} itself on every turn, not a copy of it."]
     why += [f"{called}() (L{line}) moves or takes away items, and the loop goes on after it." for called, line in calls]
     return Hit(loop, picture, path, why, marks, confidence)
-
-
-def _box_at(picture, line):
-    """
-    Find the box that a line of a loop is drawn in.
-
-    Parameters
-    ----------
-    picture : dict
-        The loop's picture.
-    line : int
-        The line.
-
-    Returns
-    -------
-    dict
-        The smallest box that has it. The loop's head when none does.
-    """
-    boxes = [box for box in picture["nodes"][1:] if box.get("lines") and box["lines"][0] <= line <= box["lines"][-1]]
-    return min(boxes, key=lambda box: box["lines"][-1] - box["lines"][0], default=picture["nodes"][1])
 
 
 RULE = Rule(

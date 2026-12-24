@@ -58,11 +58,12 @@ def add_file(db, path, facts, leads):
         for number, (loop, loop_id) in enumerate(zip(function["loops"], loop_ids(path, name, function["loops"]))):
             blocks = [{**block, "lines": at} for block, at in zip(loop["blocks"], lines["blocks"][number])]
             kind, waits = kind_of(function, number, inner), int(is_async(function, number))
-            said = _json(loop["fixed"]), _json(loop["changes"]), *lines["loops"][number], _json(blocks)
+            dead = [{**code, "lines": at} for code, at in zip(loop["dead"], lines["dead"][number], strict=True)]
+            said = _json(loop["fixed"]), _json(loop["changes"]), _json(dead), *lines["loops"][number], _json(blocks)
             loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, *said, "[]"))
     db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
 
 
 def _around(functions, name):
@@ -133,8 +134,8 @@ def write_circles(db, find):
     rows = []
     for circle in find(calls):
         any_waits = int(not waits.isdisjoint(circle))
-        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "[]", "[]", None, None, "[]", _json(circle)))
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "[]", "[]", "[]", None, None, "[]", _json(circle)))
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
 
 
 def _json(value):
