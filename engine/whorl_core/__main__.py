@@ -3,13 +3,14 @@
 import argparse
 import sys
 
+from .commands import check as check_command
 from .commands import facts as facts_command
 from .commands import map as map_command
 from .commands import open as open_command
 from .commands import scan as scan_command
 from .commands import validate as validate_command
 
-COMMANDS = (map_command, open_command, scan_command, facts_command, validate_command)
+COMMANDS = (map_command, check_command, open_command, scan_command, facts_command, validate_command)
 
 
 def main(argv=None):

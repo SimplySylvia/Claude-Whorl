@@ -48,7 +48,8 @@ def add_file(db, path, facts, leads):
         lines, node = facts["lines"][name], node_id(path, name)
         around = _around(facts["functions"], name)
         made = (around and node_id(path, around), function["loop"], function["handed"])
-        nodes.append((node, "function", path, name, function["hash"], int(function["async"]), *lines["at"], *made))
+        marks = (int(function["async"]), int(function["generator"]))
+        nodes.append((node, "function", path, name, function["hash"], *marks, *lines["at"], *made))
         for number, (call, lead) in enumerate(zip(function["calls"], leads[name])):
             target = node_id(lead.file, lead.name) if lead.kind == "function" else None
             said = (call["to"], call["how"], int(call["await"]), call["loop"], lines["calls"][number])
@@ -58,7 +59,7 @@ def add_file(db, path, facts, leads):
             blocks = [{**block, "lines": at} for block, at in zip(loop["blocks"], lines["blocks"][number])]
             kind, waits = kind_of(function, number, inner), int(is_async(function, number))
             loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, *lines["loops"][number], _json(blocks), "[]"))
-    db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
+    db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
     db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
 
