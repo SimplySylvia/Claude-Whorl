@@ -177,7 +177,8 @@ def _is_guarded(code):
     """
     flags = re.findall(r"^\s*([\w.]+)\s*=\s*(?!false|null|undefined|=)\S", code, re.M)
     flags += re.findall(r"([\w.]+)\.add\(", code)
-    return ONE_AT_A_TIME.search(code) is not None or any(re.search(rf"if\s*\([^{{]*(?<![\w.]){re.escape(flag)}\b", code) for flag in flags)
+    looks = [rf"if\s*\([^{{]*(?<![\w.]){re.escape(flag)}\b" for flag in flags]
+    return ONE_AT_A_TIME.search(code) is not None or any(re.search(look, code) for look in looks)
 
 
 def _may_be_stopped(loop, variables):
@@ -238,7 +239,8 @@ def _hits(db):
         else:
             picture = draw_loop(db, clue.loop)
             head = picture["nodes"][1]["id"]
-            path = [(head, "looks"), (box_at(picture, second)["id"], "waits a while"), (head, "looks again, for ever if it must")]
+            path = [(head, "looks"), (box_at(picture, second)["id"], "waits a while")]
+            path.append((head, "looks again, for ever if it must"))
             marks = [{"line": first, "kind": "cause", "step": 3, "note": "never gives up"}]
             marks.append({"line": second, "kind": "effect", "step": 2, "note": "waits once more"})
             why = [f"Nothing that ends the loop on L{first} counts, looks at the clock or can be set from outside."]
