@@ -13,6 +13,7 @@
 | [`boxes.py`](boxes.py) | Finds the picture and the box that a line is drawn in |
 | [`turns.py`](turns.py) | What the rules about loops that never end have in common |
 | [`lists.py`](lists.py) | What the rules about loops over a list have in common |
+| [`retries.py`](retries.py) | What the rules about trying again have in common |
 | [`slow.py`](slow.py) | Tells which calls reach outside the program, by their names |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
 | [`wh002.py`](wh002.py) | A loop whose condition nothing can change |
@@ -23,7 +24,10 @@
 | [`wh007.py`](wh007.py) | A loop that tries again after a failure and never says that anything failed |
 | [`wh008.py`](wh008.py) | Functions that call themselves again on every way through |
 | [`wh009.py`](wh009.py) | A function that nothing uses |
+| [`wh012a.py`](wh012a.py) | A loop that tries again for ever |
+| [`wh012b.py`](wh012b.py) | A loop that tries the same thing again without waiting |
 | [`wh015.py`](wh015.py) | One query or request for each item of a list |
+| [`wh016.py`](wh016.py) | A retry with no time limit on its request, or with the same waits for everybody |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.
