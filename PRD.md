@@ -171,7 +171,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH003 | Collection mutated while iterating | L3 | Med | Python, not ast-grep: it has to know that two names stand for the same list, and that no `break` or `return` follows | 1 |
 | WH004 | Dead branch | L3 | Low | Constant condition, or code after return/throw | 1 |
 | WH005 | Loop-invariant expensive call | L3 | Med | A query, request or file read, also through the repo's own functions; nothing in it changes between turns, and nothing in the loop changes the answer | 1 |
-| WH006 | Nested loop over the same collection | L3 | Low | ast-grep | 1 |
+| WH006 | Nested loop over the same collection | L3 | Low | Python: the same list by name and scope, gone through from the start inside its own loop. Quiet when each pair is compared once | 1 |
 | WH007 | Swallowed error in a retry loop | L3 | High | catch with no rethrow, log or counter | 1 |
 | WH008 | Recursion with no base case | L2 | High | Every path reaches the self-call | 1 |
 | WH009 | Unreachable function | L2 | Low | No inbound edge, not an entry or export | 1 |

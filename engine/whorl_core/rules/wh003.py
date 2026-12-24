@@ -1,19 +1,16 @@
 """WH003: a loop that changes the list it goes over, so a turn is skipped or done twice."""
 
-from ..facts.modules import names_in
 from ..facts.seen import Clue
 from ..facts.syntax import dotted, field, text, unwrapped
 from ..facts.variables import within
 from ..layout.loop import draw_loop
 from .boxes import box_at
 from .clues import clues
+from .lists import gone_over, root_name
 from .rule import Hit, Rule
 
 MOVES = {"splice", "shift", "unshift", "pop", "sort", "reverse"}
 """What a list can do that takes away or moves what is still to come. ``push`` adds to the end, and is often meant."""
-
-VIEWS = {"entries", "keys", "values"}
-"""What a list can give to go over it that still reads the list itself."""
 
 LEAVES = {"return_statement", "throw_statement"}
 """What always ends a loop that it is in."""
@@ -60,8 +57,8 @@ def _changes(loop, calls, variables):
         ``call``, the call's number, and ``sure``: whether it surely moves something that is still to come. A call is left out
         when the loop ends right after it, or makes up for it by moving its counter.
     """
-    gone_over, counters, by_index = _gone_over(loop)
-    if gone_over is None:
+    over, counters, by_index = gone_over(loop)
+    if over is None:
         return []
     found = []
     for number, call in calls:
@@ -69,11 +66,11 @@ def _changes(loop, calls, variables):
         if called is None or called.type != "member_expression" or field(called, "property") not in MOVES:
             continue
         changed = unwrapped(called.child_by_field_name("object"))
-        if not within(call, loop) or dotted(changed) != dotted(gone_over) or "?" in dotted(changed):
+        if not within(call, loop) or dotted(changed) != dotted(over) or "?" in dotted(changed):
             continue
-        if not variables.same(_root(changed), _root(gone_over)) or _ends_after(call, loop):
+        if not variables.same(root_name(changed), root_name(over)) or _ends_after(call, loop):
             continue
-        written = [*variables.written(_root(changed)), *(place for counter in counters for place in variables.written(counter))]
+        written = [*variables.written(root_name(changed)), *(place for counter in counters for place in variables.written(counter))]
         body = loop.child_by_field_name("body")
         if any(within(place, body) for place in written):
             continue
@@ -81,70 +78,6 @@ def _changes(loop, calls, variables):
         if sure is not None:
             found.append({"call": number, "sure": sure})
     return found
-
-
-def _gone_over(loop):
-    """
-    Find the list that a loop goes over from the front.
-
-    Parameters
-    ----------
-    loop : tree_sitter.Node
-        The loop.
-
-    Returns
-    -------
-    tuple of (tree_sitter.Node or None, list of tree_sitter.Node, bool)
-        The list, the names each turn gives a value to, and whether it goes by a counter. No list when it goes over
-        something else, such as a copy, and when a counter goes down.
-    """
-    nothing = None, [], False
-    if loop.type == "for_in_statement":
-        if not any(child.type == "of" for child in loop.children):
-            return nothing
-        over, left = unwrapped(loop.child_by_field_name("right")), loop.child_by_field_name("left")
-        if over.type == "call_expression":  # rows.entries()
-            called = unwrapped(over.child_by_field_name("function"))
-            if called.type != "member_expression" or field(called, "property") not in VIEWS:
-                return nothing
-            over = unwrapped(called.child_by_field_name("object"))
-        return (over, _names(left), False) if over.type in ("identifier", "member_expression") else nothing
-    if loop.type != "for_statement":
-        return nothing
-    step, condition = loop.child_by_field_name("increment"), _inner(loop.child_by_field_name("condition"))
-    if step is None or condition is None or condition.type != "binary_expression":
-        return nothing
-    counter = _counts_up(step)
-    end = unwrapped(condition.child_by_field_name("right"))
-    small = unwrapped(condition.child_by_field_name("left"))
-    if counter is None or text(small) != text(counter) or condition.child_by_field_name("operator").type != "<":
-        return nothing
-    if end.type != "member_expression" or field(end, "property") != "length":
-        return nothing
-    return unwrapped(end.child_by_field_name("object")), [counter], True
-
-
-def _counts_up(step):
-    """
-    Find the counter that the last part of a ``for`` moves one up.
-
-    Parameters
-    ----------
-    step : tree_sitter.Node
-        That part.
-
-    Returns
-    -------
-    tree_sitter.Node or None
-        The counter's name. None when it does anything else.
-    """
-    if step.type == "update_expression" and step.child_by_field_name("operator").type == "++":
-        counter = step.child_by_field_name("argument")
-    elif step.type == "augmented_assignment_expression" and text(step.child_by_field_name("right")) == "1":
-        counter = step.child_by_field_name("left") if step.child_by_field_name("operator").type == "+=" else None
-    else:
-        counter = None
-    return counter if counter is not None and counter.type == "identifier" else None
 
 
 def _sure(method, arguments, names, by_index):
@@ -256,67 +189,6 @@ def _broken_by(node):
     while node.type not in TAKES_BREAK:
         node = node.parent
     return node.id
-
-
-def _inner(node):
-    """
-    Look through the statement that the grammar puts around a ``for``'s condition.
-
-    Parameters
-    ----------
-    node : tree_sitter.Node or None
-        The condition.
-
-    Returns
-    -------
-    tree_sitter.Node or None
-        The value in it.
-    """
-    if node is not None and node.type == "expression_statement" and node.named_children:
-        node = node.named_children[0]
-    return unwrapped(node)
-
-
-def _names(pattern):
-    """
-    Find the places in a pattern that name a variable.
-
-    Parameters
-    ----------
-    pattern : tree_sitter.Node
-        A name, or a pattern that takes a value apart.
-
-    Returns
-    -------
-    list of tree_sitter.Node
-        The places.
-    """
-    named, waiting, found = set(names_in(pattern)), [pattern], []
-    while waiting:
-        node = waiting.pop()
-        if node.type in ("identifier", "shorthand_property_identifier_pattern") and text(node) in named:
-            found.append(node)
-        waiting.extend(node.named_children)
-    return found
-
-
-def _root(node):
-    """
-    Find the variable that a dotted name starts at.
-
-    Parameters
-    ----------
-    node : tree_sitter.Node
-        The name, such as ``this.rows`` or ``rows``.
-
-    Returns
-    -------
-    tree_sitter.Node
-        Its first part.
-    """
-    while node.type == "member_expression":
-        node = unwrapped(node.child_by_field_name("object"))
-    return node
 
 
 def _hits(db):
