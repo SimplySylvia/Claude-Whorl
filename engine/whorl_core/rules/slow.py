@@ -5,7 +5,7 @@ import re
 from ..facts.syntax import called, field, text, unwrapped
 from ..facts.variables import FUNCTIONS
 
-STORES = re.compile(r"(prisma|repository|repo|db|database|redis|knex|pool|mongo|mongoose|clickhouse|drizzle|kysely|trx|tx|dao)$", re.I)
+STORES = re.compile(r"(prisma|repository|repo|db|database|redis|knex|pool|mongo|mongoose|clickhouse|drizzle|kysely|trx|(?<!c)tx|dao)$", re.I)
 """Names of what gives access to a database or a cache."""
 
 WEB = re.compile(r"^(fetch|axios|got|ky|superagent|\$fetch|ofetch)$")

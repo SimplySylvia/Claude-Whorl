@@ -11,6 +11,7 @@ from whorl_core.rules.boxes import call_box, function_picture
 from whorl_core.rules.registry import RULES
 from whorl_core.rules.rule import Hit
 from whorl_core.rules.run import check
+from whorl_core.rules.settings import read_settings
 from whorl_core.store.update import update
 
 ENGINE = Path(__file__).resolve().parents[2]
@@ -37,7 +38,7 @@ def found(git, write):
 
     def run(files):
         """
-        Write the files and check them.
+        Write the files and check them with every rule on, also those that come switched off.
 
         Parameters
         ----------
@@ -49,9 +50,9 @@ def found(git, write):
         tuple of (sqlite3.Connection, dict)
             The store and the findings.
         """
-        write(files)
+        write({".whorl/config.toml": "[rules]\n" + "".join(f'{rule.id} = "on"\n' for rule in RULES), **files})
         db = update(git.root, print).db
-        return db, check(db)
+        return db, check(db, read_settings(git.root))
 
     return run
 

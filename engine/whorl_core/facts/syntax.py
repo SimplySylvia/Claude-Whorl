@@ -97,6 +97,26 @@ def called(call):
     return node.named_children[0] if node is not None and node.type == "await_expression" else node
 
 
+def given(call):
+    """
+    List what a call is given.
+
+    Parameters
+    ----------
+    call : tree_sitter.Node
+        The call.
+
+    Returns
+    -------
+    list of tree_sitter.Node
+        In order, without the comments between them.
+    """
+    handed = call.child_by_field_name("arguments")
+    if handed is None or handed.type != "arguments":
+        return []
+    return [part for part in handed.named_children if part.type != "comment"]
+
+
 def is_awaited(call):
     """
     Tell whether the code waits for what a call gives.

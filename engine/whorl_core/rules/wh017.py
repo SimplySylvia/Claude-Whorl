@@ -3,7 +3,7 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import text, unwrapped
+from ..facts.syntax import given, text, unwrapped
 from ..facts.variables import FUNCTIONS
 from .boxes import call_box, function_picture
 from .clues import clues
@@ -80,17 +80,17 @@ def _left(start, run, cleanup, variables):
     if names == ["setInterval"] or names in (["window", "setInterval"], ["globalThis", "setInterval"]):
         silent = cleanup != "trusted" and "clearInterval" not in text(run)
         return ("setInterval", False) if silent else None
-    stop, given = LISTENS.get(names[-1]), start.child_by_field_name("arguments").named_children
-    if stop is None or len(given) < 2 or start.parent.type != "expression_statement":
+    stop, handed = LISTENS.get(names[-1]), given(start)
+    if stop is None or len(handed) < 2 or start.parent.type != "expression_statement":
         return None
     if names[-1] == "addEventListener":
         if not LASTS.match(names[0]):
             return None
     elif len(names) < 2 or names[0] == "?" or variables.made_within(_root(start), run):
         return None
-    if len(given) > 2 and FOR_ONCE.search(text(given[2])[:300]):
+    if len(handed) > 2 and FOR_ONCE.search(text(handed[2])[:300]):
         return None
-    new = unwrapped(given[1]).type in FUNCTIONS and names[-1] == "addEventListener"
+    new = unwrapped(handed[1]).type in FUNCTIONS and names[-1] == "addEventListener"
     silent = cleanup != "trusted" and stop not in text(run)
     return (names[-1], new) if new or silent else None
 
@@ -132,11 +132,11 @@ def _cleanup(run):
     body = run.child_by_field_name("body")
     if body.type != "statement_block":
         return "trusted"
-    given = [part.named_children[0] for part in own_parts(run, {"return_statement"}) if part.named_children]
-    given = [part for part in map(unwrapped, given) if text(part) not in ("undefined", "null")]
-    if not given:
+    back = [part.named_children[0] for part in own_parts(run, {"return_statement"}) if part.named_children]
+    back = [part for part in map(unwrapped, back) if text(part) not in ("undefined", "null")]
+    if not back:
         return "none"
-    for part in given:
+    for part in back:
         if part.type not in ("arrow_function", "function_expression"):
             return "trusted"
         waiting = [part.child_by_field_name("body")]

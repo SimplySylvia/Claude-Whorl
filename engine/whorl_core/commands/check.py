@@ -4,6 +4,7 @@ import sqlite3
 
 from ..packages import PackagesMissing
 from ..rules.dismissed import REASONS, BadDismissal, read_dismissed
+from ..rules.registry import RULES
 from ..rules.run import check, notes_without_effect
 from ..rules.settings import BadSettings, read_settings
 from ..source.files import NotARepo, repo_root
@@ -53,7 +54,8 @@ def run(args):
     unused = notes_without_effect(db)
     db.close()
     still = [finding for finding in found["findings"] if finding["status"] == "open"]
-    off, gone = len(wanted) - len(found["rules"]), len(found["findings"]) - len(still)
+    off = sum(rule.on and not wanted[rule.id].on for rule in RULES)
+    gone = len(found["findings"]) - len(still)
     aside = [f"{count(off, 'rule')} off"] * bool(off) + [f"{gone} dismissed"] * bool(gone)
     said = f"{count(len(still), 'finding')} from {count(len(found['rules']), 'rule')} on {count(loops, 'loop')}"
     print(said + (f" ({', '.join(aside)})" if aside else ""))

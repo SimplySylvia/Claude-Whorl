@@ -3,7 +3,7 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import text, unwrapped
+from ..facts.syntax import given, text, unwrapped
 from ..facts.variables import FUNCTIONS, function_of, within
 from ..layout.loop import draw_loop
 from .boxes import box_at, call_box, function_picture
@@ -42,13 +42,13 @@ def _look(seen):
     named = None
     for function, _ in seen.functions:
         for _, call in seen.calls.get(function, ()):
-            given = call.child_by_field_name("arguments")
-            if given is None or not given.named_children or chain(call) not in (["setInterval"], ["window", "setInterval"]):
+            handed = given(call)
+            if not handed or chain(call) not in (["setInterval"], ["window", "setInterval"]):
                 continue
             named = _by_name(seen.functions) if named is None else named
-            handed = unwrapped(given.named_children[0])
+            every = _time(handed[1], seen.root) if len(handed) > 1 else None
+            handed = unwrapped(handed[0])
             run = _awaits(handed, named)
-            every = _time(given.named_children[1], seen.root) if len(given.named_children) > 1 else None
             if run is None or (every is not None and every >= SLOW) or _is_guarded(text(handed) + text(run)):
                 continue
             lines = [call.start_point.row + 1, run.start_point.row + 1]

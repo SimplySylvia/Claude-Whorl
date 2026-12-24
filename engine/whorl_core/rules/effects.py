@@ -3,6 +3,7 @@
 import re
 from typing import NamedTuple
 
+from ..facts.syntax import given
 from ..facts.variables import FUNCTIONS
 from .slow import chain
 
@@ -40,13 +41,10 @@ def effect_of(call):
     Effect or None
         None when it isn't one, or is handed a function by name.
     """
-    given = call.child_by_field_name("arguments")
-    if given is None or not EFFECTS.match(chain(call)[-1]):
+    handed = given(call)
+    if not handed or not EFFECTS.match(chain(call)[-1]) or handed[0].type not in ("arrow_function", "function_expression"):
         return None
-    given = [part for part in given.named_children if part.type != "comment"]
-    if not given or given[0].type not in ("arrow_function", "function_expression"):
-        return None
-    return Effect(given[0], given[1] if len(given) > 1 else None)
+    return Effect(handed[0], handed[1] if len(handed) > 1 else None)
 
 
 def own_parts(function, kinds):
