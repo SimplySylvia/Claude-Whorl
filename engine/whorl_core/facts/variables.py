@@ -105,6 +105,25 @@ class Variables:
         """
         return text(one) == text(other) and self._scope(one) == self._scope(other)
 
+    def made_within(self, node, place):
+        """
+        Tell whether a variable is made in some code.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            A place with its name.
+        place : tree_sitter.Node
+            The code, such as a loop.
+
+        Returns
+        -------
+        bool
+            Whether it is. False when this file doesn't make it.
+        """
+        scope = self._scope(node)
+        return scope is not None and place.start_byte <= self.made[scope, text(node)]["at"] < place.end_byte
+
     def same_every_turn(self, node, loop, inside=True):
         """
         Tell whether a name in a loop stands for the same thing in every turn.
@@ -124,10 +143,7 @@ class Variables:
             False when the variable is made in the loop, gets a value there, or has something inside it set there, as in
             ``page.start = 10`` and ``ids.push(1)``.
         """
-        scope, name = self._scope(node), text(node)
-        if scope is not None and loop.start_byte <= self.made[scope, name]["at"] < loop.end_byte:
-            return False
-        if any(within(place, loop) for place in self.written(node)):
+        if self.made_within(node, loop) or any(within(place, loop) for place in self.written(node)):
             return False
         return not inside or not any(within(place, loop) and _is_changed_inside(place) for place in self.handed_over(node))
 
