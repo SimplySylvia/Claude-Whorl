@@ -65,7 +65,7 @@ and `jq`. This repo is both the plugin and its marketplace:
 /plugin install whorl@whorl
 ```
 
-It installs today, but the commands only reply that they aren't built yet.
+It installs today. `/whorl:open` opens the sample shop, and the other commands only reply that they aren't built yet.
 
 | You want to | Run |
 |---|---|
