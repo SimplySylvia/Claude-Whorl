@@ -105,6 +105,32 @@ class Variables:
         """
         return text(one) == text(other) and self._scope(one) == self._scope(other)
 
+    def same_every_turn(self, node, loop, inside=True):
+        """
+        Tell whether a name in a loop stands for the same thing in every turn.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            A place with the name.
+        loop : tree_sitter.Node
+            The loop.
+        inside : bool, optional
+            Whether what is inside it has to stay the same too.
+
+        Returns
+        -------
+        bool
+            False when the variable is made in the loop, gets a value there, or has something inside it set there, as in
+            ``page.start = 10`` and ``ids.push(1)``.
+        """
+        scope, name = self._scope(node), text(node)
+        if scope is not None and loop.start_byte <= self.made[scope, name]["at"] < loop.end_byte:
+            return False
+        if any(within(place, loop) for place in self.written(node)):
+            return False
+        return not inside or not any(within(place, loop) and _is_changed_inside(place) for place in self.handed_over(node))
+
     def is_plain(self, node):
         """
         Tell whether a value is a number, a text or a yes or no, which have nothing inside them to change.
@@ -210,7 +236,7 @@ class Variables:
         for name in names_in(pattern):
             before = self.made.get((place.id, name))
             plain = plain and (before is None or before["plain"])
-            self.made[place.id, name] = {"function": function_of(place), "plain": plain}
+            self.made[place.id, name] = {"function": function_of(place), "plain": plain, "at": pattern.start_byte}
 
     def _write(self, target):
         """
@@ -254,6 +280,33 @@ def _is_shared(name):
     if parent.type in ("assignment_expression", "augmented_assignment_expression"):
         return parent.child_by_field_name("left") != name
     return parent.type not in ("required_parameter", "optional_parameter", "update_expression")
+
+
+def _is_changed_inside(name):
+    """
+    Tell whether something inside a variable's value is set, or a method that could do so is called on it.
+
+    Parameters
+    ----------
+    name : tree_sitter.Node
+        A place with the variable's name.
+
+    Returns
+    -------
+    bool
+        True for ``a.b = c``, ``a[0]++``, ``delete a.b`` and ``a.push(b)``.
+    """
+    node = name
+    while node.parent.type in ("member_expression", "subscript_expression", *WRAPPERS) and node.parent.named_children[0] == node:
+        node = node.parent
+    if node == name:
+        return False
+    parent = node.parent
+    if parent.type in ("assignment_expression", "augmented_assignment_expression"):
+        return parent.child_by_field_name("left") == node
+    if parent.type == "unary_expression":
+        return parent.child_by_field_name("operator").type == "delete"
+    return parent.type == "update_expression" or (parent.type == "call_expression" and parent.child_by_field_name("function") == node)
 
 
 def _is_plain_type(node):
