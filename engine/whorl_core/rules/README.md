@@ -8,6 +8,7 @@
 | [`turns.py`](turns.py) | What the rules about loops that never end have in common |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
 | [`wh002.py`](wh002.py) | A loop whose condition nothing can change |
+| [`wh003.py`](wh003.py) | A loop that changes the list it goes over |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.

@@ -1,13 +1,15 @@
 """Turn one file's code into facts."""
 
 from .blocks import loop_blocks
+from .changes import changes
 from .classes import read_class
-from .conditions import FUNCTIONS, Conditions
+from .conditions import fixed
 from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, own_name
 from .syntax import dotted, text, token_hash, unquoted, unwrapped
+from .variables import FUNCTIONS, Variables
 
-VERSION = 4
+VERSION = 5
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -76,6 +78,8 @@ class _Reader:
         The number each loop has in its function, by its node's id.
     call_numbers : dict of int to int
         The same for each call.
+    calls : dict of str to list of tuple of (int, tree_sitter.Node)
+        The calls of each function, with their numbers.
     """
 
     def __init__(self, root):
@@ -83,7 +87,7 @@ class _Reader:
         self.functions, self.lines = {}, {}
         self.imports, self.passed_on, self.exports = [], [], {}
         self.repeats, self.classes = {}, {}
-        self.loops, self.numbers, self.call_numbers = [], {}, {}
+        self.loops, self.numbers, self.call_numbers, self.calls = [], {}, {}, {}
 
     def read(self):
         """
@@ -107,11 +111,12 @@ class _Reader:
                 read_export(node, self.exports, self.passed_on)
             inside = self._visit(node, function, prefix, loop)
             waiting.extend((child, *inside) for child in reversed(node.named_children))
-        conditions = Conditions(self.root)
+        variables = Variables(self.root)
         for function, node in self.loops:
             fact = self.functions[function]["loops"][self.numbers[node.id]]
             fact["blocks"], lines = loop_blocks(node, self.numbers)
-            fact["fixed"] = conditions.fixed(node)
+            fact["fixed"] = fixed(node, variables)
+            fact["changes"] = changes(node, self.calls.get(function, ()), variables)
             self.lines[function]["blocks"].append(lines)
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
@@ -310,7 +315,8 @@ class _Reader:
         while around is not None and around.type in ("parenthesized_expression", "non_null_expression"):
             around = around.parent
         call["await"] = around is not None and around.type == "await_expression"
-        self.call_numbers[node.id] = len(self.functions[function]["calls"])
+        number = self.call_numbers[node.id] = len(self.functions[function]["calls"])
+        self.calls.setdefault(function, []).append((number, node))
         self.functions[function]["calls"].append(call)
         self.lines[function]["calls"].append(node.start_point.row + 1)
 
