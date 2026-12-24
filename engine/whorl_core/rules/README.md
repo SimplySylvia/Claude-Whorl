@@ -33,6 +33,7 @@
 | [`wh017.py`](wh017.py) | A React effect that starts a timer or a listener and never takes it away |
 | [`wh018.py`](wh018.py) | A React effect that sets what makes it run again |
 | [`wh021.py`](wh021.py) | A loop over pages that trusts the answer to end it |
+| [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.

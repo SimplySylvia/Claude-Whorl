@@ -31,7 +31,7 @@ def is_capped(loop, variables):
     """
     if any(CLOCK.search(code) for code in asked(loop)) or _is_full(loop, variables):
         return True
-    names = [name for condition in _conditions(loop) for name in find(condition, {"identifier"})]
+    names = [name for condition in tests_of(loop) for name in find(condition, {"identifier"})]
     return any(within(place, loop) and _counts(place) for name in names for place in _changes(name, loop, variables))
 
 
@@ -51,7 +51,7 @@ def _is_full(loop, variables):
     bool
         True for ``while (pages.length < 10)`` with a ``pages.push(…)`` in the loop.
     """
-    for condition in _conditions(loop):
+    for condition in tests_of(loop):
         for name in find(condition, {"identifier"}):
             long = re.search(rf"\b{re.escape(text(name))}\.(length|size)\b[^&|]*[<>]", text(condition))
             if long and not variables.made_within(name, loop) and f"{text(name)}.push(" in text(loop):
@@ -78,13 +78,13 @@ def asked(loop):
         if line.child_by_field_name("value") is not None:
             made[text(line.child_by_field_name("name"))] = text(line.child_by_field_name("value"))
     code = []
-    for condition in _conditions(loop):
+    for condition in tests_of(loop):
         code.append(text(condition))
         code += [made[text(name)] for name in find(condition, {"identifier"}) if text(name) in made]
     return code
 
 
-def _conditions(loop):
+def tests_of(loop):
     """
     List what decides whether a loop goes on.
 
