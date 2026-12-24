@@ -2,6 +2,7 @@
 
 import pytest
 
+from whorl_core import packages
 from whorl_core.source import scan as scanning
 from whorl_core.source.files import code_files
 from whorl_core.source.scan import read_file, scan
@@ -68,7 +69,10 @@ def test_a_file_that_goes_while_it_is_read_counts_as_empty(git):
     assert list(read_file((str(git.root), "gone.ts", "0" * 40))["functions"]) == ["<file>"]
 
 
-def test_many_files_give_the_same_facts_as_one_by_one(git, monkeypatch):
+def test_many_files_give_the_same_facts_as_one_by_one(git, monkeypatch, plugin_data):
+    # The real ready, and the folder with the packages: on macOS another process starts afresh and has to find both.
+    monkeypatch.setenv("CLAUDE_PLUGIN_DATA", str(plugin_data))
+    monkeypatch.setattr(scanning, "ready", packages.ready)
     for i in range(12):
         (git.root / f"f{i}.ts").write_text(f"function f{i}() {{ g{i}() }}")
     jobs = [(str(git.root), path, blob) for path, blob in code_files(git.root).items()]

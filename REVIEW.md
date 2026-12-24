@@ -40,7 +40,7 @@ Every finding must be prefixed with exactly one of these tags:
   - Broken keyboard navigation, focus, or reduced-motion handling (WCAG 2.2 AA).
 - **Docs and release:**
   - A change to a skill, an agent, a hook, or the engine CLI without a changelog fragment, `changelog.d/<slug>.md` (`CONTRIBUTING.md`, "Releasing").
-  - A task's diff that edits `CHANGELOG.md` or `version` in `.claude-plugin/plugin.json` (only a release does).
+  - A task's diff that edits `CHANGELOG.md` or `version` in `.claude-plugin/plugin.json` (only a release does, made by `assets/src/release.sh`).
   - A change that makes PRD.md, README, or CLAUDE.md describe commands, files, or phases that no longer match.
 
 ## 4. Paths to Skip

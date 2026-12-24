@@ -4,12 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # Run it by hand to test any branch on macOS too.
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # By event too, so a run started by hand on main never cancels the push run that Release waits for.
+  group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -30,6 +33,9 @@ jobs:
         run: |
           files=$(ls hooks/*.sh engine/whorl assets/src/*.sh 2>/dev/null || true)
           shellcheck $files
+      - name: release notes
+        # A bump without its CHANGELOG section fails here, before the release workflow would publish it.
+        run: assets/src/release-notes.sh check
       - name: docstrings
         run: python -m numpydoc lint $(git ls-files "*.py")
       - name: pytest
@@ -68,7 +74,7 @@ jobs:
         run: assets/src/validate-strict.sh .
 
   # Bash 3.2 is the oldest bash Whorl supports, because macOS ships it. GitHub's macOS runners queue for a long time, so
-  # they run only for a release (macos.yml), and this stands in for them on every other change.
+  # they run only when a release is due (below), and this stands in for them on every other change.
   bash32:
     name: bats (bash 3.2)
     runs-on: ubuntu-latest
@@ -83,5 +89,51 @@ jobs:
         run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
       - name: This is bash 3.2
         run: env bash -c 'echo "$BASH_VERSION"; case "$BASH_VERSION" in 3.2.*) ;; *) exit 1 ;; esac'
+      - name: bats
+        run: bats -r tests/
+
+  # macOS runs only when a release is due: when the version in plugin.json has no tag yet. The Release workflow publishes
+  # only after this whole workflow passes, so each release is still tested on macOS first. If the tags can't be read,
+  # macOS runs.
+  release-due:
+    name: is a release due?
+    runs-on: ubuntu-latest
+    outputs:
+      macos: ${{ steps.due.outputs.macos }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Look for the version's tag
+        id: due
+        run: |
+          tag="v$(assets/src/release-notes.sh version)"
+          if [ "$GITHUB_EVENT_NAME" != workflow_dispatch ] &&
+            git ls-remote --exit-code --tags origin "refs/tags/$tag" > /dev/null; then
+            echo "$tag is released: no macOS run"
+            echo "macos=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "macOS runs: $tag has no tag yet, or this run was started by hand"
+            echo "macos=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  macos:
+    name: shellcheck + pytest + bats (macOS)
+    needs: release-due
+    if: needs.release-due.outputs.macos == 'true'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install tools
+        run: brew install bats-core shellcheck jq
+      - name: Install pytest and numpydoc
+        run: python -m pip install pytest jsonschema numpydoc==1.11.0
+      - name: shellcheck
+        run: |
+          files=$(ls hooks/*.sh engine/whorl assets/src/*.sh 2>/dev/null || true)
+          shellcheck $files
+      - name: pytest
+        run: pytest engine/
       - name: bats
         run: bats -r tests/
