@@ -5,6 +5,7 @@
 | [`run.py`](run.py) | Runs every rule that is on and writes down what they find, in the form `findings.json` has |
 | [`registry.py`](registry.py) | Finds the rules by their files |
 | [`settings.py`](settings.py) | Reads what a team wants from each rule, from `.whorl/config.toml` |
+| [`dismissed.py`](dismissed.py) | Keeps what people say about findings that are wrong or meant |
 | [`switch.py`](switch.py) | Turns a rule on or off in that file |
 | [`rule.py`](rule.py) | What a rule is, and what it says when it fires |
 | [`severity.py`](severity.py) | How serious a finding is |
@@ -40,3 +41,17 @@ WH003 = { severity = "high", skip = ["**/*.test.ts"] }
 `engine/whorl rules` lists every rule and how it is set. A level set here takes the place of the rule's own, and is still one lower in a
 test and when the rule isn't sure. A name that doesn't exist stops the check with a message, so a typing mistake can't turn a rule off
 or leave it on unnoticed.
+
+**A person corrects a finding** with `engine/whorl dismiss wh-290b6d918640 --reason false-positive --note "…"`. The reason is
+`false-positive`, `intended`, `test-only`, `wont-fix`, or `other` with a note. It is kept in `.whorl/dismissed.json`, which the team
+commits, with the name git has for the person. The finding stays away when the code around it moves. It comes back when the code of its
+loop changes, and then says what was said before. `engine/whorl rules` counts the false positives of each rule.
+
+A comment does the same for one place. It goes on the line of the cause or the loop's first line, or right above one of them:
+
+```ts
+// whorl-ignore WH001: reason="ends with the worker"
+while (true) await next()
+```
+
+Without a reason it does nothing, and `engine/whorl check` says so.

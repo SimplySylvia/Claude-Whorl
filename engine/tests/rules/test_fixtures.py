@@ -98,3 +98,11 @@ def test_a_finding_in_a_test_is_less_serious(found):
     assert {finding["at"]: finding["severity"] for finding in result["findings"]} == {
         "src/a.ts:1": "high", "src/a.test.ts:1": "med", "src/contest/a.ts:1": "high",
     }
+
+
+def test_a_dismissed_finding_still_fits_the_format(found):
+    jsonschema = pytest.importorskip("jsonschema")
+    _, result = found({"a.ts": 'export function f() {\n  while (true) step() // whorl-ignore WH001: reason="a worker"\n}'})
+    [finding] = result["findings"]
+    assert (finding["status"], finding["dismiss"]["note"]) == ("dismissed", "a worker")
+    jsonschema.validate(result, json.loads((ENGINE / "schema" / "findings.schema.json").read_text()))

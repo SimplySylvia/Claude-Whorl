@@ -17,6 +17,7 @@ engine/whorl scan path/to/repo              # read a repo's code and count what 
 engine/whorl map path/to/repo               # connect it into a map, or bring the map up to date
 engine/whorl check path/to/repo             # say which problems there are on the map
 engine/whorl rules path/to/repo             # list the rules, or turn one off with --off WH004
+engine/whorl dismiss wh-290b6d918640 --reason intended   # say that a finding is wrong or meant
 engine/whorl validate fixtures/shopfront   # check a map
 engine/whorl open --sample                 # open the sample map in the browser
 pytest engine/

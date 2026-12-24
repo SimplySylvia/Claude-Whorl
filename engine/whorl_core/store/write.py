@@ -25,12 +25,13 @@ def remove_file(db, path):
     db.execute("DELETE FROM loops WHERE node IN (SELECT id FROM nodes WHERE file = ?)", (path,))
     db.execute("DELETE FROM nodes WHERE file = ?", (path,))
     db.execute("DELETE FROM files WHERE path = ?", (path,))
+    db.execute("DELETE FROM notes WHERE file = ?", (path,))
     db.execute("DELETE FROM depends WHERE file = ?", (path,))
 
 
 def add_file(db, path, facts, leads):
     """
-    Put a file's functions, calls and loops in the map.
+    Put a file's functions, calls, loops and notes in the map.
 
     Parameters
     ----------
@@ -60,10 +61,12 @@ def add_file(db, path, facts, leads):
             kind, waits = kind_of(function, number, inner), int(is_async(function, number))
             dead = [{**code, "lines": at} for code, at in zip(loop["dead"], lines["dead"][number], strict=True)]
             said = _json(loop["fixed"]), _json(loop["changes"]), _json(dead), *lines["loops"][number], _json(blocks)
-            loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, *said, "[]"))
+            loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, loop["hash"], *said, "[]"))
+    notes = [(path, *at, _json(note["rules"]), note["reason"]) for note, at in zip(facts["notes"], facts["note_lines"], strict=True)]
+    db.executemany("INSERT INTO notes VALUES (?, ?, ?, ?, ?)", notes)
     db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
 
 
 def _around(functions, name):
@@ -134,8 +137,8 @@ def write_circles(db, find):
     rows = []
     for circle in find(calls):
         any_waits = int(not waits.isdisjoint(circle))
-        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "[]", "[]", "[]", None, None, "[]", _json(circle)))
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "", "[]", "[]", "[]", None, None, "[]", _json(circle)))
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
 
 
 def _json(value):

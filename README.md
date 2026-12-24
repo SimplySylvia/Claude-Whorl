@@ -110,7 +110,8 @@ The rules look for problems that are easy to miss in a single file, such as a re
 depend on each other, a query run once per item, or a status that any code can overwrite.
 
 Your team picks the rules. Turn one off, change how serious it is, or keep it out of some folders, in a settings file you commit
-with the code.
+with the code. When a finding is wrong, or the code is meant to be that way, dismiss it with a reason. It stays away until that code
+changes.
 
 ### Keep it open while you code
 

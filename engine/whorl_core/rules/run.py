@@ -4,12 +4,13 @@ import hashlib
 import json
 
 from ..layout.function import draw_function
+from .dismissed import REASONS
 from .registry import RULES
-from .settings import choices
 from .severity import reach_of, severity
+from .settings import choices
 
 
-def check(db, wanted=None):
+def check(db, wanted=None, dismissed=None):
     """
     Run every rule that is on.
 
@@ -19,6 +20,8 @@ def check(db, wanted=None):
         The store.
     wanted : dict of str to settings.Choice, optional
         What the team wants from each rule, by id. By default, each is as it comes.
+    dismissed : dict of str to dict, optional
+        What the team dismissed, from `dismissed.read_dismissed`.
 
     Returns
     -------
@@ -28,17 +31,80 @@ def check(db, wanted=None):
     wanted = choices({}) if wanted is None else wanted
     rules = [rule for rule in RULES if wanted[rule.id].on]
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
+    findings = [
+        _finding(db, rule, hit, wanted[rule.id].base)
+        for rule in rules
+        for hit in rule.hits(db)
+        if wanted[rule.id].covers(hit.picture["graph"]["file"])
+    ]
+    for finding in findings:
+        said = _said(db, finding, dismissed or {})
+        if said is not None:
+            finding.update(status="dismissed", dismiss=said)
     return {
         "schema_version": 1,
         "graph_rev": revision,
         "rules": {rule.id: {"title": rule.title, "limits": list(rule.limits)} for rule in rules},
-        "findings": [
-            _finding(db, rule, hit, wanted[rule.id].base)
-            for rule in rules
-            for hit in rule.hits(db)
-            if wanted[rule.id].covers(hit.picture["graph"]["file"])
-        ],
+        "findings": findings,
     }
+
+
+def notes_without_effect(db):
+    """
+    Find the notes in the code that say nothing Whorl can use.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    list of str
+        One line for each, with where it is and what is wrong.
+    """
+    known, out = {rule.id for rule in RULES}, []
+    for file, line, rules, reason in db.execute("SELECT file, first_line, rules, reason FROM notes ORDER BY file, first_line"):
+        rules = json.loads(rules)
+        strange = [rule for rule in rules if rule not in known]
+        if not rules or strange:
+            what = f"there is no rule {strange[0]}" if strange else "it names no rule"
+            out.append(f"{file}:{line}: whorl-ignore: {what}")
+        if not reason:
+            out.append(f'{file}:{line}: whorl-ignore does nothing without a reason, such as WH001: reason="ends in a worker"')
+    return out
+
+
+def _said(db, finding, dismissed):
+    """
+    Find what a person said about a finding.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    finding : dict
+        The finding.
+    dismissed : dict of str to dict
+        As in `check`.
+
+    Returns
+    -------
+    dict or None
+        ``reason``, ``note`` and ``by``, as findings.json holds them. None when nobody said anything. A note in the code
+        counts when it is on the line of a cause or the loop's first line, or right above one of them.
+    """
+    if finding["id"] in dismissed:
+        said = dismissed[finding["id"]]
+        return {"reason": REASONS[said["reason"]], "note": said["note"], "by": said["by"]}
+    [first] = db.execute("SELECT first_line FROM loops WHERE id = ?", (finding["loop"].removeprefix("lp-"),)).fetchone()
+    lines = {first, *(mark["line"] for mark in finding["marks"] if mark["kind"] == "cause")}
+    file = finding["marks"][0]["file"]
+    notes = db.execute("SELECT first_line, last_line, rules, reason FROM notes WHERE file = ? ORDER BY first_line", (file,))
+    for start, end, rules, reason in notes:
+        if reason and finding["rule"] in json.loads(rules) and lines & {start, end + 1}:
+            return {"reason": "Ignored in the code", "note": reason, "by": f"a comment on line {start}"}
+    return None
 
 
 def _finding(db, rule, hit, base):
@@ -100,8 +166,7 @@ def _fingerprint(db, rule, loop):
     str
         ``wh-`` and 12 hexadecimal digits. Moving the code doesn't change it. Changing the loop does.
     """
-    [blocks] = db.execute("SELECT blocks FROM loops WHERE id = ?", (loop,)).fetchone()
-    code = json.dumps([{key: value for key, value in block.items() if key != "lines"} for block in json.loads(blocks)])
+    [code] = db.execute("SELECT hash FROM loops WHERE id = ?", (loop,)).fetchone()
     return "wh-" + hashlib.sha256("\0".join((rule, loop, code)).encode("utf-8", "surrogateescape")).hexdigest()[:12]
 
 

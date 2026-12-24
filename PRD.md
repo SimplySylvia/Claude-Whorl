@@ -209,7 +209,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 
 A team turns a rule off, sets its severity or keeps it out of some folders in `.whorl/config.toml`. `whorl rules` lists every rule and how it is set, and `whorl rules --off WH004` changes one. A rule is one file in `rules/`, found by its name.
 
-Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstream"`. A suppression with no reason is itself a finding.
+Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstream"`. A suppression with no reason does nothing, and `whorl check` says so. `whorl dismiss <id> --reason …` keeps a dismissal in `.whorl/dismissed.json` instead, with who said it. Both come under Dismissed on the map. A dismissed finding comes back when the code of its loop changes. A comment stays as long as it is there.
 
 ## Architecture
 
@@ -372,6 +372,7 @@ standard for doc comments.
 | Path | Committed |
 | --- | --- |
 | `.whorl/config.toml` (which rules are on, their severities, the files they skip, thresholds, entry-point hints, languages, latency budgets) | Yes |
+| `.whorl/dismissed.json` (findings a person dismissed, why, and who) | Yes |
 | `.whorl/overrides.json` (flow renames) | Yes |
 | `.whorl/layout.json` (where System and Flow boxes sit) | Yes |
 | `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
@@ -538,7 +539,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 6. `export` to `graph.json` and `findings.json`; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
-9. Inline suppressions with reasons.
+9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)
 10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit.
 11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each, including one that asks for a fix and expects the issue explained and handed over instead.
 
