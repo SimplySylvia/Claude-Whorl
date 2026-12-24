@@ -4,37 +4,44 @@ import hashlib
 import json
 
 from ..layout.function import draw_function
-from . import wh001, wh002, wh003, wh004
+from .registry import RULES
+from .settings import choices
 from .severity import reach_of, severity
 
-RULES = (wh001.RULE, wh002.RULE, wh003.RULE, wh004.RULE)
-"""Every rule, by id."""
 
-
-def check(db):
+def check(db, wanted=None):
     """
-    Run every rule.
+    Run every rule that is on.
 
     Parameters
     ----------
     db : sqlite3.Connection
         The store.
+    wanted : dict of str to settings.Choice, optional
+        What the team wants from each rule, by id. By default, each is as it comes.
 
     Returns
     -------
     dict
-        What findings.json holds. The same map always gives the same findings, in the same order.
+        What findings.json holds. The same map and settings always give the same findings, in the same order.
     """
+    wanted = choices({}) if wanted is None else wanted
+    rules = [rule for rule in RULES if wanted[rule.id].on]
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
     return {
         "schema_version": 1,
         "graph_rev": revision,
-        "rules": {rule.id: {"title": rule.title, "limits": list(rule.limits)} for rule in RULES},
-        "findings": [_finding(db, rule, hit) for rule in RULES for hit in rule.hits(db)],
+        "rules": {rule.id: {"title": rule.title, "limits": list(rule.limits)} for rule in rules},
+        "findings": [
+            _finding(db, rule, hit, wanted[rule.id].base)
+            for rule in rules
+            for hit in rule.hits(db)
+            if wanted[rule.id].covers(hit.picture["graph"]["file"])
+        ],
     }
 
 
-def _finding(db, rule, hit):
+def _finding(db, rule, hit, base):
     """
     Write down one hit.
 
@@ -46,6 +53,8 @@ def _finding(db, rule, hit):
         The rule.
     hit : rule.Hit
         Where it fires.
+    base : str
+        How bad the team finds it, before it is weighed.
 
     Returns
     -------
@@ -65,8 +74,8 @@ def _finding(db, rule, hit):
         "why": hit.why,
         "confidence": hit.confidence,
         "reach": reach,
-        "base_severity": rule.base,
-        "severity": severity(rule.base, reach, hit.confidence),
+        "base_severity": base,
+        "severity": severity(base, reach, hit.confidence),
         "status": "open",
         "is_new": False,
         "marks": [{"file": file, **mark} for mark in hit.marks],

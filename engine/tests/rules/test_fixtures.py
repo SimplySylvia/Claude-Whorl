@@ -7,7 +7,8 @@ import pytest
 
 from whorl_core.layout.function import draw_function
 from whorl_core.layout.loop import draw_loop
-from whorl_core.rules.run import RULES, check
+from whorl_core.rules.registry import RULES
+from whorl_core.rules.run import check
 from whorl_core.store.update import update
 
 ENGINE = Path(__file__).resolve().parents[2]

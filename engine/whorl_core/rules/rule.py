@@ -48,6 +48,8 @@ class Rule(NamedTuple):
         Why a hit might be wrong.
     hits : collections.abc.Callable
         Takes the store and gives each `Hit`, always in the same order.
+    on : bool
+        Whether it runs in a repo that says nothing about it.
     """
 
     id: str
@@ -55,3 +57,4 @@ class Rule(NamedTuple):
     base: str
     limits: tuple
     hits: Callable
+    on: bool = True

@@ -109,6 +109,9 @@ that cause it. Each finding shows what happens, how sure Whorl is, and why it mi
 The rules look for problems that are easy to miss in a single file, such as a retry with no limit, two services that
 depend on each other, a query run once per item, or a status that any code can overwrite.
 
+Your team picks the rules. Turn one off, change how serious it is, or keep it out of some folders, in a settings file you commit
+with the code.
+
 ### Keep it open while you code
 
 Put the map beside your editor or Claude Code and leave it running. You see the shape of the work as it happens, not at

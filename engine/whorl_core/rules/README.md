@@ -2,7 +2,10 @@
 
 | File | What it does |
 | --- | --- |
-| [`run.py`](run.py) | Runs every rule and writes down what they find, in the form `findings.json` has |
+| [`run.py`](run.py) | Runs every rule that is on and writes down what they find, in the form `findings.json` has |
+| [`registry.py`](registry.py) | Finds the rules by their files |
+| [`settings.py`](settings.py) | Reads what a team wants from each rule, from `.whorl/config.toml` |
+| [`switch.py`](switch.py) | Turns a rule on or off in that file |
 | [`rule.py`](rule.py) | What a rule is, and what it says when it fires |
 | [`severity.py`](severity.py) | How serious a finding is |
 | [`boxes.py`](boxes.py) | Finds the box that a line is drawn in |
@@ -20,5 +23,20 @@ the cause. It also carries the reasons it might be wrong.
 **A finding keeps its id** (`wh-` and 12 digits) while its loop stays the same, also when the code moves. The id is made of the rule,
 the loop and the loop's code.
 
-To add a rule, write `wh###.py` with a `RULE`, add it to `RULES` in `run.py`, and put `fire.ts` and `nofire.ts` in
-[`../../rules/fixtures/WH###/`](../../rules/).
+**To add a rule,** write `wh###.py` here with a `RULE`, and put `fire.ts` and `nofire.ts` in
+[`../../rules/fixtures/WH###/`](../../rules/). Nothing else lists the rules, so there is nothing else to change. A rule that needs to
+know something new about the code also needs it read in [`../facts/`](../facts/) and kept in [`../store/`](../store/).
+
+**A team sets the rules** in `.whorl/config.toml`, which it commits:
+
+```toml
+skip = ["src/generated/"]            # every rule leaves these alone
+
+[rules]
+WH004 = "off"                        # off, on, or how bad it is: info, low, med, high
+WH003 = { severity = "high", skip = ["**/*.test.ts"] }
+```
+
+`engine/whorl rules` lists every rule and how it is set. A level set here takes the place of the rule's own, and is still one lower in a
+test and when the rule isn't sure. A name that doesn't exist stops the check with a message, so a typing mistake can't turn a rule off
+or leave it on unnoticed.

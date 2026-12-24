@@ -4,6 +4,9 @@ import sys
 
 MAX_SHOWN = 20
 
+SAID = {"high": "High", "med": "Medium", "low": "Low", "info": "Info"}
+"""How a severity is written."""
+
 
 def report_first(checked):
     """

@@ -207,6 +207,8 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH040 | Racing writers with no compare-and-set | States | High | Written from 2+ entry kinds and at least one write is not compare-and-set | 6 |
 | WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
 
+A team turns a rule off, sets its severity or keeps it out of some folders in `.whorl/config.toml`. `whorl rules` lists every rule and how it is set, and `whorl rules --off WH004` changes one. A rule is one file in `rules/`, found by its name.
+
 Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstream"`. A suppression with no reason is itself a finding.
 
 ## Architecture
@@ -369,7 +371,7 @@ standard for doc comments.
 
 | Path | Committed |
 | --- | --- |
-| `.whorl/config.toml` (rule severities, thresholds, entry-point hints, languages, latency budgets) | Yes |
+| `.whorl/config.toml` (which rules are on, their severities, the files they skip, thresholds, entry-point hints, languages, latency budgets) | Yes |
 | `.whorl/overrides.json` (flow renames) | Yes |
 | `.whorl/layout.json` (where System and Flow boxes sit) | Yes |
 | `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
@@ -531,7 +533,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 1. `scan` (gitignore-aware, git's own file hashes) and `facts` (tree-sitter TypeScript/TSX, one small record per file content, cached in `${CLAUDE_PLUGIN_DATA}`, line numbers apart).
 2. `join`, with recorded dependencies: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
 3. `layout`: Function and Loop pictures laid out in code order. The engine gives each box a column and a row. The viewer routes the wires when a picture is first shown, because the paths depend on the screen, the text sizes and the lens.
-4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures.
+4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures. Rules are found by their files, and a team sets them in `.whorl/config.toml`.
 5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet).
 6. `export` to `graph.json` and `findings.json`; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
