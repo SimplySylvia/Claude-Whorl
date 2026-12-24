@@ -11,6 +11,7 @@ Read PRD.md before any change. The UI has two references. Look: the Exocortex de
 - Whorl surfaces issues. It never edits code, runs a fix or suggests one (PRD.md, "Whorl surfaces, it does not fix").
 - Before you add, move or change code, use the `code-standard` skill (`.claude/skills/code-standard/`).
 - Doc comments follow NumPy's docstring layout, in Python and JavaScript, and every code folder has a README that names each file (CONTRIBUTING.md, "How code is written").
+- Before you commit, or open or edit a pull request, use the `pull-request` skill (`.claude/skills/pull-request/`). The user is the author of everything that goes to GitHub: no Claude author, no credit line, and no link to a Claude session or project.
 - Work one PRD build-plan step per PR. Do not start a phase before its gate passes.
 
 ## Checks
