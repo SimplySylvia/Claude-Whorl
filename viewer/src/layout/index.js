@@ -1,7 +1,6 @@
 /** Lay out a picture: place its boxes, then route its wires. This is the way in to the folder. */
 
 import { app } from '../core/dom.js';
-import { G } from '../data/index.js';
 import { placeBoxes } from './grid.js';
 import { route } from './router.js';
 import { SPACE } from './sizes.js';
@@ -57,21 +56,4 @@ export function layoutGraph(gr, gid) {
   gr._dir = gr._lay.dir;
   route(gr);
   return gr;
-}
-
-/**
- * Lay out a picture by its id.
- *
- * Parameters
- * ----------
- * gid : string
- *     Id of a picture.
- *
- * Returns
- * -------
- * Object
- *     The picture.
- */
-export function ensureLayout(gid) {
-  return layoutGraph(G[gid], gid);
 }

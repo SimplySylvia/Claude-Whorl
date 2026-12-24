@@ -2,6 +2,7 @@
 
 import json
 
+from ..join.calls import TOP
 from ..join.loops import is_async, kind_of
 from .ids import circle_id, loop_ids, node_id
 
@@ -45,7 +46,9 @@ def add_file(db, path, facts, leads):
     nodes, calls, loops = [], [], []
     for name, function in facts["functions"].items():
         lines, node = facts["lines"][name], node_id(path, name)
-        nodes.append((node, "function", path, name, function["hash"], int(function["async"]), *lines["at"]))
+        around = _around(facts["functions"], name)
+        made = (around and node_id(path, around), function["loop"], function["handed"])
+        nodes.append((node, "function", path, name, function["hash"], int(function["async"]), *lines["at"], *made))
         for number, (call, lead) in enumerate(zip(function["calls"], leads[name])):
             target = node_id(lead.file, lead.name) if lead.kind == "function" else None
             said = (call["to"], call["how"], int(call["await"]), call["loop"], lines["calls"][number])
@@ -54,10 +57,35 @@ def add_file(db, path, facts, leads):
         for number, (loop, loop_id) in enumerate(zip(function["loops"], loop_ids(path, name, function["loops"]))):
             blocks = [{**block, "lines": at} for block, at in zip(loop["blocks"], lines["blocks"][number])]
             kind, waits = kind_of(function, number, inner), int(is_async(function, number))
-            loops.append((loop_id, kind, node, number, loop["in"], waits, *lines["loops"][number], _json(blocks), "[]"))
-    db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?)", nodes)
+            loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, *lines["loops"][number], _json(blocks), "[]"))
+    db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+
+
+def _around(functions, name):
+    """
+    Find the function that another one is made in.
+
+    Parameters
+    ----------
+    functions : collections.abc.Container of str
+        Every function in the file.
+    name : str
+        The function.
+
+    Returns
+    -------
+    str or None
+        The name of the one around it. None for the code outside every function. That code is also what is around a function
+        at the top of the file.
+    """
+    if name == TOP:
+        return None
+    while name := name.rpartition("/")[0]:
+        if name in functions:
+            return name
+    return TOP
 
 
 def _inner_calls(facts, name):
@@ -103,8 +131,8 @@ def write_circles(db, find):
     rows = []
     for circle in find(calls):
         any_waits = int(not waits.isdisjoint(circle))
-        rows.append((circle_id(circle), "recursion", circle[0], None, None, any_waits, None, None, "[]", _json(circle)))
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, None, None, "[]", _json(circle)))
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
 
 
 def _json(value):

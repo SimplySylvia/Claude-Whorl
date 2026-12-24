@@ -34,6 +34,15 @@ test('with no production data, the page says so', async ({ page }) => {
   await expect(page.locator('.toast')).toContainText('This map has no production data');
 });
 
+test('a picture is laid out when it is first shown, so a map with thousands of them opens at once', async ({ page }) => {
+  await openMap(page, TINY);
+  const laidOut = () => page.evaluate(() => Object.keys(window.__whorl.G).filter(id => window.__whorl.G[id]._lay));
+  expect(await laidOut()).toEqual(['system']);
+  await box(page, 'web').focus();
+  await page.keyboard.press('Enter');
+  await expect.poll(laidOut).toEqual(['system', 'lp-a']);
+});
+
 test('every view, panel and menu works, and none mentions the sample', async ({ page }) => {
   const errors = [];
   page.on('pageerror', e => errors.push(e.message));

@@ -279,9 +279,10 @@ whorl/
 │   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
 │   │   ├── store/             #   .whorl/graph.db, brought up to date by what changed
+│   │   ├── layout/            #   function and loop pictures: the boxes, their columns and rows, and the wires
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── page/              #   writing .whorl/view/ and opening it
-│   │   └── …                  #   platform, layout, rules, state and history join them, phase by phase
+│   │   └── …                  #   platform, rules, state and history join them, phase by phase
 │   ├── requirements.txt       # the pinned packages, with their hashes
 │   ├── rules/WH0xx.yml        # ast-grep rules
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
@@ -528,7 +529,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 
 1. `scan` (gitignore-aware, git's own file hashes) and `facts` (tree-sitter TypeScript/TSX, one small record per file content, cached in `${CLAUDE_PLUGIN_DATA}`, line numbers apart).
 2. `join`, with recorded dependencies: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
-3. `layout`: Function and Loop pictures laid out in code order; port the prototype's router (`4b-route`) to run at build time where possible.
+3. `layout`: Function and Loop pictures laid out in code order. The engine gives each box a column and a row. The viewer routes the wires when a picture is first shown, because the paths depend on the screen, the text sizes and the lens.
 4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures.
 5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet).
 6. `export` to `graph.json` and `findings.json`; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
