@@ -14,6 +14,7 @@
 | [`turns.py`](turns.py) | What the rules about loops that never end have in common |
 | [`lists.py`](lists.py) | What the rules about loops over a list have in common |
 | [`effects.py`](effects.py) | What the rules about React effects have in common |
+| [`limits.py`](limits.py) | What decides whether a loop goes on, and whether something ends it |
 | [`retries.py`](retries.py) | What the rules about trying again have in common |
 | [`slow.py`](slow.py) | Tells which calls reach outside the program, by their names |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
@@ -31,6 +32,7 @@
 | [`wh016.py`](wh016.py) | A retry with no time limit on its request, or with the same waits for everybody |
 | [`wh017.py`](wh017.py) | A React effect that starts a timer or a listener and never takes it away |
 | [`wh018.py`](wh018.py) | A React effect that sets what makes it run again |
+| [`wh021.py`](wh021.py) | A loop over pages that trusts the answer to end it |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.

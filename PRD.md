@@ -187,7 +187,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH018 | React effect sets its own dependency | L2 | High | A React effect that always sets a state it waits on (or has no list at all) to something new each time: worked out from the last value, a new list or object, or an answer from outside | 1 |
 | WH019 | Event or queue feedback loop | L0/L1 | High | subscribes → calls\* → emits to the same literal topic; no hop counter or dedupe | 2 |
 | WH020 | Retries stacked across layers | L0/L1 | High | Product of retry caps on a call path above 10, or any uncapped | 2 |
-| WH021 | Pagination with no progress guard | L3 | High | Cursor loop with no `prev != next` check and no page cap | 1 |
+| WH021 | Pagination with no progress guard | L3 | Low | A loop whose next request comes from the last answer (`cursor = page.nextCursor`), where nothing compares it with the one before, counts the pages or looks at the clock | 1 |
 | WH022a | Unawaited promise in a loop | L3 | High | `forEach(async …)` or a promise not awaited, collected or caught | 1 |
 | WH022b | Sequential awaits that could be parallel | L3 | Info | Off by default | 1 |
 | WH022c | Unbounded `Promise.all` fan-out | L3 | Med | `Promise.all(items.map(io))` with no limiter | 1 |
