@@ -67,6 +67,7 @@ CREATE TABLE loops (
   inside INTEGER,                  -- the number of the loop around it
   written TEXT,                    -- for, for-of, for-in, while or do. NULL for a recursion
   async INTEGER NOT NULL,
+  fixed TEXT NOT NULL,             -- JSON: what its condition reads, when nothing can change it while the loop runs
   first_line INTEGER,
   last_line INTEGER,
   blocks TEXT NOT NULL,            -- JSON: its blocks and the ways between them, with lines

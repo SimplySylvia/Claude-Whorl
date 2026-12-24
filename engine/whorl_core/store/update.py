@@ -16,7 +16,7 @@ from ..source.files import code_files, language, settings_files
 from ..source.scan import Facts
 from .write import add_file, remove_file, write_circles
 
-FORM = 3
+FORM = 4
 """Raise this when the tables change."""
 
 MADE_BY = f"{FORM}.{reading.VERSION}.{join.VERSION}"
@@ -73,7 +73,8 @@ def update(root, tell, place=None):
         before = dict(db.execute("SELECT path, blob FROM files"))
         now = {**code, **settings}
         changed = {path for path in before.keys() | now.keys() if before.get(path) != now.get(path)}
-        if not changed:
+        named = db.execute("SELECT 1 FROM meta WHERE key = 'graph_rev'").fetchone()
+        if not changed and named:  # a new store gets its name even when there is no code
             return Update(db, 0, 0)
         paths = Settings({path: _text(root / path) for path in settings})
         same = db.execute("SELECT value FROM meta WHERE key = 'settings'").fetchone() == (paths.digest(),)
@@ -90,8 +91,8 @@ def update(root, tell, place=None):
         kept = [(path, blob, "settings", 0) for path, blob in settings.items()]
         db.executemany("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?)", kept)
         write_circles(db, circles)
-        named = [("graph_rev", _revision(now)), ("settings", paths.digest())]
-        db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", named)
+        meta = [("graph_rev", _revision(now)), ("settings", paths.digest())]
+        db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", meta)
     return Update(db, facts.fresh, len(stale))
 
 

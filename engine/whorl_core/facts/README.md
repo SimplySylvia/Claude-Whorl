@@ -4,6 +4,7 @@
 | --- | --- |
 | [`extract.py`](extract.py) | Walks a file's syntax tree once and gathers the facts |
 | [`blocks.py`](blocks.py) | Breaks a loop into blocks and the ways between them |
+| [`conditions.py`](conditions.py) | Tells whether anything can change what a loop's condition reads |
 | [`classes.py`](classes.py) | What a class extends, and the types of its fields |
 | [`modules.py`](modules.py) | Imports, exports, and the names a declaration makes |
 | [`names.py`](names.py) | The name each function gets |
@@ -31,7 +32,7 @@ Each function has:
 | `named` | Whether it can call itself by a name that nothing outside knows |
 | `names` | The names it makes itself, so a call to one of them isn't taken for an import |
 | `calls` | `to`, such as `stripe.charges.create`; `how`: `call`, `new` or `jsx`; `loop`, the number of the loop it is in; `await` |
-| `loops` | `kind`; `in`, the number of the loop around it; `await`, for `for await`; `blocks` |
+| `loops` | `kind`; `in`, the number of the loop around it; `await`, for `for await`; `blocks`; `fixed`, the variables its condition reads when nothing can change them while it runs, else empty |
 
 A block has a `kind` (`head`, `step`, `if`, `switch`, `try`, or `loop` for a loop inside), the `text` it decides on, and `next`: each place it can go
 and how. A place is the number of a block, or `out`, `return` or `throw`. Block 0 is the head, so a way to 0 is another turn.

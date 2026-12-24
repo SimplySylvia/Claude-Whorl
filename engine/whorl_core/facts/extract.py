@@ -2,21 +2,13 @@
 
 from .blocks import loop_blocks
 from .classes import read_class
+from .conditions import FUNCTIONS, Conditions
 from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, own_name
 from .syntax import dotted, text, token_hash, unquoted, unwrapped
 
-VERSION = 3
+VERSION = 4
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
-
-FUNCTIONS = {
-    "function_declaration",
-    "function_expression",
-    "generator_function_declaration",
-    "generator_function",
-    "arrow_function",
-    "method_definition",
-}
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
 
@@ -115,10 +107,11 @@ class _Reader:
                 read_export(node, self.exports, self.passed_on)
             inside = self._visit(node, function, prefix, loop)
             waiting.extend((child, *inside) for child in reversed(node.named_children))
+        conditions = Conditions(self.root)
         for function, node in self.loops:
-            number = self.numbers[node.id]
-            blocks, lines = loop_blocks(node, self.numbers)
-            self.functions[function]["loops"][number]["blocks"] = blocks
+            fact = self.functions[function]["loops"][self.numbers[node.id]]
+            fact["blocks"], lines = loop_blocks(node, self.numbers)
+            fact["fixed"] = conditions.fixed(node)
             self.lines[function]["blocks"].append(lines)
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
