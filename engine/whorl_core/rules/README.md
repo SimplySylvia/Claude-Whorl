@@ -20,6 +20,7 @@
 | [`wh004.py`](wh004.py) | Code in a loop that can never run |
 | [`wh005.py`](wh005.py) | A slow call that every turn makes in the same way |
 | [`wh006.py`](wh006.py) | A loop that goes through its own list again for each item |
+| [`wh007.py`](wh007.py) | A loop that tries again after a failure and never says that anything failed |
 | [`wh015.py`](wh015.py) | One query or request for each item of a list |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
