@@ -5,7 +5,6 @@ import { S } from './core/state.js';
 import { FIRST_FLOW, G, START } from './data/index.js';
 import { place } from './input/history.js';
 import { segHits } from './layout/geometry.js';
-import { ensureLayout } from './layout/index.js';
 import { BOX_H, BOX_W } from './layout/sizes.js';
 import { applyView, busy, fit, fitView, putFitView, putView, view } from './map/camera.js';
 import { setGraph } from './map/navigate.js';
@@ -31,12 +30,12 @@ const resizing = new ResizeObserver(() => {
 let seen = false;
 
 /**
- * Lay out every picture and show the one the page should start at.
+ * Show the picture the page should start at.
  *
  * Notes
  * -----
  * The first of these that names something on this map wins: the page's address (`#picture:box`), the place
- * `/whorl:open` was asked for, the System picture, the first flow.
+ * `/whorl:open` was asked for, the System picture, the first flow. The others are laid out when they are first shown.
  */
 export function openFirstPicture() {
   resizing.observe(app);
@@ -46,7 +45,6 @@ export function openFirstPicture() {
     S.trail = defaultTrail(start.g);
     S.sel = null;
   }
-  Object.keys(G).forEach(ensureLayout);
   layout();
   setGraph(S.cur, { trail: S.trail, from: S.from, node: start?.n });
   if (start?.f) pickFinding(start.f);

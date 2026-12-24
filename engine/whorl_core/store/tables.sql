@@ -27,8 +27,12 @@ CREATE TABLE nodes (
   hash TEXT NOT NULL,              -- changes when the code does, not when it moves
   async INTEGER NOT NULL,
   first_line INTEGER NOT NULL,
-  last_line INTEGER NOT NULL
+  last_line INTEGER NOT NULL,
+  around TEXT,                     -- the function it is made in. NULL for <file>
+  loop INTEGER,                    -- the number of the loop it is made in, there
+  handed INTEGER                   -- the number of the call it is handed to, there
 ) WITHOUT ROWID;
+CREATE INDEX nodes_by_around ON nodes (around) WHERE around IS NOT NULL;
 CREATE INDEX nodes_by_file ON nodes (file);
 
 -- One row for each call in the code, in the order they are written.
@@ -60,6 +64,7 @@ CREATE TABLE loops (
   node TEXT NOT NULL,              -- the function it is in, or the first one of a recursion
   number INTEGER,                  -- its number there. NULL for a recursion
   inside INTEGER,                  -- the number of the loop around it
+  written TEXT,                    -- for, for-of, for-in, while or do. NULL for a recursion
   async INTEGER NOT NULL,
   first_line INTEGER,
   last_line INTEGER,

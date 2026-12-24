@@ -6,7 +6,7 @@ from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, own_name
 from .syntax import dotted, text, token_hash, unquoted, unwrapped
 
-VERSION = 2
+VERSION = 3
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 FUNCTIONS = {
@@ -82,6 +82,8 @@ class _Reader:
         Each loop, with the function it is in.
     numbers : dict of int to int
         The number each loop has in its function, by its node's id.
+    call_numbers : dict of int to int
+        The same for each call.
     """
 
     def __init__(self, root):
@@ -89,7 +91,7 @@ class _Reader:
         self.functions, self.lines = {}, {}
         self.imports, self.passed_on, self.exports = [], [], {}
         self.repeats, self.classes = {}, {}
-        self.loops, self.numbers = [], {}
+        self.loops, self.numbers, self.call_numbers = [], {}, {}
 
     def read(self):
         """
@@ -157,7 +159,7 @@ class _Reader:
             name = own_name(node)
             if not prefix.endswith(".") and is_key(node):  # { onDrop() {} } makes no name that other code can call
                 name = f"<{name}>"
-            function = self._add(prefix + name, node)
+            function = self._add(prefix + name, node, loop)
             return function, function + "/", None
         if kind in CLASSES:
             name = class_name(node)
@@ -188,7 +190,7 @@ class _Reader:
                 self._add_call(node, function, {"to": dotted(name), "how": "jsx", "loop": loop})
         return function, prefix, loop
 
-    def _add(self, name, node):
+    def _add(self, name, node, loop=None):
         """
         Start the facts of a function.
 
@@ -198,6 +200,8 @@ class _Reader:
             Its full name. A second one with the same name becomes ``name~2``.
         node : tree_sitter.Node
             The function.
+        loop : int, optional
+            The number of the loop it is made in, in the function around it.
 
         Returns
         -------
@@ -214,6 +218,8 @@ class _Reader:
             "arrow": node.type == "arrow_function",
             "async": "async" in words,
             "generator": "*" in words or node.type.startswith("generator"),
+            "loop": loop,
+            "handed": self._handed(node),
             "names": _parameters(node),
             "calls": [],
             "loops": [],
@@ -221,6 +227,27 @@ class _Reader:
         at = [node.start_point.row + 1, node.end_point.row + 1]
         self.lines[name] = {"at": at, "calls": [], "loops": [], "blocks": []}
         return name
+
+    def _handed(self, node):
+        """
+        Find the call that a function is handed to.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            The function.
+
+        Returns
+        -------
+        int or None
+            The call's number in the function around it. An object or a list may stand between them.
+        """
+        around = node.parent
+        while around is not None and around.type not in FUNCTIONS and around.type not in CLASSES:
+            if around.id in self.call_numbers:
+                return self.call_numbers[around.id]
+            around = around.parent
+        return None
 
     def _loop(self, node, function, inside):
         """
@@ -290,6 +317,7 @@ class _Reader:
         while around is not None and around.type in ("parenthesized_expression", "non_null_expression"):
             around = around.parent
         call["await"] = around is not None and around.type == "await_expression"
+        self.call_numbers[node.id] = len(self.functions[function]["calls"])
         self.functions[function]["calls"].append(call)
         self.lines[function]["calls"].append(node.start_point.row + 1)
 

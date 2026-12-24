@@ -2,8 +2,7 @@
 
 import { $, app, reducedMotion } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { G } from '../data/index.js';
-import { ensureLayout, viewKey } from '../layout/index.js';
+import { viewKey } from '../layout/index.js';
 import { busy, fit, fitView, putFitView, tween } from '../map/camera.js';
 import { render } from '../map/render.js';
 import { inspectorWidth } from './inspector.js';
@@ -139,14 +138,13 @@ export function layout(refit) {
   placeSelectionBar();
 }
 
-/** Lay every picture out again when the page turns from wide to upright or back. */
+/** Draw the picture again when the page turns from wide to upright or back. Each picture runs the way that suits the page. */
 function remeasureBoxes() {
   const key = viewKey();
   if (key === drawnKey) return;
   const first = drawnKey === null;
   drawnKey = key;
   if (first) return;
-  Object.keys(G).forEach(ensureLayout);
   render();
 }
 

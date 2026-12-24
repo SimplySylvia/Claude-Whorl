@@ -11,7 +11,7 @@ NOT_RUN = ("comment", "empty_statement", "function_declaration", "generator_func
 """Statements that do nothing at the place where they stand."""
 
 LONGEST = 80
-"""How much of a condition is kept."""
+"""How much of a condition or a step is kept."""
 
 
 def loop_blocks(node, numbers):
@@ -28,9 +28,9 @@ def loop_blocks(node, numbers):
     Returns
     -------
     blocks : list of dict
-        Each has a ``kind``: ``head``, ``step``, ``if``, ``switch``, ``try``, or ``loop`` for a loop inside this one, which has its
-        number under ``loop``. ``text`` is what it decides on. ``next`` lists where it can go: the number of a block, or
-        ``out``, ``return`` or ``throw``, each with how it gets there.
+        Each has a ``kind``: ``head``, ``step``, ``if``, ``switch``, ``try``, or ``loop`` for a loop inside this one, which has
+        its number under ``loop``. ``text`` is what it decides on, or the code of a step. ``next`` lists where it can go: the
+        number of a block, or ``out``, ``return`` or ``throw``, each with how it gets there.
     lines : list of list of int
         The first and last line of each.
     """
@@ -57,7 +57,40 @@ def _short(node):
         return ""
     if node.type == "parenthesized_expression" and node.named_children:
         node = node.named_children[0]
-    words = " ".join(text(node).split())
+    return _cut(_words(node))
+
+
+def _words(node):
+    """
+    Write code on one line.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        The code.
+
+    Returns
+    -------
+    str
+        It, with every run of spaces and line ends made one space.
+    """
+    return " ".join(text(node).split())
+
+
+def _cut(words):
+    """
+    Shorten a text that is too long to keep.
+
+    Parameters
+    ----------
+    words : str
+        The text.
+
+    Returns
+    -------
+    str
+        At most `LONGEST` characters.
+    """
     return words if len(words) <= LONGEST else words[: LONGEST - 1] + "…"
 
 
@@ -245,8 +278,9 @@ class _Walk:
         before, how = ways[0]
         if len(ways) == 1 and how == "next" and self.blocks[before]["kind"] == "step" and not self.apart:
             self.lines[before][1] = node.end_point.row + 1
+            self.blocks[before]["text"] = _cut(f"{self.blocks[before]['text']} {_words(node)}")
             return before
-        return self._block("step", node, ways)
+        return self._block("step", node, ways, text=_cut(_words(node)))
 
     def _leave(self, node, block, breaks, errors):
         """
