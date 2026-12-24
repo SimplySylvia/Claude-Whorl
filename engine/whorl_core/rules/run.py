@@ -4,10 +4,10 @@ import hashlib
 import json
 
 from ..layout.function import draw_function
-from . import wh001, wh002
+from . import wh001, wh002, wh003
 from .severity import reach_of, severity
 
-RULES = (wh001.RULE, wh002.RULE)
+RULES = (wh001.RULE, wh002.RULE, wh003.RULE)
 """Every rule, by id."""
 
 

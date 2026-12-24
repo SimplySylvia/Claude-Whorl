@@ -16,7 +16,7 @@ from ..source.files import code_files, language, settings_files
 from ..source.scan import Facts
 from .write import add_file, remove_file, write_circles
 
-FORM = 4
+FORM = 5
 """Raise this when the tables change."""
 
 MADE_BY = f"{FORM}.{reading.VERSION}.{join.VERSION}"

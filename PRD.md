@@ -168,7 +168,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | --- | --- | --- | --- | --- | --- |
 | WH001 | Loop with no reachable exit | L3 | High | No exit statement; condition uses only local un-aliased vars; looser matches report Low | 1 |
 | WH002 | Loop condition never changes | L3 | High | Same conservative conditions as WH001 | 1 |
-| WH003 | Collection mutated while iterating | L3 | Med | ast-grep | 1 |
+| WH003 | Collection mutated while iterating | L3 | Med | Python, not ast-grep: it has to know that two names stand for the same list, and that no `break` or `return` follows | 1 |
 | WH004 | Dead branch | L3 | Low | Constant condition, or code after return/throw | 1 |
 | WH005 | Loop-invariant expensive call | L3 | Med | Args don't use loop vars; call is I/O or compile | 1 |
 | WH006 | Nested loop over the same collection | L3 | Low | ast-grep | 1 |
