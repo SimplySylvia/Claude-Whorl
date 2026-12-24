@@ -274,17 +274,18 @@ whorl/
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
 │   ├── whorl_core/            # the package, one folder per job:
-│   │   ├── commands/          #   one module per command: scan, facts, map, scan, facts, validate, open; later watch, cite, draw, serve, ingest, export
+│   │   ├── commands/          #   one module per command: scan, facts, map, check, validate, open; later watch, cite, draw, serve, ingest, export
 │   │   ├── source/            #   listing the repo's files with git, and keeping their facts
 │   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
 │   │   ├── store/             #   .whorl/graph.db, brought up to date by what changed
 │   │   ├── layout/            #   function and loop pictures: the boxes, their columns and rows, and the wires
+│   │   ├── rules/             #   what each rule looks for, how serious a finding is, and the id it keeps
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── page/              #   writing .whorl/view/ and opening it
-│   │   └── …                  #   platform, rules, state and history join them, phase by phase
+│   │   └── …                  #   platform, state and history join them, phase by phase
 │   ├── requirements.txt       # the pinned packages, with their hashes
-│   ├── rules/WH0xx.yml        # ast-grep rules
+│   ├── rules/WH0xx.yml        # ast-grep rules, from the first rule that needs one
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
 │   └── schema/*.schema.json   # graph, findings, MCP write payloads
 ├── viewer/

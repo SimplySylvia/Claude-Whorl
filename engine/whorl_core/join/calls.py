@@ -121,7 +121,7 @@ class Calls:
             if owner is None:
                 return Lead("unresolved", "", "this outside a class")
             if parts[0] == "this":
-                return self._method(path, owner, parts[1:])
+                return self._method(path, owner, parts[1:] or ["constructor"])  # new this()
             return self._inherited(path, owner, parts[1:] or ["constructor"], "syntax", 0)
         start = self._declared(path, function, parts)
         return start if isinstance(start, Lead) else self._member(*start)

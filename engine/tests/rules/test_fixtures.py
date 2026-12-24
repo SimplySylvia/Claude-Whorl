@@ -1,0 +1,99 @@
+"""Every rule fires on its own bad code, stays quiet on code that looks alike, and backs up what it says."""
+
+import json
+from pathlib import Path
+
+import pytest
+
+from whorl_core.layout.function import draw_function
+from whorl_core.layout.loop import draw_loop
+from whorl_core.rules.run import RULES, check
+from whorl_core.store.update import update
+
+ENGINE = Path(__file__).resolve().parents[2]
+"""The engine's folder."""
+
+FIXTURES = ENGINE / "rules" / "fixtures"
+
+
+@pytest.fixture
+def found(git, write):
+    """
+    Check some code.
+
+    Parameters
+    ----------
+    git, write : collections.abc.Callable
+        The repo, and what writes files in it.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Takes what each file holds, by path. Gives the store and what `check` finds.
+    """
+
+    def run(files):
+        """
+        Write the files and check them.
+
+        Parameters
+        ----------
+        files : dict of str to str
+            What each holds, by path.
+
+        Returns
+        -------
+        tuple of (sqlite3.Connection, dict)
+            The store and the findings.
+        """
+        write(files)
+        db = update(git.root, print).db
+        return db, check(db)
+
+    return run
+
+
+def test_every_rule_has_fixtures():
+    assert sorted(folder.name for folder in FIXTURES.iterdir()) == [rule.id for rule in RULES]
+
+
+@pytest.mark.parametrize("rule", [rule.id for rule in RULES])
+def test_a_rule_fires_where_it_should_and_nowhere_else(found, rule):
+    code = {name: (FIXTURES / rule / name).read_text() for name in ("fire.ts", "nofire.ts")}
+    _, result = found(code)
+    lines = code["fire.ts"].splitlines()
+    marked = [f"fire.ts:{number}" for number, line in enumerate(lines, 1) if line.endswith(f"// {rule}")]
+    assert marked
+    assert [finding["at"] for finding in result["findings"] if finding["rule"] == rule] == marked
+
+
+@pytest.mark.parametrize("rule", [rule.id for rule in RULES])
+def test_a_finding_rests_on_boxes_and_lines_that_exist(found, rule):
+    jsonschema = pytest.importorskip("jsonschema")
+    db, result = found({"fire.ts": (FIXTURES / rule / "fire.ts").read_text()})
+    jsonschema.validate(result, json.loads((ENGINE / "schema" / "findings.schema.json").read_text()))
+    assert len({finding["id"] for finding in result["findings"]}) == len(result["findings"])
+    for finding in result["findings"]:
+        assert any(mark["kind"] == "cause" for mark in finding["marks"])
+        assert [stop["graph"][:3] for stop in finding["stack"]] == ["fn-", "lp-"]
+        for stop in finding["stack"]:
+            draw = draw_function if stop["graph"].startswith("fn-") else draw_loop
+            boxes = {box["id"] for box in draw(db, stop["graph"][3:])["nodes"]}
+            assert set(stop["nodes"]) <= boxes
+        assert {step["node"] for step in finding["path"]} <= boxes
+
+
+def test_an_id_stays_when_code_moves_and_changes_with_the_loop(found):
+    loop = "export function f() { while (true) { step() } }"
+    ids = [found({"a.ts": code})[1]["findings"][0]["id"] for code in (
+        loop, f"// moved\n\n{loop}\nexport function g() {{}}", loop.replace("step()", "leap()"),
+    )]
+    assert ids[0] == ids[1] != ids[2]
+
+
+def test_a_finding_in_a_test_is_less_serious(found):
+    loop = "export function f() { while (true) { step() } }"
+    _, result = found({"src/a.ts": loop, "src/a.test.ts": loop, "src/contest/a.ts": loop})
+    assert {finding["at"]: finding["severity"] for finding in result["findings"]} == {
+        "src/a.ts:1": "high", "src/a.test.ts:1": "med", "src/contest/a.ts:1": "high",
+    }

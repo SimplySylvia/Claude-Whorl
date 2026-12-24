@@ -26,6 +26,7 @@ CREATE TABLE nodes (
   name TEXT NOT NULL,              -- <file> is the code outside every function
   hash TEXT NOT NULL,              -- changes when the code does, not when it moves
   async INTEGER NOT NULL,
+  generator INTEGER NOT NULL,      -- 1 for function*
   first_line INTEGER NOT NULL,
   last_line INTEGER NOT NULL,
   around TEXT,                     -- the function it is made in. NULL for <file>
