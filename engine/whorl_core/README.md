@@ -7,6 +7,9 @@
 | `packages.py` | Installs what [`requirements.txt`](../requirements.txt) lists, once, and lets Python import it |
 | [`source/`](source/) | Lists the repo's code files and reads each one once |
 | [`facts/`](facts/) | Says what one file holds: its functions, calls, loops, imports and exports |
+| [`join/`](join/) | Connects the files: where each call leads, and what each loop is for |
+| [`store/`](store/) | Keeps the result in `.whorl/graph.db` and brings it up to date |
+| `own_folder.py` | Makes the `.whorl` folder in a person's repo |
 | [`mapfile/`](mapfile/) | Reads a map, checks it, and finds things in it |
 | [`page/`](page/) | Writes the page a person looks at, and opens it |
 

@@ -4,10 +4,9 @@ import json
 import shutil
 from pathlib import Path
 
-VIEWER = Path(__file__).resolve().parents[3] / "viewer" / "dist" / "index.html"
+from ..own_folder import make_own_folder
 
-# What Whorl writes for itself. The rest of .whorl/ is the team's, to commit (PRD.md, "Files in the user's repo").
-IGNORED = "graph.db\ngraph.json\nfindings.json\nview/\nhistory/\ndiagrams/\ningest.log\n"
+VIEWER = Path(__file__).resolve().parents[3] / "viewer" / "dist" / "index.html"
 
 
 def write_view(folder, graph, findings, at=None):
@@ -33,13 +32,10 @@ def write_view(folder, graph, findings, at=None):
     Notes
     -----
     The data goes in a script that sets ``window.WHORL``, and not in a JSON file: a page opened from disk may not fetch
-    the files beside it. A ``.gitignore`` that is already there is left as it is.
+    the files beside it.
     """
-    view = folder / "view"
-    view.mkdir(parents=True, exist_ok=True)
-    ignore = folder / ".gitignore"
-    if not ignore.exists():
-        ignore.write_text(IGNORED, encoding="utf-8")
+    view = make_own_folder(folder) / "view"
+    view.mkdir(exist_ok=True)
     data = {"graph": graph, "findings": findings}
     if at:
         data["at"] = at

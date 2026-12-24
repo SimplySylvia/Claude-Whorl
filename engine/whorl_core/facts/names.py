@@ -18,7 +18,8 @@ def own_name(node):
     Returns
     -------
     str
-        ``load``, or ``<map>`` for a function handed to ``map(...)``, ``<onClick>`` for one in that JSX attribute, or ``default`` for the file's default export.
+        ``load``. Or ``<map>`` for a function handed to ``map(...)``, ``<onClick>`` for one in that JSX attribute, and
+        ``default`` for the file's default export.
     """
     name = node.child_by_field_name("name")
     if name is not None:
@@ -36,6 +37,44 @@ def own_name(node):
     if parent.type == "jsx_expression" and parent.parent.type == "jsx_attribute":  # onClick={() => …}
         return f"<{text(parent.parent.named_children[0])}>"
     return {"export_statement": "default", "return_statement": "<return>"}.get(parent.type, "<function>")
+
+
+def is_key(node):
+    """
+    Tell whether a function is named by a key of an object.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        A function.
+
+    Returns
+    -------
+    bool
+        Whether it is, as in ``{ save() {} }`` and ``{ save: () => {} }``.
+    """
+    parent = node.parent
+    while parent is not None and unwrapped(parent) == node and parent != node:
+        parent = parent.parent
+    in_pair = parent is not None and parent.type == "pair" and node.child_by_field_name("name") is None
+    return node.type == "method_definition" or in_pair
+
+
+def key_name(node):
+    """
+    Name what a pair or a field of a class sets.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        The pair or the field.
+
+    Returns
+    -------
+    str
+        The name of its key.
+    """
+    return _key(node.child_by_field_name(NAMED_BY[node.type]))
 
 
 def _handed_to(call):

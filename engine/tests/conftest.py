@@ -39,6 +39,39 @@ def plugin_data(tmp_path_factory):
 
 
 @pytest.fixture
+def write(git):
+    """
+    Write files in the test's repo.
+
+    Parameters
+    ----------
+    git : collections.abc.Callable
+        The repo.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Takes what each file holds, by its path. None takes the file away.
+    """
+
+    def run(files):
+        """
+        Write the files.
+
+        Parameters
+        ----------
+        files : dict of str to (str or None)
+            What each holds, by path.
+        """
+        for path, text in files.items():
+            place = git.root / path
+            place.parent.mkdir(parents=True, exist_ok=True)
+            place.unlink(missing_ok=True) if text is None else place.write_text(text)
+
+    return run
+
+
+@pytest.fixture
 def git(tmp_path):
     """
     Make an empty git repo, in a folder with a space in its name as many have.

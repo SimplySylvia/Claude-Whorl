@@ -4,7 +4,7 @@
 | --- | --- |
 | [`files.py`](files.py) | Asks git which files there are, and what each holds now |
 | [`cache.py`](cache.py) | Keeps the facts of each file by what it holds |
-| [`scan.py`](scan.py) | Puts the two together: reads the whole repo, but each content only once |
+| [`scan.py`](scan.py) | Gets the facts of files, from the cache or the code, and reads each content only once |
 
 Git already has a hash of every committed file, so only the files a person has changed are hashed again. The facts are kept
 under that hash in the plugin's data folder, never in the repo. Going back to an old commit, or to another branch, finds the facts

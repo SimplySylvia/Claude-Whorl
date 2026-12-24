@@ -56,6 +56,9 @@ def functions(code, language="ts"):
         ("class Cart { add() {} static empty = () => {}; #sum() {} }", ["Cart.add", "Cart.empty", "Cart.~sum"]),
         ("const Cart = class { add() {} }", ["Cart.add"]),
         ("const api = { load() {}, save: () => {}, 'a/b c': () => {} }", ["api.load", "api.save", "api.a|bc"]),
+        ("const api = { v1: { load() {} }, v2: wrap({ load() {} }) }", ["api.v1.load", "api/<load>"]),
+        ("send({ onDrop() {}, onEnd: () => {} })", ["<onDrop>", "<onEnd>"]),
+        ("export default { load() {} }", ["<load>"]),
         ("function outer() { function inner() {} }", ["outer", "outer/inner"]),
         ("a.map(x => x); a.map(y => y)", ["<map>", "<map>~2"]),
         ("module.exports.run = function () {}", ["module.exports.run"]),
@@ -117,8 +120,8 @@ def test_loops_know_their_kind_and_the_loop_around_them():
 
 
 def test_names_are_the_ones_a_function_makes_itself():
-    code = "function f(a, { b, c: d = 1 }, ...rest) { const [e] = a; let g; for (const h of a) {} class K {} }"
-    assert read(code)["functions"]["f"]["names"] == ["K", "a", "b", "d", "e", "g", "h", "rest"]
+    code = "function f(a, { b, c: d = 1 }, ...rest) { const [e] = a; let g; for (const h of a) {} class K {} function n() {} send({ o() {} }) }"
+    assert read(code)["functions"]["f"]["names"] == ["K", "a", "b", "d", "e", "g", "h", "n", "rest"]
 
 
 def test_imports():
@@ -170,8 +173,8 @@ def test_moving_code_down_the_page_changes_only_the_lines():
     code = "function f() {\n  for (;;) { g() }\n}\n"
     before, after = read(code), read("// a note\n\n" + code)
     assert (before.pop("lines")["f"], after.pop("lines")["f"]) == (
-        {"at": [1, 3], "calls": [2], "loops": [[2, 2]]},
-        {"at": [3, 5], "calls": [4], "loops": [[4, 4]]},
+        {"at": [1, 3], "calls": [2], "loops": [[2, 2]], "blocks": [[[2, 2], [2, 2]]]},
+        {"at": [3, 5], "calls": [4], "loops": [[4, 4]], "blocks": [[[4, 4], [4, 4]]]},
     )
     assert before == after
 
@@ -192,3 +195,18 @@ def test_windows_line_ends_give_the_same_facts():
 def test_code_that_is_half_written_still_gives_what_can_be_read():
     found = read("function good() {}\nfunction bad( {\n")
     assert found["broken"] and "good" in found["functions"]
+
+
+def test_a_class_says_what_it_extends_and_what_its_fields_are():
+    code = """
+    class A extends ns.Base<X> {
+      constructor(private readonly orders: Orders, plain: Plain) { super() }
+      made = new Queue<Job>()
+      many: Orders[]
+    }
+    class B extends mixin(C) {}
+    """
+    assert read(code)["classes"] == {
+        "A": {"extends": "ns.Base", "fields": {"orders": "Orders", "made": "Queue"}},
+        "B": {"extends": None, "fields": {}},
+    }
