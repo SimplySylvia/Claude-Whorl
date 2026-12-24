@@ -173,8 +173,8 @@ def test_moving_code_down_the_page_changes_only_the_lines():
     code = "function f() {\n  for (;;) { g() }\n}\n"
     before, after = read(code), read("// a note\n\n" + code)
     assert (before.pop("lines")["f"], after.pop("lines")["f"]) == (
-        {"at": [1, 3], "calls": [2], "loops": [[2, 2]], "blocks": [[[2, 2], [2, 2]]]},
-        {"at": [3, 5], "calls": [4], "loops": [[4, 4]], "blocks": [[[4, 4], [4, 4]]]},
+        {"at": [1, 3], "calls": [2], "loops": [[2, 2]], "blocks": [[[2, 2], [2, 2]]], "dead": [[]]},
+        {"at": [3, 5], "calls": [4], "loops": [[4, 4]], "blocks": [[[4, 4], [4, 4]]], "dead": [[]]},
     )
     assert before == after
 

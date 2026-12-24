@@ -1,6 +1,6 @@
 """Break a loop into blocks: runs of code that always go together, and the ways from one to the next."""
 
-from .syntax import text
+from .syntax import text, unwrapped
 
 HEAD = 0
 """The number of the block that decides whether to go round. A way back to it is another turn of the loop."""
@@ -9,6 +9,13 @@ LOOPS = ("for_statement", "for_in_statement", "while_statement", "do_statement")
 
 NOT_RUN = ("comment", "empty_statement", "function_declaration", "generator_function_declaration", "class_declaration")
 """Statements that do nothing at the place where they stand."""
+
+TYPES = ("interface_declaration", "type_alias_declaration", "enum_declaration")
+"""Statements that only say what something looks like."""
+
+NOT_WORTH_SAYING = (*NOT_RUN, *TYPES, "break_statement", "throw_statement")
+"""Statements to leave out when nothing leads to them. A ``break`` after a ``return`` is a habit in a ``switch``, and a ``throw``
+there says that the writer knows."""
 
 LONGEST = 80
 """How much of a condition or a step is kept."""
@@ -33,10 +40,17 @@ def loop_blocks(node, numbers):
         number of a block, or ``out``, ``return`` or ``throw``, each with how it gets there.
     lines : list of list of int
         The first and last line of each.
+    dead : list of dict
+        Code that can never run. ``why`` is ``after``, for what follows a statement that always leaves, or the condition that
+        always says the same. ``text`` is the code.
+    dead_lines : list of list of int
+        For each of those, the line that shuts it off, then its own first and last line.
     """
     walk = _Walk(node, numbers)
     walk.run()
-    return walk.blocks, walk.lines
+    if walk.jumps:
+        return walk.blocks, walk.lines, [], []
+    return walk.blocks, walk.lines, walk.dead, walk.dead_lines
 
 
 def _short(node):
@@ -94,6 +108,38 @@ def _cut(words):
     return words if len(words) <= LONGEST else words[: LONGEST - 1] + "…"
 
 
+def _always(condition):
+    """
+    Tell what a condition always says.
+
+    Parameters
+    ----------
+    condition : tree_sitter.Node
+        The condition.
+
+    Returns
+    -------
+    bool or None
+        None when it can say both. Only values written in the condition itself count, not a constant with a name.
+    """
+    condition = unwrapped(condition)
+    if condition.type in ("true", "false", "null", "undefined"):
+        return condition.type == "true"
+    if condition.type == "number":
+        return text(condition) != "0"
+    if condition.type == "unary_expression" and condition.child_by_field_name("operator").type == "!":
+        said = _always(condition.child_by_field_name("argument"))
+        return None if said is None else not said
+    if condition.type == "binary_expression":
+        settles = {"&&": False, "||": True}.get(condition.child_by_field_name("operator").type)
+        sides = [_always(condition.child_by_field_name(side)) for side in ("left", "right")]
+        if settles is not None and settles in sides:
+            return settles
+        if settles is not None and sides == [not settles, not settles]:
+            return not settles
+    return None
+
+
 def _head(node):
     """
     Write what decides whether a loop goes round again.
@@ -112,6 +158,25 @@ def _head(node):
         return _short(node.child_by_field_name("condition"))
     word = "of" if any(child.type == "of" for child in node.children) else "in"
     return f"{_short(node.child_by_field_name('left'))} {word} {_short(node.child_by_field_name('right'))}"
+
+
+def _would_run(node):
+    """
+    Tell whether a statement would do something if anything led to it.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        The statement.
+
+    Returns
+    -------
+    bool
+        False for a type, for a function, which can be used from above, and for a variable that gets no value.
+    """
+    if node.type in ("variable_declaration", "lexical_declaration"):
+        return any(part.child_by_field_name("value") is not None for part in node.named_children)
+    return node.type not in NOT_WORTH_SAYING
 
 
 class _Walk:
@@ -133,6 +198,10 @@ class _Walk:
         The loop's own label, for ``continue outer``.
     apart : bool
         Whether the next statement starts a new block even if it follows straight on.
+    dead, dead_lines : list
+        As `loop_blocks` returns them.
+    jumps : bool
+        Whether a label stands on something that isn't a loop. A ``break`` to it isn't followed, so what can run isn't sure.
 
     Notes
     -----
@@ -144,6 +213,7 @@ class _Walk:
     def __init__(self, node, numbers):
         self.node, self.numbers = node, numbers
         self.blocks, self.lines, self.apart = [], [], False
+        self.dead, self.dead_lines, self.jumps = [], [], False
         labelled = node.parent is not None and node.parent.type == "labeled_statement"
         self.label = text(node.parent.child_by_field_name("label")) if labelled else None
 
@@ -215,10 +285,30 @@ class _Walk:
         list of tuple of (int, str)
             The ways that lead on from the last. Code that nothing leads to is left out.
         """
+        led, before = bool(ways), None
         for node in nodes:
             if ways and node.type not in NOT_RUN:
-                ways = self._statement(node, ways, breaks, errors)
+                ways, before = self._statement(node, ways, breaks, errors), node
+            elif led and not ways and _would_run(node):
+                self._never("after", before, node, nodes[-1])
+                break
         return ways
+
+    def _never(self, why, shut, first, last):
+        """
+        Note code that can never run.
+
+        Parameters
+        ----------
+        why : str
+            As in `loop_blocks`.
+        shut : tree_sitter.Node
+            What shuts it off.
+        first, last : tree_sitter.Node
+            Its first and last statement.
+        """
+        self.dead.append({"why": why, "text": _cut(_words(first))})
+        self.dead_lines.append([shut.end_point.row + 1, first.start_point.row + 1, last.end_point.row + 1])
 
     def _statement(self, node, ways, breaks, errors):
         """
@@ -244,6 +334,7 @@ class _Walk:
         if kind == "statement_block":
             return self._statements(node.named_children, ways, breaks, errors)
         if kind == "labeled_statement":
+            self.jumps = self.jumps or node.child_by_field_name("body").type not in LOOPS
             return self._statement(node.child_by_field_name("body"), ways, breaks, errors)
         if kind == "if_statement":
             return self._if(node, ways, breaks, errors)
@@ -329,6 +420,10 @@ class _Walk:
         self.lines[block][1] = node.child_by_field_name("condition").end_point.row + 1
         yes = self._statement(node.child_by_field_name("consequence"), [(block, "yes")], breaks, errors)
         other = node.child_by_field_name("alternative")
+        said = _always(node.child_by_field_name("condition"))
+        never = {True: other and other.named_children[-1], False: node.child_by_field_name("consequence")}.get(said)
+        if never is not None:
+            self._never(self.blocks[block]["text"], node.child_by_field_name("condition"), never, never)
         no = [(block, "no")]
         return yes + (no if other is None else self._statements(other.named_children, no, breaks, errors))
 

@@ -9,7 +9,7 @@ from .names import class_name, is_key, key_name, own_name
 from .syntax import dotted, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 5
+VERSION = 6
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -114,10 +114,11 @@ class _Reader:
         variables = Variables(self.root)
         for function, node in self.loops:
             fact = self.functions[function]["loops"][self.numbers[node.id]]
-            fact["blocks"], lines = loop_blocks(node, self.numbers)
+            fact["blocks"], lines, fact["dead"], dead_lines = loop_blocks(node, self.numbers)
             fact["fixed"] = fixed(node, variables)
             fact["changes"] = changes(node, self.calls.get(function, ()), variables)
             self.lines[function]["blocks"].append(lines)
+            self.lines[function]["dead"].append(dead_lines)
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
         return {
@@ -223,7 +224,7 @@ class _Reader:
             "loops": [],
         }
         at = [node.start_point.row + 1, node.end_point.row + 1]
-        self.lines[name] = {"at": at, "calls": [], "loops": [], "blocks": []}
+        self.lines[name] = {"at": at, "calls": [], "loops": [], "blocks": [], "dead": []}
         return name
 
     def _handed(self, node):
