@@ -174,7 +174,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH006 | Nested loop over the same collection | L3 | Low | Python: the same list by name and scope, gone through from the start inside its own loop. Quiet when each pair is compared once | 1 |
 | WH007 | Swallowed error in a retry loop | L3 | High | A loop that tries again, a catch that leaves no trace, and nothing after the loop that throws, decides, calls or gives something back | 1 |
 | WH008 | Recursion with no base case | L2 | High | Python, on the syntax tree: every way through each function of the recursion reaches the call of the next one | 1 |
-| WH009 | Unreachable function | L2 | Low | No inbound edge, not an entry or export | 1 |
+| WH009 | Unreachable function | L2 | Low | A function that isn't exported, or a private method, whose name is nowhere else in its file. Exported functions are left alone, since a framework may call them | 1 |
 | WH010 | Import cycle | Modules lens | Med | SCC in the module graph | 2 |
 | WH011 | God module | Modules lens | Low | Fan-in and fan-out above p95 | 2 |
 | WH012a/b | Retry with no cap / no backoff | L1 | High | Retry edge without `max` / without sleep | 1 |
