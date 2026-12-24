@@ -28,29 +28,32 @@ def own_cache(monkeypatch, tmp_path, plugin_data):
 def test_only_a_changed_file_is_read_again(git):
     (git.root / "a.ts").write_text("function a() {}")
     (git.root / "b.ts").write_text("function b() {}")
-    first, read = scan(git.root, print)
-    assert (list(first), read) == (["a.ts", "b.ts"], 2)
-    assert scan(git.root, print) == (first, 0)
+    first = scan(git.root, print)
+    assert (list(first), first.fresh) == (["a.ts", "b.ts"], 2)
+    again = scan(git.root, print)
+    assert (again, again.fresh) == (first, 0)
     (git.root / "b.ts").write_text("function c() {}")
-    second, read = scan(git.root, print)
-    assert (list(second["b.ts"]["functions"]), read) == (["<file>", "c"], 1)
+    second = scan(git.root, print)
+    assert (list(second["b.ts"]["functions"]), second.fresh) == (["<file>", "c"], 1)
     (git.root / "b.ts").write_text("function b() {}")
-    assert scan(git.root, print) == (first, 0)
+    back = scan(git.root, print)
+    assert (back, back.fresh) == (first, 0)
 
 
 def test_facts_from_the_cache_are_in_the_same_order(git):
     (git.root / "a.ts").write_text("function z() {}\nfunction a() {}")
-    fresh, kept = (str(scan(git.root, print)[0]) for _ in range(2))
+    fresh, kept = (str(scan(git.root, print)) for _ in range(2))
     assert fresh == kept
 
 
 def test_a_damaged_copy_is_read_again(git, tmp_path):
     (git.root / "a.ts").write_text("function a() {}")
-    first, _ = scan(git.root, print)
+    first = scan(git.root, print)
     [kept] = (tmp_path / "data" / "facts").rglob("*.json")
     kept.write_text("{")
-    assert scan(git.root, print) == (first, 1)
-    assert scan(git.root, print) == (first, 0)
+    for fresh in (1, 0):
+        again = scan(git.root, print)
+        assert (again, again.fresh) == (first, fresh)
 
 
 def test_a_file_saved_while_it_is_read_is_not_kept_under_the_old_hash(git, tmp_path):
@@ -61,8 +64,8 @@ def test_a_file_saved_while_it_is_read_is_not_kept_under_the_old_hash(git, tmp_p
     assert not list((tmp_path / "data").rglob("*.json"))
 
 
-def test_a_file_that_goes_while_it_is_read_is_left_out(git):
-    assert read_file((str(git.root), "gone.ts", "0" * 40)) is None
+def test_a_file_that_goes_while_it_is_read_counts_as_empty(git):
+    assert list(read_file((str(git.root), "gone.ts", "0" * 40))["functions"]) == ["<file>"]
 
 
 def test_many_files_give_the_same_facts_as_one_by_one(git, monkeypatch):

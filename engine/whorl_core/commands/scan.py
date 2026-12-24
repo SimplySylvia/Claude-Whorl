@@ -38,7 +38,7 @@ def run(args):
     """
     began = time.perf_counter()
     try:
-        files, read = scan(repo_root(args.folder), tell)
+        files = scan(repo_root(args.folder), tell)
     except (NotARepo, PackagesMissing) as e:
         tell(e)
         return 1
@@ -49,5 +49,5 @@ def run(args):
     broken = [path for path, file in files.items() if file["broken"]]
     if broken:
         print(f"  {count(len(broken), 'file')} with code whorl couldn't fully read, such as {broken[0]}")
-    print(f"  {read} read, {len(files) - read} unchanged, in {time.perf_counter() - began:.1f} s")
+    print(f"  {files.fresh} read, {len(files) - files.fresh} unchanged, in {time.perf_counter() - began:.1f} s")
     return 0

@@ -1,6 +1,7 @@
 """List a repo's code files with git, which already knows what to ignore and what has changed."""
 
 import hashlib
+import re
 import subprocess
 from pathlib import Path
 
@@ -9,6 +10,10 @@ LANGUAGES = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx"}
 
 DECLARATIONS = (".d.ts", ".d.mts", ".d.cts")
 """Files that only describe types, so nothing in them runs."""
+
+
+SETTINGS = re.compile(r"package\.json|[tj]sconfig(\.[\w.-]+)?\.json")
+"""The names of files that say where imports lead."""
 
 
 class NotARepo(Exception):
@@ -34,12 +39,48 @@ def repo_root(folder):
 
 def code_files(root):
     """
-    List every file Whorl can read, whether or not it is committed.
+    List every code file Whorl can read.
 
     Parameters
     ----------
     root : pathlib.Path
         The top of the repo.
+
+    Returns
+    -------
+    dict of str to str
+        As `_hashed` returns it.
+    """
+    return _hashed(root, language)
+
+
+def settings_files(root):
+    """
+    List the files that say where imports lead.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    dict of str to str
+        As `_hashed` returns it.
+    """
+    return _hashed(root, lambda path: SETTINGS.fullmatch(path.rpartition("/")[2]))
+
+
+def _hashed(root, wanted):
+    """
+    List files with a hash of what they hold now, whether or not they are committed.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+    wanted : collections.abc.Callable
+        Whether to list a path.
 
     Returns
     -------
@@ -57,10 +98,10 @@ def code_files(root):
         mode, blob, _ = about.split(" ")
         if not mode.startswith("100"):
             links.add(path)
-        elif language(path):
+        elif wanted(path):
             hashes[path] = blob
     changed = set(_listed(root, "ls-files", "-z", "--modified", "--others", "--exclude-standard"))
-    changed = sorted(path for path in changed - links if language(path) and "\n" not in path)
+    changed = sorted(path for path in changed - links if wanted(path) and "\n" not in path)
     there = [path for path in changed if (root / path).is_file() and not (root / path).is_symlink()]
     for path in changed:
         hashes.pop(path, None)

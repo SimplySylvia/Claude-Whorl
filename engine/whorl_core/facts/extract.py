@@ -1,10 +1,12 @@
 """Turn one file's code into facts."""
 
+from .blocks import loop_blocks
+from .classes import read_class
 from .modules import names_in, read_export, read_import
-from .names import class_name, own_name
+from .names import class_name, is_key, key_name, own_name
 from .syntax import dotted, text, token_hash, unquoted, unwrapped
 
-VERSION = 1
+VERSION = 2
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 FUNCTIONS = {
@@ -74,13 +76,20 @@ class _Reader:
         The name here of each thing the file exports.
     repeats : dict of str to int
         How many functions have had each name so far.
+    classes : dict of str to dict
+        As `classes.read_class` writes them, by full name.
+    loops : list of tuple of (str, tree_sitter.Node)
+        Each loop, with the function it is in.
+    numbers : dict of int to int
+        The number each loop has in its function, by its node's id.
     """
 
     def __init__(self, root):
         self.root = root
         self.functions, self.lines = {}, {}
         self.imports, self.passed_on, self.exports = [], [], {}
-        self.repeats = {}
+        self.repeats, self.classes = {}, {}
+        self.loops, self.numbers = [], {}
 
     def read(self):
         """
@@ -104,10 +113,16 @@ class _Reader:
                 read_export(node, self.exports, self.passed_on)
             inside = self._visit(node, function, prefix, loop)
             waiting.extend((child, *inside) for child in reversed(node.named_children))
+        for function, node in self.loops:
+            number = self.numbers[node.id]
+            blocks, lines = loop_blocks(node, self.numbers)
+            self.functions[function]["loops"][number]["blocks"] = blocks
+            self.lines[function]["blocks"].append(lines)
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
         return {
             "functions": self.functions,
+            "classes": self.classes,
             "imports": self.imports,
             "exports": self.exports,
             "passed_on": self.passed_on,
@@ -137,18 +152,32 @@ class _Reader:
         """
         kind = node.type
         if kind in FUNCTIONS:
-            function = self._add(prefix + own_name(node), node)
+            if kind.endswith("_declaration"):  # the key of an object or a class isn't a name the code around it can use
+                self.functions[function]["names"].append(own_name(node))
+            name = own_name(node)
+            if not prefix.endswith(".") and is_key(node):  # { onDrop() {} } makes no name that other code can call
+                name = f"<{name}>"
+            function = self._add(prefix + name, node)
             return function, function + "/", None
         if kind in CLASSES:
             name = class_name(node)
             self.functions[function]["names"].append(name)
+            self.classes.setdefault(prefix + name, read_class(node))
             return function, f"{prefix}{name}.", loop
-        if kind == "variable_declarator":
+        if kind in ("pair", "public_field_definition") and prefix.endswith("."):
+            value = unwrapped(node.child_by_field_name("value"))
+            if value is not None and value.type == "object":
+                return function, f"{prefix}{key_name(node)}.", loop
+            if value is not None and value.type not in FUNCTIONS:
+                return function, prefix[:-1] + "/", loop
+        elif kind == "variable_declarator":
             names = names_in(node.child_by_field_name("name"))
             self.functions[function]["names"].extend(names)
             value = unwrapped(node.child_by_field_name("value"))
             if names and value is not None and value.type == "object":  # const api = { load() {} }
                 return function, f"{prefix}{names[0]}.", loop
+        elif kind == "catch_clause":
+            self.functions[function]["names"].extend(names_in(node.child_by_field_name("parameter")))
         elif kind in LOOPS or kind == "for_in_statement":
             return function, prefix, self._loop(node, function, loop)
         elif kind in ("call_expression", "new_expression"):
@@ -181,13 +210,16 @@ class _Reader:
         words = {child.type for child in node.children}
         self.functions[name] = {
             "hash": token_hash(node) if node is not self.root else "",
+            "named": node.type in ("function_expression", "generator_function") and node.child_by_field_name("name") is not None,
+            "arrow": node.type == "arrow_function",
             "async": "async" in words,
             "generator": "*" in words or node.type.startswith("generator"),
             "names": _parameters(node),
             "calls": [],
             "loops": [],
         }
-        self.lines[name] = {"at": [node.start_point.row + 1, node.end_point.row + 1], "calls": [], "loops": []}
+        at = [node.start_point.row + 1, node.end_point.row + 1]
+        self.lines[name] = {"at": at, "calls": [], "loops": [], "blocks": []}
         return name
 
     def _loop(self, node, function, inside):
@@ -215,6 +247,8 @@ class _Reader:
         loops = self.functions[function]["loops"]
         loops.append({"kind": kind, "in": inside, "await": any(child.type == "await" for child in node.children)})
         self.lines[function]["loops"].append([node.start_point.row + 1, node.end_point.row + 1])
+        self.loops.append((function, node))
+        self.numbers[node.id] = len(loops) - 1
         return len(loops) - 1
 
     def _call(self, node, function, loop):

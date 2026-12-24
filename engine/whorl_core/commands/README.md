@@ -3,6 +3,7 @@
 | File | Command |
 | --- | --- |
 | [`open.py`](open.py) | `whorl open [target]`: write the page and open it in the browser |
+| [`map.py`](map.py) | `whorl map [folder]`: connect a repo's code into a map, or bring the map up to date |
 | [`scan.py`](scan.py) | `whorl scan [folder]`: read a repo's code and count what is in it |
 | [`facts.py`](facts.py) | `whorl facts <file>`: print what is read in one file |
 | [`validate.py`](validate.py) | `whorl validate <folder>`: check a map before anything draws it |

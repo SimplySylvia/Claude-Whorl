@@ -1,0 +1,69 @@
+-- The map of one repo, as scripts write it. Agents only read these tables.
+
+CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
+
+-- Every file the map is made from, by git's hash of what it holds.
+CREATE TABLE files (
+  path TEXT PRIMARY KEY,
+  blob TEXT NOT NULL,
+  kind TEXT NOT NULL,              -- ts, tsx, or settings for package.json and tsconfig.json
+  broken INTEGER NOT NULL          -- 1 when some of it couldn't be read
+) WITHOUT ROWID;
+
+-- What the calls in a file rest on. `path` may not exist: then the answer changes when it appears.
+CREATE TABLE depends (
+  file TEXT NOT NULL,
+  path TEXT NOT NULL,
+  PRIMARY KEY (path, file)
+) WITHOUT ROWID;
+
+CREATE INDEX depends_by_file ON depends (file);
+
+CREATE TABLE nodes (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,              -- function
+  file TEXT NOT NULL,
+  name TEXT NOT NULL,              -- <file> is the code outside every function
+  hash TEXT NOT NULL,              -- changes when the code does, not when it moves
+  async INTEGER NOT NULL,
+  first_line INTEGER NOT NULL,
+  last_line INTEGER NOT NULL
+) WITHOUT ROWID;
+CREATE INDEX nodes_by_file ON nodes (file);
+
+-- One row for each call in the code, in the order they are written.
+CREATE TABLE calls (
+  caller TEXT NOT NULL,            -- a node
+  number INTEGER NOT NULL,
+  name TEXT NOT NULL,              -- as written: stripe.charges.create
+  how TEXT NOT NULL,               -- call, new or jsx
+  await INTEGER NOT NULL,
+  loop INTEGER,                    -- the number of the loop it is in, in the caller
+  line INTEGER NOT NULL,
+  leads TEXT NOT NULL,             -- function, value, package, builtin or unresolved
+  to_node TEXT,                    -- the function, when it is known
+  to_file TEXT NOT NULL,           -- the file of a function or a value
+  to_name TEXT NOT NULL,           -- the function, value, package or builtin, or why it is unresolved
+  found TEXT NOT NULL,             -- syntax, or annotation when the stated type of a field was used
+  PRIMARY KEY (caller, number)
+) WITHOUT ROWID;
+CREATE INDEX calls_by_target ON calls (to_node) WHERE to_node IS NOT NULL;
+
+CREATE VIEW edges AS
+  SELECT caller AS from_node, to_node, CASE await WHEN 1 THEN 'async_call' ELSE 'call' END AS kind,
+         'static' AS source, found, count(*) AS count
+  FROM calls WHERE to_node IS NOT NULL GROUP BY caller, to_node, await, found;
+
+CREATE TABLE loops (
+  id TEXT PRIMARY KEY,
+  kind TEXT NOT NULL,              -- iteration, retry, poll, pagination, recursion or other
+  node TEXT NOT NULL,              -- the function it is in, or the first one of a recursion
+  number INTEGER,                  -- its number there. NULL for a recursion
+  inside INTEGER,                  -- the number of the loop around it
+  async INTEGER NOT NULL,
+  first_line INTEGER,
+  last_line INTEGER,
+  blocks TEXT NOT NULL,            -- JSON: its blocks and the ways between them, with lines
+  circle TEXT NOT NULL             -- JSON: for a recursion, the functions on a shortest way round
+) WITHOUT ROWID;
+CREATE INDEX loops_by_node ON loops (node);
