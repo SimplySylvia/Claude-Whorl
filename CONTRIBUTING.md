@@ -36,6 +36,14 @@ runners are slow to start. For a change that leans on `sed`, `date` or another t
 `.gitattributes` keeps every text file LF on every platform, because `shellcheck` and `claude plugin validate` reject
 CRLF.
 
+## Commits and pull requests
+
+You are the author of everything you send: no `Co-Authored-By` for a tool, no "Generated with" line, and no link to a Claude
+chat, session or project. A pull request follows [the template](.github/pull_request_template.md), in about 250 words that
+show. Claude Code picks both rules up from the `pull-request` skill in
+[`.claude/skills/`](.claude/skills/pull-request/SKILL.md), and `.claude/settings.json` turns its credit lines off. Change
+the skill when you change this section.
+
 ## How code is written
 
 Claude Code picks up these rules by itself, as steps to follow, from the `code-standard` skill in
