@@ -59,6 +59,16 @@ CREATE VIEW edges AS
          'static' AS source, found, count(*) AS count
   FROM calls WHERE to_node IS NOT NULL GROUP BY caller, to_node, await, found;
 
+-- What a person says about a rule in the code: // whorl-ignore WH004: reason="kept for a demo"
+CREATE TABLE notes (
+  file TEXT NOT NULL,
+  first_line INTEGER NOT NULL,
+  last_line INTEGER NOT NULL,
+  rules TEXT NOT NULL,             -- JSON: the ids it names
+  reason TEXT NOT NULL             -- empty when it gives none
+);
+CREATE INDEX notes_by_file ON notes (file);
+
 CREATE TABLE loops (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,              -- iteration, retry, poll, pagination, recursion or other
@@ -67,6 +77,7 @@ CREATE TABLE loops (
   inside INTEGER,                  -- the number of the loop around it
   written TEXT,                    -- for, for-of, for-in, while or do. NULL for a recursion
   async INTEGER NOT NULL,
+  hash TEXT NOT NULL,              -- changes when its code does, not when it moves. Empty for a recursion
   fixed TEXT NOT NULL,             -- JSON: what its condition reads, when nothing can change it while the loop runs
   changes TEXT NOT NULL,           -- JSON: the numbers of the calls that change the list it goes over, and whether that is sure
   dead TEXT NOT NULL,              -- JSON: the code in it that can never run, why, and where

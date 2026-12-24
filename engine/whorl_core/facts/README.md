@@ -9,6 +9,7 @@
 | [`classes.py`](classes.py) | What a class extends, and the types of its fields |
 | [`modules.py`](modules.py) | Imports, exports, and the names a declaration makes |
 | [`names.py`](names.py) | The name each function gets |
+| [`notes.py`](notes.py) | Reads the notes a person leaves for Whorl, `// whorl-ignore` |
 | [`syntax.py`](syntax.py) | Small questions about the tree |
 | [`variables.py`](variables.py) | Which variable a name stands for, and what the file does to it |
 
@@ -22,6 +23,7 @@ Nothing here knows about other files. What `load` in one file means in another i
 | `imports` | `from`, and `names`: what the module calls each thing, by its name here. `later` marks an `import()` inside the code. Type imports are left out. |
 | `exports` | The name here of each thing, by the name others use |
 | `passed_on` | What the file exports straight from another module |
+| `notes` | The `// whorl-ignore` comments: `rules`, the ids each names, and `reason`. Their lines are apart, in `note_lines`. |
 | `broken` | Whether some of the code couldn't be read. The rest still counts. |
 | `lines` | Where each function, call, loop and block is, in the same order as above |
 
@@ -34,7 +36,7 @@ Each function has:
 | `named` | Whether it can call itself by a name that nothing outside knows |
 | `names` | The names it makes itself, so a call to one of them isn't taken for an import |
 | `calls` | `to`, such as `stripe.charges.create`; `how`: `call`, `new` or `jsx`; `loop`, the number of the loop it is in; `await` |
-| `loops` | `kind`; `in`, the number of the loop around it; `await`, for `for await`; `blocks`; `fixed`, the variables its condition reads when nothing can change them while it runs, else empty; `changes`, the numbers of the calls that change the list it goes over, and whether that is `sure`; `dead`, the code in it that can never run, and why |
+| `loops` | `kind`; `hash`, which changes when the loop's code does; `in`, the number of the loop around it; `await`, for `for await`; `blocks`; `fixed`, the variables its condition reads when nothing can change them while it runs, else empty; `changes`, the numbers of the calls that change the list it goes over, and whether that is `sure`; `dead`, the code in it that can never run, and why |
 
 A block has a `kind` (`head`, `step`, `if`, `switch`, `try`, or `loop` for a loop inside), the `text` it decides on, and `next`: each place it can go
 and how. A place is the number of a block, or `out`, `return` or `throw`. Block 0 is the head, so a way to 0 is another turn.

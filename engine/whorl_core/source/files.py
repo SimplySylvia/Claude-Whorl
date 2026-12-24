@@ -167,6 +167,26 @@ def _listed(root, *command):
     return [entry for entry in _git(root, *command).split("\0") if entry]
 
 
+def who(root):
+    """
+    Say who is at work in a repo, by the name git puts on their commits.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    str
+        The name, or ``someone`` when git has none.
+    """
+    try:
+        return _git(root, "config", "user.name").strip() or "someone"
+    except NotARepo:
+        return "someone"
+
+
 def _git(folder, *command, stdin=None):
     """
     Run git.

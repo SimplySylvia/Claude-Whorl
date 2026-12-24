@@ -1,10 +1,11 @@
 """``whorl rules``: list the rules and how the repo sets them, or turn one on or off."""
 
+from ..rules.dismissed import BadDismissal, read_dismissed
 from ..rules.registry import RULES
 from ..rules.settings import PLACE, BadSettings, read_settings
 from ..rules.switch import switch
 from ..source.files import NotARepo, repo_root
-from .report import SAID, tell
+from .report import SAID, count, tell
 
 
 def add_command(commands):
@@ -42,13 +43,15 @@ def run(args):
         for word, rules in (("off", args.off), ("on", args.on)):
             for rule in rules:
                 switch(root, rule, word)
-        wanted = read_settings(root)
-    except (NotARepo, BadSettings, OSError) as e:
+        wanted, dismissed = read_settings(root), read_dismissed(root).values()
+    except (NotARepo, BadSettings, BadDismissal, OSError) as e:
         tell(e)
         return 1
     for rule in RULES:
         choice = wanted[rule.id]
         skips = f"  (not in {', '.join(choice.skip)})" if choice.on and choice.skip else ""
-        print(f"{rule.id}  {SAID[choice.base] if choice.on else 'Off':<6}  {rule.title}{skips}")
+        wrong = sum(said["rule"] == rule.id and said["reason"] == "false-positive" for said in dismissed)
+        noise = f"  ({count(wrong, 'false positive')})" if wrong else ""
+        print(f"{rule.id}  {SAID[choice.base] if choice.on else 'Off':<6}  {rule.title}{skips}{noise}")
     print(f"\nSet in {PLACE}. Commit it, so the whole team gets the same.")
     return 0
