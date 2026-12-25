@@ -29,13 +29,15 @@ class Routes:
     """
 
     def __init__(self, found, packages):
-        self.packages, self.by_first = sorted(packages, key=len, reverse=True), {}
+        self.packages, self.by_next = sorted(packages, key=len, reverse=True), {}
         routes, self.all = [entry for entry in found if entry.kind == "route"], []
+        self.start = _shared_start([_parts(entry.path) for entry in routes])
         for entry in routes:
             parts = _parts(entry.path)
             self.all.append((entry, parts))
-            self.by_first.setdefault(parts[0] if parts and _is_plain(parts[0]) else HOLE, []).append((entry, parts))
-        self.start = _shared_start([_parts(entry.path) for entry in routes])
+            # Most routes share their start, so the part after it tells them apart soonest.
+            after = parts[len(self.start) : len(self.start) + 1]
+            self.by_next.setdefault(after[0] if after and _is_plain(after[0]) else HOLE, []).append((entry, parts))
 
     def answer(self, file, method, path, whole):
         """
@@ -60,7 +62,9 @@ class Routes:
         """
         for skipped in [0, *(range(len(self.start), 0, -1) if whole else ())]:
             fits, parts = {}, [*self.start[:skipped], *_parts(path)]
-            for entry, theirs in [*self.by_first.get(parts[0], ()), *self.by_first.get(HOLE, ())]:
+            after = parts[len(self.start) : len(self.start) + 1]
+            near = self.by_next.get(after[0], ()) if after and after[0] != HOLE else ()
+            for entry, theirs in [*near, *self.by_next.get(HOLE, ())]:
                 rank = _fit(parts, theirs) if method is None or entry.method in (method, "ANY") else None
                 if rank and rank[-1] == 0 and self.home(entry.file) != self.home(file):
                     continue  # what takes any path in another app is mostly not what is meant
