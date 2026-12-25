@@ -11,6 +11,7 @@
 | `join/` | Where a call leads, which file an import means, and the kind of each loop |
 | `store/` | That an update gives the same map as starting from nothing |
 | `layout/` | What is on each picture, from the front page to a loop, and where |
+| `machines/` | What the States view lists, why, and what it leaves out |
 | `export/` | That the files hold the whole map, pass the checks, and are the same on every machine |
 | `page/` | That an open page is given what changed, and nothing else |
 | `rules/` | That each rule fires on its own bad code, and stays quiet on code that looks alike. Also that the page on what Whorl looks for has every rule, and that its examples work |

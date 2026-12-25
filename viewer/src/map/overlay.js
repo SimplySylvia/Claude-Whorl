@@ -205,7 +205,7 @@ function machineChips(gr, n) {
       attr: `data-csm="${several ? 'index' : owns[0]}" ${button}`,
     });
   }
-  if (gr.lens === 'index' && G[n.child]) {
+  if (gr.lens === 'index' && G[n.child]?.lens === 'state') {
     const health = machineHealth([n.child]);
     chips.push({ text: health.t, bad: health.hi, attr: `data-csm="${n.child}" ${button}` });
   }

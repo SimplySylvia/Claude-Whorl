@@ -56,6 +56,7 @@ export function boxFacts(gid, n) {
   return [
     stateNotes(n),
     candidateScore(gr, n),
+    candidateUses(n),
     flagTable(gr),
     functionMachines(gid),
     boxMachines(gid, n),
@@ -110,9 +111,51 @@ function stateNotes(n) {
  *     HTML. Nothing outside the States view.
  */
 function candidateScore(gr, n) {
-  const sg = gr.lens === 'state' ? gr : gr.lens === 'index' ? G[n.child] : null;
+  const sg = gr.lens === 'state' ? gr : gr.lens === 'index' ? (n.cand ?? G[n.child]) : null;
   if (!sg?.score) return '';
   return `<div class="smbox"><b>◆ Candidate score ${sg.score} · ${sg.score >= 5 ? 'machine' : 'possible'}</b><span class="meta">${esc(sg.scoreWhy || '')}</span><span class="meta">5 or more is a machine; 3 to 4 is drawn faint as possible.</span></div>`;
+}
+
+/** How many places a list shows before the rest is folded. */
+const FIRST_USES = 12;
+
+/**
+ * List the names of a value that acts as a state, and the code that sets it or compares it.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     The box on the list of state machines.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing for a box without them.
+ */
+function candidateUses(n) {
+  if (!n.cand) return '';
+  const { at, states, uses } = n.cand,
+    file = at.replace(/:\d+$/, '');
+  const row = u => {
+    // In the file named above, the line is enough.
+    const label = esc(u.at.startsWith(`${file}:`) ? `line ${u.at.slice(file.length + 1)}` : u.at),
+      place = u.go ? `<button class="cite" data-go="${esc(u.go)}" title="${esc(u.at)}">${label}</button>` : `<code>${label}</code>`;
+    return `<li>${place} <span class="meta">${esc(u.state ?? 'another value')}</span></li>`;
+  };
+  const list = (title, rows) => {
+    if (!rows.length) return '';
+    const items = rows.map(row),
+      rest = items.slice(FIRST_USES);
+    const more = rest.length ? `<details><summary>${rest.length} more</summary><ul class="why">${rest.join('')}</ul></details>` : '';
+    return `${heading(`${title} (${rows.length})`)}<ul class="why">${items.slice(0, FIRST_USES).join('')}</ul>${more}`;
+  };
+  return (
+    `<p class="meta">Made at ${esc(at)}</p>` +
+    heading(`Names (${states.length})`) +
+    `<p>${states.map(s => `<code>${esc(s)}</code>`).join(' ')}</p>` +
+    list('Set in', uses.filter(u => u.sets)) +
+    list('Compared in', uses.filter(u => !u.sets))
+  );
 }
 
 /**

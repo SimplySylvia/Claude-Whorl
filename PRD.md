@@ -124,7 +124,7 @@ Every finding carries an evidence path (ordered nodes and edges with file:line),
 
 ### State machines
 
-Candidates (a variable, field or column) are scored from the signals in the [criteria doc](https://claude.ai/artifact/TnqvF6H5AjM5fcVYnk4XNH): for example a literal union type +3, two or more literals written +2, two or more literal comparisons +2. A score of 5 or more is a machine; 3 to 4 is a possible machine, drawn faint and never a finding on its own. Machines are found from literal assignments to a status field, React useState plus effects, and SQL that sets a status column. Clusters of booleans read together are scored as one candidate (flag soup). Vendor machines such as Stripe's PaymentIntent show as linked boxes from documented states.
+Candidates (a variable, field or column) are scored from the signals in the [criteria doc](https://claude.ai/artifact/TnqvF6H5AjM5fcVYnk4XNH): for example a literal union type +3, two or more literals written +2, two or more literal comparisons +2. A score of 5 or more is a machine; 3 to 4 is a possible machine, drawn faint and never a finding on its own. Machines are found from literal assignments to a status field, React useState plus effects, and SQL that sets a status column. Clusters of booleans read together are scored as one candidate (flag soup). Until the lens is there (Phase 6), a value on the list opens the code that sets it or compares it. Vendor machines such as Stripe's PaymentIntent show as linked boxes from documented states.
 
 ### Platform
 
@@ -540,7 +540,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 2. `join`, with recorded dependencies: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
 3. `layout`: Function and Loop pictures laid out in code order. The engine gives each box a column and a row. The viewer routes the wires when a picture is first shown, because the paths depend on the screen, the text sizes and the lens.
 4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures. Rules are found by their files, and a team sets them in `.whorl/config.toml`. `docs/what-whorl-looks-for.md` describes each one for the people who use Whorl. (Steps 1 to 4 are built.)
-5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet). (The rules are built.)
+5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet). (All built. The list is in `engine/whorl_core/machines/`, and its README says what is left out.)
 6. `export` to `graph.json` and `findings.json`, with a front page of folders and files; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.

@@ -237,6 +237,41 @@ def nearest(places, file):
     return [place for place in places if place[0] == file] or places
 
 
+def names_of(of, file, types):
+    """
+    List the names that a value can have.
+
+    Parameters
+    ----------
+    of : list of str
+        Its type, as `parts` gives it.
+    file : str
+        The file that uses it.
+    types : dict of str to list of tuple of (str, list of str or str or None, int)
+        The file, the names and the line of each type, by its name.
+
+    Returns
+    -------
+    tuple of (list of str, str) or None
+        The names, and where they are written. None when that isn't sure, as when two types have the same name.
+    """
+    names, places = [], []
+    for part in of:
+        if part.startswith('"'):
+            names.append(part)
+            continue
+        found = nearest(types.get(part, ()), file)
+        gives = found[0][1] if len(found) == 1 else None
+        if isinstance(gives, str):  # type Status = (typeof STATUSES)[number]
+            constants = nearest(types.get(gives, ()), found[0][0])
+            gives = constants[0][1] if len(constants) == 1 else None
+        if not isinstance(gives, list) or not gives[0].startswith('"'):
+            return None
+        names += gives
+        places.append(f"{part}, {found[0][0]}:{found[0][2]}")
+    return names, "; ".join(places) or "written in place"
+
+
 def _tags(stated):
     """
     List the names that tell the shapes of a type apart.

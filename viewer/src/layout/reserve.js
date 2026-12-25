@@ -43,7 +43,7 @@ export function reserveOf(gid, n, gr) {
     b += 22;
     W(chipWidth(`◆ ${G[SMSYS[n.id][0]].title} · 2 issues`));
   }
-  if (gr.lens === 'index' && n.child) b += 22;
+  if (gr.lens === 'index' && G[n.child]?.lens === 'state') b += 22;
   if (QCHIP[k]) {
     b += 22;
     W(chipWidth('⛁ ' + QCHIP[k][0]));

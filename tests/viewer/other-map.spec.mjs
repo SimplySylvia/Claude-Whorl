@@ -89,3 +89,37 @@ for (const [at, state] of [
     expect(await where(page)).toMatchObject(state);
   });
 }
+
+/** A map with one status on its States view, which the code sets in one place. */
+const STATUS = structuredClone(TINY);
+STATUS.graph.graphs.push(
+  { id: 'fn-pay', title: 'pay()', layer: 'L2', kind: 'function' },
+  { id: 'sm-index', title: 'State machines', layer: 'L0', kind: 'states-index', seed: '1 state machine (score 5 or more)' },
+);
+STATUS.graph.nodes.push(
+  { id: 'fn-pay#fn', kind: 'function', label: 'pay()', pos: { x: 0, y: 0 }, lines: [3] },
+  {
+    id: 'sm-index#order', kind: 'state', label: 'Order.status', sub: 'field · 2 names · score 6', pos: { x: 0, y: 0 },
+    candidate: {
+      score: 6, why: 'a type with 2 names +3', at: 'src/order.ts:1', states: ['new', 'paid'],
+      uses: [
+        { at: 'src/order.ts:4', does: 'sets', state: 'paid', node: 'fn-pay#fn' },
+        { at: 'src/mail.ts:9', does: 'compares', state: 'paid' },
+      ],
+    },
+  },
+);
+
+test('a status on the States view says what its score is made of, and opens the code that sets it', async ({ page }) => {
+  await openMap(page, STATUS);
+  await page.keyboard.press('4');
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'sm-index' });
+  await box(page, 'order').click();
+  const panel = page.locator('#pFind');
+  await expect(panel).toContainText('Candidate score 6 · machine');
+  await expect(panel).toContainText('a type with 2 names +3');
+  await expect(panel).toContainText('Compared in (1)');
+  await expect(panel).toContainText('src/mail.ts:9');
+  await panel.getByRole('button', { name: 'line 4' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'fn' });
+});

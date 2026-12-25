@@ -140,7 +140,7 @@ function pictures(graph) {
       id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n), lines: n.lines,
       ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }),
       io: flag(n.tags?.includes('io')), possible: flag(n.tags?.includes('possible')), traceOnly: flag(n.source === 'trace'),
-      mod: n.module, go: n.same_as?.replace('#', ':'),
+      mod: n.module, go: n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate),
       terminal: flag(state?.terminal), dead: flag(state?.dead), unknown: flag(state?.unknown), writer: state?.writer,
     }));
   }
@@ -153,6 +153,24 @@ function pictures(graph) {
     }));
   }
   return G;
+}
+
+/**
+ * Read what the code does with a value that acts as a state.
+ *
+ * Parameters
+ * ----------
+ * c : Object
+ *     The `candidate` of a box in graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     Its score, its names and the places that use it. `go` opens the box that shows the code.
+ */
+function candidate(c) {
+  const uses = c.uses.map(u => tidy({ at: u.at, sets: flag(u.does === 'sets'), state: u.state, go: u.node?.replace('#', ':') }));
+  return { score: c.score, scoreWhy: c.why, at: c.at, states: c.states, uses };
 }
 
 /**

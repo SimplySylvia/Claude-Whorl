@@ -1,0 +1,98 @@
+"""Draw the list of what acts as a state, which the page shows under States."""
+
+from ..layout.contents import drawn_in
+from ..layout.sheets import Thing, draw_sheets
+from .score import POSSIBLE, SURE, machines
+
+NAMES = {"useState": "React state", "let": "variable", "flags": "flags", "field": "field"}
+"""What a person calls each kind."""
+
+
+def draw_machines(db, functions):
+    """
+    Draw everything in a repo that acts as a state.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    functions : list of dict
+        The pictures of the functions, which the boxes lead to.
+
+    Returns
+    -------
+    list of dict
+        ``graph``, ``nodes`` and ``edges`` of each picture, as graph.json holds them. The surest come first. No picture when
+        nothing was found.
+    """
+    found = machines(db)
+    if not found:
+        return []
+    pictures = {picture["graph"]["id"]: picture for picture in functions}
+    sure = sum(machine.score >= SURE for machine in found)
+    seed = f"{sure} state machine{'' if sure == 1 else 's'} (score {SURE} or more)"
+    seed += f" · {len(found) - sure} possible ({POSSIBLE} to {SURE - 1})" if len(found) > sure else ""
+    graph = {"id": "sm-index", "title": "State machines", "layer": "L0", "kind": "states-index", "seed": seed}
+    things = [Thing(str(at), 0, _box(db, machine, pictures)) for at, machine in enumerate(found)]
+    return draw_sheets(graph, things, {}, more=("state", "with the same score or a lower one"))
+
+
+def _box(db, machine, pictures):
+    """
+    Describe one machine.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    machine : score.Machine
+        The machine.
+    pictures : dict of str to dict
+        The picture of each function, by its id.
+
+    Returns
+    -------
+    dict
+        Its box, without an id and a place.
+    """
+    carrier = machine.carrier
+    count = f"{len(machine.states)} {'flags' if carrier.kind == 'flags' else 'names' if len(machine.states) > 1 else 'name'}"
+    kind = "" if carrier.kind == "flags" else f"{NAMES[carrier.kind]} · "
+    box = {"kind": "state", "label": carrier.name, "sub": f"{kind}{count} · score {machine.score}"}
+    if machine.score < SURE:
+        box["tags"] = ["possible"]
+    uses = []
+    for use in carrier.uses:
+        row = {"at": f"{use.file}:{use.line}", "does": "compares" if use.how == "compares" else "sets"}
+        if use.state:
+            row["state"] = use.state.strip("\"'`")
+        if node := _place(db, pictures, use):
+            row["node"] = node
+        uses.append(row)
+    at = f"{carrier.file}:{carrier.line}"
+    box["candidate"] = {"score": machine.score, "why": machine.why, "at": at, "states": machine.states, "uses": uses}
+    return box
+
+
+def _place(db, pictures, use):
+    """
+    Find the box that stands for a line of code.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    pictures : dict of str to dict
+        The picture of each function, by its id.
+    use : carriers.Use
+        The place in the code.
+
+    Returns
+    -------
+    str or None
+        The box's id. The function's own box when the line has none. None when the function isn't drawn.
+    """
+    picture = pictures.get(f"fn-{drawn_in(db, use.node)}")
+    if not picture:
+        return None
+    return next((box for box in picture["nodes"][1:] if use.line in box.get("lines", ())), picture["nodes"][0])["id"]

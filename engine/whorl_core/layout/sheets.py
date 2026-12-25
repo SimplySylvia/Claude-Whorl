@@ -32,7 +32,7 @@ class Thing(NamedTuple):
     box: dict
 
 
-def draw_sheets(graph, things, links, notes=()):
+def draw_sheets(graph, things, links, notes=(), more=None):
     """
     Draw some things and the calls between them.
 
@@ -46,6 +46,9 @@ def draw_sheets(graph, things, links, notes=()):
         How many calls lead from one thing to another.
     notes : iterable of str, optional
         What to say about the picture.
+    more : tuple of (str, str), optional
+        The kind of the box that opens the next picture, and what it says about the things there. By default, the picture's own
+        kind, and that they have fewer calls.
 
     Returns
     -------
@@ -54,16 +57,17 @@ def draw_sheets(graph, things, links, notes=()):
         reach. What isn't drawn is counted in the picture's ``note``.
     """
     pictures, number = [], 1
+    kind, about = more or (graph["kind"], "with fewer calls to and from the others")
     while True:
         shown, rest = _fitted(things, links)
         sheet = dict(graph)
         if number > 1:
             sheet.update(id=_sheet_id(graph, number), title=f"{graph['title']} · {len(things)} more")
-        more = None
+        last = None
         if rest:
-            box = {"kind": graph["kind"], "label": f"{len(rest)} more", "sub": "with fewer calls to and from the others"}
-            more = Thing("", 1, {**box, "opens": [_sheet_id(graph, number + 1)]})
-        pictures.append(_draw(sheet, shown, rest, more, links, notes))
+            box = {"kind": kind, "label": f"{len(rest)} more", "sub": about}
+            last = Thing("", 1, {**box, "opens": [_sheet_id(graph, number + 1)]})
+        pictures.append(_draw(sheet, shown, rest, last, links, notes))
         if not rest:
             return pictures
         things, number = rest, number + 1

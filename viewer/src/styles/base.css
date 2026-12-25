@@ -56,7 +56,7 @@ button{cursor:pointer}
 .steps button{background:none;border:0;display:block;width:100%;padding:6px 0 2px;line-height:1.4;text-align:left;text-decoration:underline dotted;text-underline-offset:3px;min-height:0}
 .steps button[aria-pressed=true]{background:var(--bg-accent);text-decoration:none}
 .why{margin:4px 0;padding-left:18px;font-size:14px}
-.cite{border:0;background:none;padding:0;color:var(--text-claim);text-decoration:underline;font:13px var(--font-mono)}
+.cite{border:0;background:none;padding:0;color:var(--text-claim);text-decoration:underline;font:13px var(--font-mono);text-align:left;overflow-wrap:anywhere}
 details{margin:6px 0}
 summary{cursor:pointer;font-weight:600;min-height:30px;font-size:14px}
 .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}

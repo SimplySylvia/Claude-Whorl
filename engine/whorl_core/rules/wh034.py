@@ -7,7 +7,7 @@ from ..facts.syntax import text, unwrapped
 from .boxes import call_box, function_picture
 from .clues import clues
 from .rule import Hit, Rule
-from .states import TEXT, declared, kind_of, named, nearest, shapes, uses
+from .states import TEXT, declared, kind_of, named, names_of, nearest, shapes, uses
 
 TYPES = {"type_alias_declaration", "interface_declaration", "class_declaration", "enum_declaration"}
 """Code that gives a type a name."""
@@ -79,7 +79,7 @@ def _hits(db):
             owner, of = f"{of[0]}.{field}", fields.get(field)
             if of == TEXT:
                 spelled.setdefault(owner, {}).setdefault(_letters(state), {}).setdefault(state, []).append(clue)
-        found = of and _names(of, clue.file, types)
+        found = of and names_of(of, clue.file, types)
         if found and state not in found[0] and (clue.node, clue.data["on"], state) not in done:
             done.add((clue.node, clue.data["on"], state))
             yield _unknown(db, clue, *found)
@@ -88,41 +88,6 @@ def _hits(db):
             if all(clue.data["sets"] for uses in states.values() for clue in uses):  # A message, which nothing looks at
                 continue
             yield from _twice(db, owner, states)
-
-
-def _names(of, file, types):
-    """
-    List the names that a value can have.
-
-    Parameters
-    ----------
-    of : list of str
-        Its type, as `states.parts` gives it.
-    file : str
-        The file that uses it.
-    types : dict of str to list of tuple of (str, list of str or str or None, int)
-        The file, the names and the line of each type, by its name.
-
-    Returns
-    -------
-    tuple of (list of str, str) or None
-        The names, and where they are written. None when that isn't sure, as when two types have the same name.
-    """
-    names, places = [], []
-    for part in of:
-        if part.startswith('"'):
-            names.append(part)
-            continue
-        found = nearest(types.get(part, ()), file)
-        gives = found[0][1] if len(found) == 1 else None
-        if isinstance(gives, str):  # type Status = (typeof STATUSES)[number]
-            constants = nearest(types.get(gives, ()), found[0][0])
-            gives = constants[0][1] if len(constants) == 1 else None
-        if not isinstance(gives, list) or not gives[0].startswith('"'):
-            return None
-        names += gives
-        places.append(f"{part}, {found[0][0]}:{found[0][2]}")
-    return names, "; ".join(places) or "written in place"
 
 
 def _unknown(db, clue, names, place):
