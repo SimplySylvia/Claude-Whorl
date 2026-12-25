@@ -151,6 +151,8 @@ def _hits(db):
             continue
         [line], sure = clue.lines, clue.data["sure"]
         name, to, is_async, target, file = db.execute(row, (clue.node, clue.data["call"])).fetchone()
+        if not clue.data["each"] and (to in safe or not (sure or is_async)):
+            continue  # most calls end here, before the slow part, the drawing
         picture = function_picture(db, clue.node)
         box = call_box(picture, line)["id"]
         marks = [{"line": line, "kind": "cause", "step": 2, "note": "nothing waits for it"}]
@@ -159,7 +161,7 @@ def _hits(db):
             why = [f"The function given to forEach on L{line} is async, and forEach drops what it gives back."]
             why.append("The code after it runs before the work is done.")
             yield Hit(picture, path, why, marks, "high" if sure else "low")
-        elif (sure or is_async) and to not in safe:
+        else:
             path = [(box, f"starts {name} for each turn"), (box, "goes on at once, and drops the promise")]
             why = [f"{name} on L{line} gives back a promise, and nothing waits for it, keeps it or catches its error."]
             if is_async:

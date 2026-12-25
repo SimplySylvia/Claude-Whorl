@@ -13,6 +13,7 @@
 | [`layout/`](layout/) | Draws folders, files, functions and loops as boxes and wires, each box with its column and row |
 | [`rules/`](rules/) | Looks for problems on the map, and says where and why |
 | [`serve/`](serve/) | Answers Claude's questions about the map, as an MCP server |
+| [`session/`](session/) | What changed on the map since a Claude Code session started, for the hooks |
 | [`export/`](export/) | Writes the whole map to `graph.json` and `findings.json` |
 | `own_folder.py` | Makes the `.whorl` folder in a person's repo |
 | [`mapfile/`](mapfile/) | Reads a map, checks it, and finds things in it |
