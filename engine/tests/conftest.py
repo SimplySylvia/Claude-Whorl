@@ -195,7 +195,8 @@ def listed(git, write):
         lines = []
         for entry in entries(db):
             before = f" after {' '.join(names[node] for node in entry.before)}" if entry.before else ""
-            lines.append(f"{entry.method} {entry.path} runs {' '.join(names[node] for node in entry.runs)}{before}")
+            what = [entry.method, entry.path] if entry.kind == "route" else [entry.kind, entry.path, entry.method]
+            lines.append(f"{' '.join(part for part in what if part)} runs {' '.join(names[node] for node in entry.runs)}{before}")
         db.close()
         return lines
 

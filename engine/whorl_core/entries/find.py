@@ -8,9 +8,12 @@ from .exports import METHODS, next_path
 from .look import NOTED_AS
 from .mounts import Mounts
 from .nest import Apps
+from .workers import Jobs
 
 TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|\.(test|spec|stories|fixture)\.")
 """Files that only run while the app is tested."""
+
+KINDS = ("route", "queue", "timer")
 
 DEEPEST = 10
 """How many variables one is followed through. Only those that go round in a circle need more."""
@@ -23,11 +26,11 @@ class Entry(NamedTuple):
     Attributes
     ----------
     kind : str
-        ``route``.
+        ``route`` for a web address, ``queue`` for what a queue or an event starts, ``timer`` for what runs at set times.
     method : str
-        The web method. ``ANY`` when one function answers them all.
+        A route's web method. ``ANY`` when one function answers them all. For the others the job's own name, often empty.
     path : str
-        The web path, as the framework writes it.
+        The web path, as the framework writes it. For the others the queue, the event or the schedule, as the code has it.
     file : str
         The file that sets it up.
     line : int
@@ -62,15 +65,15 @@ def entries(db):
     Returns
     -------
     list of Entry
-        By path and method. One that is set up twice, such as a router put in two places, is there for each path.
+        Routes first, by path and method. One that is set up twice, such as a router put in two places, is there for each path.
     """
     noted = {}
     for clue in clues(db, NOTED_AS):
         if not TESTS.search(clue.file):
             noted.setdefault(clue.data["is"], []).append(clue)
     values = {(clue.file, clue.data["variable"]): clue.leads for clue in noted.get("value", ())}
-    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values), *_answered(noted)}
-    return sorted(found, key=lambda entry: (entry.path, entry.method, entry.file, entry.line))
+    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values), *_answered(noted), *_started(noted, values)}
+    return sorted(found, key=lambda entry: (KINDS.index(entry.kind), entry.path, entry.method, entry.file, entry.line))
 
 
 def _functions(leads, values, depth=0):
@@ -180,3 +183,24 @@ def _answered(noted):
     for clue in noted.get("action", ()):
         for path in apps.paths(clue):
             yield Entry("route", clue.data["method"], path, clue.file, clue.lines[0], clue.node, (clue.node,))
+
+
+def _started(noted, values):
+    """
+    List what queues and clocks start.
+
+    Parameters
+    ----------
+    noted : dict of str to list of rules.clues.Kept
+        Everything noted, by what it is.
+    values : dict
+        As in `_functions`.
+
+    Yields
+    ------
+    Entry
+        One for each queue or schedule and its code.
+    """
+    for clue, job, on, leads, makers in Jobs(noted).all():
+        functions = _functions(leads, values) or _functions(makers, values)
+        yield Entry(job["kind"], job["name"], on, clue.file, clue.lines[0], clue.node, functions)

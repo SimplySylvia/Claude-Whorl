@@ -1,12 +1,16 @@
 """``whorl entries``: list where work enters an app."""
 
 import sqlite3
+from collections import Counter
 
 from ..entries.find import entries
 from ..packages import PackagesMissing
 from ..source.files import NotARepo, repo_root
 from ..store.update import update
 from .report import count, tell
+
+WORDS = {"route": "web route", "queue": "queue worker", "timer": "timed job"}
+"""What each kind of entry is called."""
 
 
 def add_command(commands):
@@ -18,7 +22,7 @@ def add_command(commands):
     commands : argparse._SubParsersAction
         The command list of the ``whorl`` parser.
     """
-    parser = commands.add_parser("entries", help="list where work enters an app, such as its web routes")
+    parser = commands.add_parser("entries", help="list where work enters an app, such as its web routes and queue workers")
     parser.add_argument("folder", nargs="?", default=".", help="any folder in the repo (default: here)")
     parser.set_defaults(run=run)
 
@@ -45,7 +49,10 @@ def run(args):
     found = entries(db)
     db.close()
     for entry in found:
-        print(f"{entry.method:<7} {entry.path}  {entry.file}:{entry.line}")
-    unknown = sum(not entry.runs for entry in found)
-    print(count(len(found), "web route") + (f", {unknown} with a handler that couldn't be followed" if unknown else ""))
+        what = f"{entry.method:<7} {entry.path}" if entry.kind == "route" else f"{entry.kind:<7} {entry.path} {entry.method}".rstrip()
+        print(f"{what}  {entry.file}:{entry.line}")
+    kinds, unknown = Counter(entry.kind for entry in found), sum(not entry.runs for entry in found)
+    print(", ".join(count(kinds[kind], word) for kind, word in WORDS.items() if kinds[kind] or kind == "route"))
+    if unknown:
+        print(f"{unknown} of them with a handler that couldn't be followed")
     return 0
