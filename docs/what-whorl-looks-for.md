@@ -40,6 +40,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
 | **Statuses and flags** | | |
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
+| [WH031](#wh031) | Flags that contradict each other | High |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -398,6 +399,40 @@ It is one level lower when the flags are only read together, or when no code swa
 
 **Left alone:** two flags that can both be on, flags that are always reset to the same values, and flags in a store or a reducer.
 
+<a id="wh031"></a>
+
+### WH031: Flags that contradict each other
+
+Three places or more set two flags together and never turn both on. Then another place turns one on and says nothing of the other, so both can be
+on at once. Here `again()` waits for an answer while the page still says that the last one failed.
+
+```ts
+export function useChat() {
+  const [waiting, setWaiting] = useState(false)
+  const [failed, setFailed] = useState(false)
+  function say(text) {
+    setFailed(false)
+    setWaiting(true)
+    send(text)
+  }
+  function fail() {
+    setWaiting(false)
+    setFailed(true)
+  }
+  function clear() {
+    setWaiting(false)
+    setFailed(false)
+  }
+  function again() {
+    setWaiting(true)
+    resend()
+  }
+  return { waiting, failed, say, fail, clear, again }
+}
+```
+
+**Left alone:** a function that looks at the other flag anywhere, and pairs that only two places set together.
+
 ## Code that does nothing
 
 <a id="wh004"></a>
@@ -461,7 +496,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 1, next** | Flags that contradict each other, a status that is misspelled or unknown, a branch that forgets one, and a status typed as plain text |
+| **Phase 1, next** | A status that is misspelled or unknown, a branch that forgets one, and a status typed as plain text |
 | **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
