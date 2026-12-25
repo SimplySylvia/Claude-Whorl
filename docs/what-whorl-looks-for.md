@@ -43,6 +43,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH031](#wh031) | Flags that contradict each other | High |
 | [WH034](#wh034) | Status that its type doesn't have | High |
 | [WH036](#wh036) | Branch that forgets a status | Medium |
+| [WH037](#wh037) | Status that can be any text | Low |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -485,6 +486,33 @@ The statuses can come from a type, an `enum`, a constant list or a `z.enum`, in 
 **Left alone:** a branch with a `default` or an `else`, one that only does things and gives no value, and one where the function mentions the
 status somewhere else.
 
+<a id="wh037"></a>
+
+### WH037: Status that can be any text
+
+The type of a status is `string`, while two functions or more compare it with three or more names. The code knows the names and the type doesn't,
+so nothing notices one that is misspelled or forgotten.
+
+```ts
+interface Job {
+  id: string
+  status: string
+}
+
+export function label(job: Job) {
+  if (job.status === 'queued') return 'Waiting'
+  if (job.status === 'running') return 'Busy'
+  return 'Done'
+}
+
+export function mayStop(job: Job) {
+  return job.status !== 'finished'
+}
+```
+
+**Left alone:** a field whose name doesn't say that it holds a status, a kind or a mode, one that only one function looks at, and one that the
+code also sets to something other than a fixed text.
+
 ## Code that does nothing
 
 <a id="wh004"></a>
@@ -548,7 +576,6 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 1, next** | A status typed as plain text |
 | **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |

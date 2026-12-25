@@ -260,9 +260,9 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 
 - [x] Read a TypeScript repo and connect its functions, calls and loops into a map
 - [x] Work out how each function and loop is drawn
-- [x] Find problems with loops, requests, retries and React effects ([24 rules](docs/what-whorl-looks-for.md))
+- [x] Find problems with loops, requests, retries and React effects ([25 rules](docs/what-whorl-looks-for.md))
 - [x] Turn rules on or off for a team, and dismiss a finding with a reason
-- [ ] Rules about statuses and flags
+- [x] Rules about statuses and flags
 - [x] Your own code on the map, with its findings
 - [ ] Claude can ask the map questions, and Whorl checks each edit Claude makes
 - [x] The open map follows each commit

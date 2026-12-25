@@ -3,9 +3,16 @@
 import re
 
 from ..facts.syntax import text, unquoted, unwrapped
+from ..facts.variables import FUNCTIONS
 
 NOTHING = ("null", "undefined")
 """What a type may allow beside its names."""
+
+COMPARES = {"===", "!==", "==", "!="}
+"""Ways to look at a value."""
+
+TEXT = ["string"]
+"""What `parts` gives for a value that can be any text."""
 
 FROM_CONSTANT = re.compile(
     r"z\.(?:infer|output)<\s*typeof\s+(\w+)\s*>|\(?\s*typeof\s+(\w+)\s*\)?\s*\[\s*(?:number|keyof\s+typeof\s+\w+)\s*\]"
@@ -107,7 +114,7 @@ def parts(stated):
 
 def shapes(root):
     """
-    List what the types of a file say about the fields that hold texts or names.
+    List the types of a file, and what they say about the fields that hold texts or names.
 
     Parameters
     ----------
@@ -116,8 +123,9 @@ def shapes(root):
 
     Yields
     ------
-    tuple of (str, dict of str to list of str)
-        The name of a type or a class, and its fields, each with its type as `parts` gives it.
+    tuple of (str, dict of str to list of str, int)
+        The name of a type or a class, its fields, each with its type as `parts` gives it, and its line. A type without such
+        fields is there too, so that two types with the same name can be told.
     """
     for node in root.named_children:
         if node.type == "export_statement":
@@ -125,16 +133,13 @@ def shapes(root):
         if node.type not in ("interface_declaration", "type_alias_declaration", "class_declaration"):
             continue
         body = node.child_by_field_name("body") or node.child_by_field_name("value")
-        if body.type not in ("interface_body", "object_type", "class_body"):
-            continue
         fields = {}
-        for field in body.named_children:
+        for field in body.named_children if body.type in ("interface_body", "object_type", "class_body") else ():
             kind = field.child_by_field_name("type") if field.type in ("property_signature", "public_field_definition") else None
             found = None if kind is None else parts(kind)
             if found:
                 fields[text(field.child_by_field_name("name"))] = found
-        if fields:
-            yield text(node.child_by_field_name("name")), fields
+        yield text(node.child_by_field_name("name")), fields, node.start_point.row + 1
 
 
 def named(value):
@@ -157,6 +162,79 @@ def named(value):
     if value.type == "member_expression" and value.child_by_field_name("object").type == "identifier":
         return text(value).replace("?", "")
     return None
+
+
+def uses(function):
+    """
+    Find what a function compares a value with, or gives to it.
+
+    Parameters
+    ----------
+    function : tree_sitter.Node
+        The function.
+
+    Yields
+    ------
+    tuple of (tree_sitter.Node, tree_sitter.Node, bool)
+        The value, what it is compared with or given, and whether the code gives it.
+    """
+    waiting = [function]
+    while waiting:
+        node = waiting.pop()
+        if node.type == "binary_expression" and text(node.child_by_field_name("operator")) in COMPARES:
+            yield node.child_by_field_name("left"), node.child_by_field_name("right"), False
+        elif node.type == "assignment_expression":
+            yield node.child_by_field_name("left"), node.child_by_field_name("right"), True
+        elif node.type == "switch_case":
+            yield node.parent.parent.child_by_field_name("value"), node.child_by_field_name("value"), False
+        if node == function or node.type not in FUNCTIONS:
+            waiting.extend(reversed(node.named_children))
+
+
+def kind_of(value, variables):
+    """
+    Find what the code says about the type of a value.
+
+    Parameters
+    ----------
+    value : tree_sitter.Node
+        A name, or one with a field, such as ``order.status``.
+    variables : facts.variables.Variables
+        The variables of the file.
+
+    Returns
+    -------
+    list of str or None
+        The type, as `parts` gives it. None when the code doesn't say, or the value is something else.
+    str or None
+        The field of that type.
+    """
+    owner = value.child_by_field_name("object") if value.type == "member_expression" else value
+    if owner.type != "identifier":
+        return None, None
+    kind, field = variables.stated(owner)
+    if kind is None or (field and owner != value):
+        return None, None
+    return parts(kind), field if owner == value else text(value.child_by_field_name("property"))
+
+
+def nearest(places, file):
+    """
+    Choose the places that a name in a file stands for.
+
+    Parameters
+    ----------
+    places : sequence of tuple
+        All places with the name. Each starts with its file.
+    file : str
+        The file that uses it.
+
+    Returns
+    -------
+    sequence of tuple
+        The ones in the file itself, or all when it has none.
+    """
+    return [place for place in places if place[0] == file] or places
 
 
 def _tags(stated):
