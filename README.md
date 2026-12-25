@@ -110,6 +110,9 @@ and `jq`. This repo is both the plugin and its marketplace:
 It installs today. `/whorl:map` and `/whorl:open` work, and the other commands only reply that they aren't built yet. In a repo with no map,
 `/whorl:open` shows the sample shop.
 
+Once a repo has a map, Claude can ask it questions: what calls a function, what a change can reach, and which problems are near. It is told to do so
+before an edit, and the answer is always about the files as they are now.
+
 | You want to | Run |
 |---|---|
 | Map this repo and open the map | `/whorl:map` |
