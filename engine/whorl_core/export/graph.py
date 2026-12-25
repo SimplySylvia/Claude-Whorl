@@ -1,10 +1,11 @@
-"""Put every function, loop and line of code of a map into one graph.json."""
+"""Put every folder, file, function, loop and line of code of a map into one graph.json."""
 
 import json
 
 from ..layout.contents import drawn_in
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
+from ..layout.places import draw_places
 
 
 def build_graph(db, root):
@@ -24,13 +25,15 @@ def build_graph(db, root):
         What graph.json holds. The same files always give the same map, in the same order.
     """
     loops = list(_loops(db))
-    pictures = [*_functions(db, loops), *loops]
+    functions, name = _functions(db, loops), app_name(root)
+    places = draw_places(db, name, [picture["graph"]["id"].removeprefix("fn-") for picture in functions])
+    pictures = [*places, *functions, *loops]
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
-    files = sorted({picture["graph"]["file"] for picture in pictures})
+    files = sorted({picture["graph"]["file"] for picture in functions})
     return {
         "schema_version": 1,
         "graph_rev": revision,
-        "app": {"name": app_name(root)},
+        "app": {"name": name},
         "graphs": [picture["graph"] for picture in pictures],
         "nodes": [box for picture in pictures for box in picture["nodes"]],
         "edges": [wire for picture in pictures for wire in picture["edges"]],

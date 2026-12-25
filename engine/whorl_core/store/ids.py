@@ -65,6 +65,23 @@ def circle_id(nodes):
     return _hash("recursion", *nodes)
 
 
+def place_id(path):
+    """
+    Make the id of a file or a folder.
+
+    Parameters
+    ----------
+    path : str
+        Its path in the repo. The front page has an empty one.
+
+    Returns
+    -------
+    str
+        16 hexadecimal digits.
+    """
+    return _hash("place", path)
+
+
 def _hash(*words):
     """
     Hash some words.

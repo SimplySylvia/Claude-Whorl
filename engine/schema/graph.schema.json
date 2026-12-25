@@ -54,10 +54,12 @@
         "id": { "$ref": "#/$defs/graphId" },
         "title": { "type": "string", "minLength": 1 },
         "layer": { "enum": ["platform", "L0", "L1", "L2", "L3"] },
-        "kind": { "enum": ["platform", "system", "flow", "function", "loop", "states", "states-index", "data"] },
+        "kind": { "enum": ["platform", "system", "flow", "folder", "file", "function", "loop", "states", "states-index", "data"] },
         "seed": { "type": "string", "description": "Where this picture starts, as people read it: routes/checkout.ts:12." },
-        "file": { "type": "string" },
+        "file": { "type": "string", "description": "The file it shows. For a picture of a folder, that folder, with a / at the end." },
+        "note": { "type": "string", "description": "What isn't drawn, as people read it: 3 weaker links not drawn." },
         "start_line": { "$ref": "#/$defs/line" },
+        "end_line": { "$ref": "#/$defs/line", "description": "The last line of its code. Absent: to the end of the excerpt." },
         "code_of": { "$ref": "#/$defs/graphId", "description": "The function graph whose code this loop is part of." },
         "regions": { "type": "array", "items": { "$ref": "#/$defs/region" } }
       }
@@ -80,7 +82,7 @@
       "required": ["id", "kind", "label", "pos"],
       "properties": {
         "id": { "$ref": "#/$defs/nodeId" },
-        "kind": { "enum": ["resource", "service", "external", "queue", "db", "table", "flow", "step", "function", "block", "loop-head", "state"] },
+        "kind": { "enum": ["folder", "file", "resource", "service", "external", "queue", "db", "table", "flow", "step", "function", "block", "loop-head", "state"] },
         "label": { "type": "string", "minLength": 1 },
         "sub": { "type": "string" },
         "llm_label": { "type": "string" },

@@ -9,7 +9,7 @@
 | [`facts/`](facts/) | Says what one file holds: its functions, calls, loops, imports and exports |
 | [`join/`](join/) | Connects the files: where each call leads, and what each loop is for |
 | [`store/`](store/) | Keeps the result in `.whorl/graph.db` and brings it up to date |
-| [`layout/`](layout/) | Draws functions and loops as boxes and wires, each box with its column and row |
+| [`layout/`](layout/) | Draws folders, files, functions and loops as boxes and wires, each box with its column and row |
 | [`rules/`](rules/) | Looks for problems on the map, and says where and why |
 | [`export/`](export/) | Writes the whole map to `graph.json` and `findings.json` |
 | `own_folder.py` | Makes the `.whorl` folder in a person's repo |

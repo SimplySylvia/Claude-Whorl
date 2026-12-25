@@ -55,6 +55,8 @@ def function_label(file, name):
     if name == "<file>":
         return file.rpartition("/")[2]
     last = re.sub(r"~\d+$", "", name.rpartition("/")[2])
+    if last == "<return>":
+        return "returned function"
     return cut(last[1:-1] if last.startswith("<") else f"{last}()")
 
 

@@ -29,7 +29,7 @@ def draw_function(db, node):
     dict
         ``graph``, ``nodes`` and ``edges``, as graph.json holds them.
     """
-    file, name, first = db.execute("SELECT file, name, first_line FROM nodes WHERE id = ?", (node,)).fetchone()
+    file, name, first, last = db.execute("SELECT file, name, first_line, last_line FROM nodes WHERE id = ?", (node,)).fetchone()
     found = contents(db, node)
     shown = _merged(_worth_a_box(found))
     for most, depth in TRIES:
@@ -47,7 +47,8 @@ def draw_function(db, node):
     picture = f"fn-{node}"
     drawing = _Drawing(picture)
     drawing.place(Item((0,), LOOP, box, items), 0, 0, "fn")
-    graph = {"id": picture, "title": label, "layer": "L2", "kind": "function", "file": file, "start_line": first}
+    graph = {"id": picture, "title": label, "layer": "L2", "kind": "function", "file": file}
+    graph.update(start_line=first, end_line=last)
     return {"graph": graph, "nodes": drawing.nodes, "edges": drawing.edges}
 
 

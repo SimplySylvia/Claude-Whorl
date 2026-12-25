@@ -67,16 +67,17 @@ def test_the_files_hold_the_whole_map_and_pass_the_checks(git, export, capsys):
     assert [problems for _, problems in checked] == [[], []]
     assert graph["app"] == {"name": "shop"}
     titles = [picture["title"] for picture in graph["graphs"]]
-    assert titles == ["send()", "tell()", "for order of orders · orders.ts:3", "while (true) · orders.ts:8"]
+    assert titles[:3] == ["shop", "mail.ts", "orders.ts"]
+    assert titles[3:] == ["send()", "tell()", "for order of orders · orders.ts:3", "while (true) · orders.ts:8"]
     assert graph["sources"]["src/mail.ts"] == {"start_line": 1, "lines": CODE["src/mail.ts"].split("\n")}
     assert {finding["rule"] for finding in findings["findings"]} == {"WH001", "WH015"}
-    assert capsys.readouterr().out.startswith(f"4 pictures, {len(graph['nodes'])} boxes, 2 findings\n")
+    assert capsys.readouterr().out.startswith(f"7 pictures, {len(graph['nodes'])} boxes, 2 findings\n")
 
 
 def test_a_function_that_did_not_fit_in_the_one_around_it_has_its_own_picture(git, export):
     tests = "".join(f"  it('{n}', () => {{\n" + "".join(f"    step{n}{i}()\n" for i in range(9)) + "  })\n" for n in range(9))
     graph = json.loads(export({"a.ts": f"describe('all', () => {{\n{tests}}})\n"})[0])
-    assert len(graph["graphs"]) > 1
+    assert len(graph["graphs"]) > 3
     assert load(git.root / ".whorl")[2] == [("graph.json", []), ("findings.json", [])]
 
 
