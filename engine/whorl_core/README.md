@@ -9,7 +9,7 @@
 | [`facts/`](facts/) | Says what one file holds: its functions, calls, loops, imports and exports |
 | [`join/`](join/) | Connects the files: where each call leads, and what each loop is for |
 | [`store/`](store/) | Keeps the result in `.whorl/graph.db` and brings it up to date |
-| [`entries/`](entries/) | Finds where work enters the app, such as its web routes |
+| [`entries/`](entries/) | Finds where work enters the app, such as its web routes and queue workers |
 | [`machines/`](machines/) | Finds the statuses and flags that act as a state, for the page's States view |
 | [`layout/`](layout/) | Draws folders, files, functions and loops as boxes and wires, each box with its column and row |
 | [`rules/`](rules/) | Looks for problems on the map, and says where and why |

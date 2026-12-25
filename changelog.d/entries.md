@@ -1,6 +1,6 @@
 ### Added
 
-- **`engine/whorl entries` lists your app's web routes,** with the file and line of each: Next.js route files, Express, Hono and NestJS. A path is put together from every router above it, also when those are in other files. Flows will start from this list.
+- **`engine/whorl entries` lists where work enters your app,** with the file and line of each: the web routes of Next.js, Express, Hono and NestJS, the queue workers of Bull, BullMQ, NestJS, Inngest and Trigger.dev, and timed jobs. A route's path is put together from every router above it, also when those are in other files. Flows will start from this list.
 
 ### Fixed
 

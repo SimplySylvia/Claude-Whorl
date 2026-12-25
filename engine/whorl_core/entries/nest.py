@@ -137,7 +137,7 @@ def _controller(handed):
         return [""], None
     if handed[0].type != "object":
         return written(handed[0]), None
-    said = _pairs(handed[0])
+    said = pairs(handed[0])
     return written(said["path"]) if "path" in said else [""], _versions(said["version"]) if "version" in said else None
 
 
@@ -158,7 +158,7 @@ def _versions(node):
     return ["" if "VERSION_NEUTRAL" in version else version for version in written(node)]
 
 
-def _pairs(node):
+def pairs(node):
     """
     Read an object.
 
@@ -192,11 +192,11 @@ def _setting(name, handed):
         ``prefix``, the start of every path, with ``exclude``, the paths that go without. Or ``version``, what is written before
         a version, with ``default``, the versions of whatever names none. Nothing when versions aren't in the path.
     """
-    said = _pairs(handed[-1]) if handed and handed[-1].type == "object" else {}
+    said = pairs(handed[-1]) if handed and handed[-1].type == "object" else {}
     if name == "setGlobalPrefix":
         left_out = unwrapped(said.get("exclude"))
         parts = left_out.named_children if left_out is not None and left_out.type == "array" else []
-        whole = [_pairs(part).get("path") if part.type == "object" else part for part in parts]
+        whole = [pairs(part).get("path") if part.type == "object" else part for part in parts]
         exclude = [path for part in whole if part is not None and part.type != "spread_element" for path in written(part)]
         return {"prefix": written(handed[0])[0], "exclude": exclude} if handed else {}
     if "type" in said and not text(said["type"]).endswith(".URI"):

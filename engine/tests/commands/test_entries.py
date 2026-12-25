@@ -9,5 +9,6 @@ def test_it_lists_the_routes_and_where_they_are(git, write, capsys):
     assert capsys.readouterr().out.splitlines() == [
         "GET     /api/a  app/api/a/route.ts:2",
         "POST    /api/a  app/api/a/route.ts:3",
-        "2 web routes, 1 with a handler that couldn't be followed",
+        "2 web routes",
+        "1 of them with a handler that couldn't be followed",
     ]
