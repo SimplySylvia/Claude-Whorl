@@ -145,7 +145,7 @@ jobs:
 
   # Only by hand, since it takes long. It reads the two repos' code and never runs it.
   replay:
-    name: replay 200 commits of ${{ matrix.repo }} (macOS)
+    name: replay 200 commits (macOS)
     if: github.event_name == 'workflow_dispatch' && inputs.replay
     runs-on: macos-latest
     timeout-minutes: 120
