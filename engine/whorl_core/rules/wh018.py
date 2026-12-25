@@ -3,7 +3,7 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import text, unwrapped
+from ..facts.syntax import given, text, unwrapped
 from ..facts.variables import FUNCTIONS
 from .boxes import call_box, function_picture
 from .clues import clues
@@ -130,7 +130,7 @@ def _always_runs(run):
             elif text(called) in made:
                 waiting.append(made.pop(text(called)))
             elif chain(node)[-1] == "then":
-                handed = node.child_by_field_name("arguments").named_children[:1]
+                handed = given(node)[:1]
                 waiting += [part.child_by_field_name("body") for part in handed if part.type in FUNCTIONS]
         waiting.extend(reversed(node.named_children))
     return found
@@ -193,10 +193,10 @@ def _how(change, value):
         ``counted`` when it is worked out from the last one, ``new`` for a new list or object, ``answer`` for what comes back
         from outside. None when it may stay the same, as with ``setOpen(false)``.
     """
-    given = change.child_by_field_name("arguments").named_children
-    if not given:
+    handed = given(change)
+    if not handed:
         return None
-    node, last = unwrapped(given[0]), text(value)
+    node, last = unwrapped(handed[0]), text(value)
     if node.type == "arrow_function":
         names = re.findall(r"\w+", text(node.child_by_field_name("parameter") or node.child_by_field_name("parameters")))
         node, last = unwrapped(node.child_by_field_name("body")), names[0] if names else ""

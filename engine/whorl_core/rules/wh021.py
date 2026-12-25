@@ -3,7 +3,7 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import is_awaited, text, unwrapped
+from ..facts.syntax import given, is_awaited, text, unwrapped
 from ..facts.variables import within
 from ..layout.loop import draw_loop
 from .boxes import box_at
@@ -117,13 +117,13 @@ def _uses(call, cursor, loop, variables):
         Whether it is.
     """
     kinds = {"identifier", "shorthand_property_identifier"}
-    given = {text(name) for name in find(call, kinds)}
-    if text(cursor) in given:
+    used = {text(name) for name in find(call, kinds)}
+    if text(cursor) in used:
         return True
     for line in find(loop.child_by_field_name("body"), {"variable_declarator", "call_expression"}):
         if text(cursor) in {text(name) for name in find(line, kinds)} and not within(call, line):
             first = line.child_by_field_name("name") or line.child_by_field_name("function")
-            if first is not None and given & {text(name) for name in find(first, {"identifier"})}:
+            if first is not None and used & {text(name) for name in find(first, {"identifier"})}:
                 return True
     return False
 
@@ -148,7 +148,7 @@ def _is_compared(loop, cursor, value):
     """
     names, body = {text(cursor), value}, loop.child_by_field_name("body")
     for call in find(body, {"call_expression"}):
-        if names <= {text(part) for part in call.child_by_field_name("arguments").named_children}:
+        if names <= {text(part) for part in given(call)}:
             return True
     for test in find(body, {"binary_expression"}):
         sides = [text(test.child_by_field_name(side)) for side in ("left", "right")]

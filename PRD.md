@@ -188,9 +188,9 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH019 | Event or queue feedback loop | L0/L1 | High | subscribes → calls\* → emits to the same literal topic; no hop counter or dedupe | 2 |
 | WH020 | Retries stacked across layers | L0/L1 | High | Product of retry caps on a call path above 10, or any uncapped | 2 |
 | WH021 | Pagination with no progress guard | L3 | Low | A loop whose next request comes from the last answer (`cursor = page.nextCursor`), where nothing compares it with the one before, counts the pages or looks at the clock | 1 |
-| WH022a | Unawaited promise in a loop | L3 | High | `forEach(async …)` or a promise not awaited, collected or caught | 1 |
-| WH022b | Sequential awaits that could be parallel | L3 | Info | Off by default | 1 |
-| WH022c | Unbounded `Promise.all` fan-out | L3 | Med | `Promise.all(items.map(io))` with no limiter | 1 |
+| WH022a | Unawaited promise in a loop | L3 | High | A `forEach(async …)`, or a call in a loop that gives a promise, by its name or because the function it leads to is async, where nothing awaits, keeps or catches it | 1 |
+| WH022b | Sequential awaits that could be parallel | L3 | Info | Lines next to each other that each wait for a question to a database or a server, where none uses the answer of one before it. Off by default | 1 |
+| WH022c | Unbounded `Promise.all` fan-out | L3 | Med | `Promise.all(items.map(…))` where each item sends a request (Med) or asks a database (Low), with no limiter, and the list is neither written out nor cut into parts | 1 |
 | WH023 | Polling with no overlap guard or stop | L3 | Med | A `setInterval` under 30 seconds whose function waits for an answer and never looks whether the last turn is done; or a loop that waits between turns, where nothing counts, looks at the clock or can be set from outside | 1 |
 | WH024 | Cache stampede | L2 | Med | get → miss → expensive call → set, no lock, on a hot path. Opt-in | 6 |
 | WH025 | Unindexed filter on a hot query | Data | Med | EXPLAIN plan shows a scan on a hot query signature | 3 |
