@@ -6,22 +6,22 @@ from pathlib import Path
 from typing import NamedTuple
 
 from .. import facts as reading
-from .. import join
+from .. import join, layout
 from ..join.calls import Calls
 from ..join.modules import Modules
 from ..join.recursion import circles
 from ..join.settings import Settings
 from ..own_folder import make_own_folder
 from ..rules.registry import VERSION as LOOKING
-from ..source.files import code_files, language, settings_files
+from ..source.files import language, map_files
 from ..source.scan import Facts
 from .words import make_tables, read_all
 from .write import add_file, remove_file, write_circles
 
-FORM = 8
+FORM = 9
 """Raise this when the tables change."""
 
-MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}"
+MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}.{layout.VERSION}"
 """What made a store. One made by anything else is thrown away, since the same code would give another map."""
 
 
@@ -67,7 +67,7 @@ def update(root, tell, place=None):
     A file's calls are followed again when the file changed, or when one they rest on changed, appeared or went. The result
     is always the same as a map made from nothing.
     """
-    code, settings = code_files(root), settings_files(root)
+    code, settings = map_files(root)
     db = _open(Path(place) if place else make_own_folder(root / ".whorl") / "graph.db")
     facts = Facts(root, code, tell)
     with db:

@@ -15,7 +15,7 @@ There is no server, and a page opened from disk may only read scripts that sit b
 | Script | What it holds | Read |
 | --- | --- | --- |
 | `data.js` | The whole map | once, when the page opens |
-| `newest.js` | The number of the newest stop, and the commit it is of | every second |
+| `newest.js` | The number of the newest stop, and the commit it is of | four times a second |
 | `changes/<number>.js` | What that stop changed: the pictures and files that differ, and all findings | when `newest.js` names a stop the page hasn't seen |
 
 A stop is one map the page was given. The numbers start again, under another `run`, when the page itself is another one: a new

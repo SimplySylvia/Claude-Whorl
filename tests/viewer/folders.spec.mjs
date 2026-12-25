@@ -57,6 +57,8 @@ test('it starts at the front page, and a box leads down to the loop', async ({ p
     expect((await where(page)).cur).toBe(picture);
     await box(page, next).focus();
     await page.keyboard.press('Enter');
+    // The page puts the focus on the new picture's first box a moment later, which would undo the next turn's focus.
+    await expect(page.locator('#world .n[tabindex="0"]')).toBeFocused();
   }
   await expect.poll(async () => (await where(page)).cur).toBe('lp-a');
   await expect(page.locator('#levels')).toHaveText('FolderFileFunctionLoop');

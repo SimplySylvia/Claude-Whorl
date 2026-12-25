@@ -54,9 +54,9 @@ def code_files(root):
     return _hashed(root, language)
 
 
-def settings_files(root):
+def map_files(root):
     """
-    List the files that say where imports lead.
+    List every file the map is made from, asking git once.
 
     Parameters
     ----------
@@ -65,10 +65,31 @@ def settings_files(root):
 
     Returns
     -------
-    dict of str to str
-        As `_hashed` returns it.
+    code : dict of str to str
+        The code files, as `code_files` lists them.
+    settings : dict of str to str
+        The files that say where imports lead, in the same form.
     """
-    return _hashed(root, lambda path: SETTINGS.fullmatch(path.rpartition("/")[2]))
+    found = _hashed(root, lambda path: language(path) or _is_settings(path))
+    settings = {path: blob for path, blob in found.items() if _is_settings(path)}
+    return {path: blob for path, blob in found.items() if path not in settings}, settings
+
+
+def _is_settings(path):
+    """
+    Tell whether a file says where imports lead.
+
+    Parameters
+    ----------
+    path : str
+        The file's path.
+
+    Returns
+    -------
+    bool
+        Whether it does.
+    """
+    return bool(SETTINGS.fullmatch(path.rpartition("/")[2]))
 
 
 def _hashed(root, wanted):

@@ -1,7 +1,9 @@
 """``whorl watch``: bring the open page up to date after each commit."""
 
+import gc
 import sqlite3
 import time
+from concurrent.futures import ThreadPoolExecutor
 
 from ..export.make import NothingToMap, make_map
 from ..packages import PackagesMissing
@@ -56,6 +58,7 @@ def run(args):
         tell(e)
         return 1
     if args.once:
+        gc.disable()  # it ends at once, and looking for memory to free takes a tenth of the time
         return 0 if _follow(root, last_commit(root / ".whorl" / "view"))[1] else 1
     print("Following this repo's commits. The open page updates by itself. Stop with Ctrl+C.", flush=True)
     seen = last_commit(root / ".whorl" / "view")
@@ -90,8 +93,10 @@ def _follow(root, seen):
         return seen, True
     began = time.perf_counter()
     try:
-        about = describe(root, commit, last_commit(root / ".whorl" / "view"))
-        graph, findings = make_map(root, tell)
+        with ThreadPoolExecutor(1) as aside:  # git takes a while to compare the two commits, and the map needn't wait for it
+            asked = aside.submit(describe, root, commit, last_commit(root / ".whorl" / "view"))
+            graph, findings = make_map(root, tell)
+            about = asked.result()
         write_view(root / ".whorl", graph, findings, commit=about)
     except (NotARepo, NothingToMap, BadSettings, BadDismissal, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)

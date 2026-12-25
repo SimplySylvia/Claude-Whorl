@@ -4,6 +4,7 @@ import random
 
 import pytest
 
+from whorl_core.export.graph import build_graph
 from whorl_core.store import update as updating
 from whorl_core.store.update import update
 
@@ -45,6 +46,23 @@ def everything(db):
     return {table: db.execute(f"SELECT * FROM {table}").fetchall() for table in tables}
 
 
+def _without_drawings(tables):
+    """
+    Leave out the pictures that are kept, which a new store has none of.
+
+    Parameters
+    ----------
+    tables : dict of str to list
+        The rows of each table.
+
+    Returns
+    -------
+    dict of str to list
+        The same, with no row for a picture.
+    """
+    return {**tables, "drawings": []}
+
+
 @pytest.mark.parametrize("seed", range(2))
 def test_an_update_equals_a_map_from_nothing(git, write, tmp_path, seed):
     edits = EDITS * 2
@@ -55,7 +73,9 @@ def test_an_update_equals_a_map_from_nothing(git, write, tmp_path, seed):
     for step, edit in enumerate(edits):
         write(edit)
         updated, fresh = update(git.root, print).db, update(git.root, print, tmp_path / f"{step}.db").db
-        assert everything(updated) == everything(fresh)
+        assert _without_drawings(everything(updated)) == everything(fresh)
+        # The second draws everything. The first has the pictures it kept from the steps before.
+        assert build_graph(updated, git.root) == build_graph(fresh, git.root)
         updated.close()
         fresh.close()
 

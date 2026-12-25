@@ -2,12 +2,13 @@
 
 import json
 
-from ..layout.contents import drawn_in
+from ..layout.contents import owners
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
 from ..layout.places import draw_places
 from ..machines.picture import draw_machines
 from ..source.commits import is_edited, newest_commit
+from ..store.drawings import keep_drawings, kept_drawings
 
 
 def build_graph(db, root):
@@ -27,10 +28,10 @@ def build_graph(db, root):
         What graph.json holds. The same files always give the same map, in the same order.
     """
     loops = list(_loops(db))
-    functions, name = _functions(db, loops), app_name(root)
+    [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
+    functions, name = _functions(db, loops, revision), app_name(root)
     places = draw_places(db, name, [picture["graph"]["id"].removeprefix("fn-") for picture in functions])
     pictures = [*places, *functions, *loops, *draw_machines(db, functions)]
-    [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
     files = sorted({picture["graph"]["file"] for picture in functions})
     return {
         "schema_version": 1,
@@ -86,7 +87,7 @@ def app_name(root):
     return name if name and isinstance(name, str) else root.name
 
 
-def _functions(db, loops):
+def _functions(db, loops, revision):
     """
     Draw every function that has a picture of its own, or that something on another picture leads to.
 
@@ -96,6 +97,8 @@ def _functions(db, loops):
         The store.
     loops : list of dict
         The pictures of the loops.
+    revision : str
+        The map's ``graph_rev``.
 
     Returns
     -------
@@ -104,14 +107,35 @@ def _functions(db, loops):
         that is only handed to a call is drawn inside the one around it. It has its own picture too when it didn't fit there.
     """
     nodes = db.execute("SELECT id, name FROM nodes ORDER BY file, first_line, name, id").fetchall()
-    drawn = {node: draw_function(db, node) for node, _ in nodes if drawn_in(db, node) == node}
+    kept, shown_in, new = kept_drawings(db), owners(db), {}
+
+    def draw(node):
+        """
+        Take a function's picture from the last time, or draw it.
+
+        Parameters
+        ----------
+        node : str
+            The function's id.
+
+        Returns
+        -------
+        dict
+            The picture.
+        """
+        if node not in kept:
+            kept[node] = new[node] = draw_function(db, node)
+        return kept[node]
+
+    drawn = {node: draw(node) for node, _ in nodes if shown_in[node] == node}
     drawn = {node: picture for node, picture in drawn.items() if not _is_empty_file(picture)}
     waiting = [*loops, *drawn.values()]
     while waiting:
         for node in _leads_to(waiting.pop()):
             if node not in drawn:
-                drawn[node] = draw_function(db, node)
+                drawn[node] = draw(node)
                 waiting.append(drawn[node])
+    keep_drawings(db, new, revision)
     return [drawn[node] for node, _ in nodes if node in drawn]
 
 

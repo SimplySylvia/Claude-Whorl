@@ -6,6 +6,11 @@ on:
   pull_request:
   # Run it by hand to test any branch on macOS too.
   workflow_dispatch:
+    inputs:
+      replay:
+        description: Also map 200 commits of two public repos on macOS and compare every map (about half an hour)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -137,3 +142,31 @@ jobs:
         run: pytest engine/
       - name: bats
         run: bats -r tests/
+
+  # Only by hand, since it takes long. It reads the two repos' code and never runs it.
+  replay:
+    name: replay 200 commits (macOS)
+    if: github.event_name == 'workflow_dispatch' && inputs.replay
+    runs-on: macos-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repo: ghostfolio/ghostfolio
+            commit: 16ce4a8da9d35925cd098c45c3bd2f9952853aa1
+          - repo: umami-software/umami
+            commit: 71b7be542490e6b7b342e4cf6873af592fbc1833
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Get the repo's commits
+        run: |
+          git init --quiet "$RUNNER_TEMP/repo"
+          cd "$RUNNER_TEMP/repo"
+          git fetch --quiet --depth 210 "https://github.com/${{ matrix.repo }}" ${{ matrix.commit }}
+          git checkout --quiet --detach FETCH_HEAD
+      - name: Replay them
+        run: python assets/src/replay.py "$RUNNER_TEMP/repo"
