@@ -160,6 +160,7 @@ export const kindBadge = (n, gr) =>
     fn: 'FN',
     folder: 'FOLDER',
     file: 'FILE',
+    flow: 'FLOW',
   })[n.kind] || (n.io ? 'I/O' : gr?.layer === 0 ? 'SERVICE' : 'STEP');
 
 /**

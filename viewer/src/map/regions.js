@@ -38,7 +38,7 @@ export function layerFrame({ gr, frames }) {
   const via = S.trail.length > 1 ? S.from : null;
   const pl = via && G[via.g] ? G[via.g].nodes.find(n => n.id === via.n)?.label : null;
   let out = `<rect class="ghost" x="${all.x}" y="${all.y}" width="${all.w}" height="${all.h}" rx="18"/>`;
-  if (pl && !gr.lens) out += `<text class="ftxt" x="${all.x + 14}" y="${all.y + 18}">inside ${esc(pl)}</text>`;
+  if (pl && !gr.lens) out += `<text class="ftxt" x="${all.x + 14}" y="${all.y + 18}">inside ${esc(gr.name ? gr.title : pl)}</text>`; // a list names a flow by the end of its path
   return out;
 }
 

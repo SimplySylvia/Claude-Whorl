@@ -3,7 +3,7 @@
 | File | What it does |
 | --- | --- |
 | [`make.py`](make.py) | Makes the whole map: updates the store, draws, runs the rules and writes both files |
-| [`graph.py`](graph.py) | Draws every folder, file, function and loop, and puts them in the form `graph.json` has, with the code they are drawn from |
+| [`graph.py`](graph.py) | Draws every folder, file, flow, function and loop, and puts them in the form `graph.json` has, with the code they are drawn from |
 | [`words.py`](words.py) | Adds what Claude said, where it can still be checked |
 | [`write.py`](write.py) | Writes `graph.json` and `findings.json` in the repo's `.whorl` folder |
 

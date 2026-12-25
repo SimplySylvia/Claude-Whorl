@@ -6,7 +6,7 @@ from ..store.ids import place_id
 from .sheets import MOST_BOXES, Thing, draw_sheets
 
 
-def draw_folders(app, files, quiet, links):
+def draw_folders(app, files, quiet, links, ways_in=()):
     """
     Draw the front page, and every folder that a box on it leads to.
 
@@ -20,6 +20,8 @@ def draw_folders(app, files, quiet, links):
         The files with none, which are counted and not drawn.
     links : dict of tuple of (str, str) to int
         How many calls lead from one file to another.
+    ways_in : iterable of sheets.Thing, optional
+        The other boxes on the front page, which come first.
 
     Returns
     -------
@@ -28,8 +30,8 @@ def draw_folders(app, files, quiet, links):
     """
     if not files:
         return []
-    inside = _inside(files)
-    front, shown = _shown(inside)
+    inside = inside_of(files)
+    front, shown = shown_from(inside)
     ways = _ways(front, shown)
     between, left_out = {folder: Counter() for folder in shown}, Counter()
     for (start, end), count in links.items():
@@ -45,9 +47,31 @@ def draw_folders(app, files, quiet, links):
         if folder:
             graph["file"] = folder
         things = [_thing(folder, path, files) for path in shown[folder]]
-        notes = [f"{_count(left_out[folder], 'file')} with no functions not drawn"] if left_out[folder] else []
+        notes = [f"{counted(left_out[folder], 'file')} with no functions not drawn"] if left_out[folder] else []
         pictures += draw_sheets(graph, things, between[folder], notes)
+        if folder == front:
+            _put_first(pictures[0], ways_in)
     return pictures
+
+
+def _put_first(picture, things):
+    """
+    Put boxes above all others on a picture.
+
+    Parameters
+    ----------
+    picture : dict
+        The picture, which is changed.
+    things : iterable of sheets.Thing
+        The boxes.
+    """
+    boxes = [
+        {"id": f"{picture['graph']['id']}#{thing.box['opens'][0]}", **thing.box, "pos": {"x": column, "y": 0}}
+        for column, thing in enumerate(things)
+    ]
+    for box in picture["nodes"] if boxes else ():
+        box["pos"]["y"] += 1
+    picture["nodes"] = [*boxes, *picture["nodes"]]
 
 
 def _picture_id(path):
@@ -64,10 +88,10 @@ def _picture_id(path):
     str
         The picture's id.
     """
-    return f"{'dir' if _is_folder(path) else 'file'}-{place_id(path)}"
+    return f"{'dir' if is_folder(path) else 'file'}-{place_id(path)}"
 
 
-def _is_folder(path):
+def is_folder(path):
     """
     Tell a folder from a file.
 
@@ -102,7 +126,7 @@ def _around(path):
     return folder and folder + "/"
 
 
-def _inside(files):
+def inside_of(files):
     """
     List what each folder holds.
 
@@ -128,7 +152,7 @@ def _inside(files):
     return inside
 
 
-def _shown(inside):
+def shown_from(inside):
     """
     Choose which folders get a picture, and what is on each.
 
@@ -150,18 +174,18 @@ def _shown(inside):
     that hold nothing but folders, such as ``packages/``, make room for what is in them.
     """
     front = ""
-    while len(inside[front]) == 1 and _is_folder(inside[front][0]):
+    while len(inside[front]) == 1 and is_folder(inside[front][0]):
         [front] = inside[front]
     first = [_way_down(path, inside) for path in inside[front]]
     opened = []
     for path in first:
-        only_folders = _is_folder(path) and all(map(_is_folder, inside[path]))
+        only_folders = is_folder(path) and all(map(is_folder, inside[path]))
         opened += [_way_down(part, inside) for part in inside[path]] if only_folders else [path]
     shown, waiting = {}, [(front, opened if len(opened) <= MOST_BOXES else first)]
     while waiting:
         folder, paths = waiting.pop()
-        shown[folder] = sorted(paths, key=lambda path: (not _is_folder(path), path))
-        for path in filter(_is_folder, paths):
+        shown[folder] = sorted(paths, key=lambda path: (not is_folder(path), path))
+        for path in filter(is_folder, paths):
             waiting.append((path, [_way_down(part, inside) for part in inside[path]]))
     return front, shown
 
@@ -182,7 +206,7 @@ def _way_down(path, inside):
     str
         The first folder on the way down that holds more, or the only file.
     """
-    while _is_folder(path) and len(inside[path]) == 1:
+    while is_folder(path) and len(inside[path]) == 1:
         [path] = inside[path]
     return path
 
@@ -208,7 +232,7 @@ def _ways(front, shown):
         folder = waiting.pop()
         for path in shown[folder]:
             ways[path] = [*ways[folder], (folder, path)]
-            if _is_folder(path):
+            if is_folder(path):
                 waiting.append(path)
     return ways
 
@@ -272,16 +296,16 @@ def _thing(around, path, files):
     Thing
         The box. Folders come first when there isn't room for all.
     """
-    if _is_folder(path):
+    if is_folder(path):
         found = [count for file, count in files.items() if file.startswith(path)]
-        rank, kind, sub = 0, "folder", f"{_count(len(found), 'file')} · {_count(sum(found), 'fn')}"
+        rank, kind, sub = 0, "folder", f"{counted(len(found), 'file')} · {counted(sum(found), 'fn')}"
     else:
-        rank, kind, sub = 1, "file", _count(files[path], "function")
+        rank, kind, sub = 1, "file", counted(files[path], "function")
     opens = [_picture_id(path)]
     return Thing(path, rank, {"kind": kind, "label": path.removeprefix(around), "sub": sub, "file": path, "opens": opens})
 
 
-def _count(number, word):
+def counted(number, word):
     """
     Write how many there are of something.
 

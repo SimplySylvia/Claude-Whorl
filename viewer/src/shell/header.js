@@ -17,6 +17,9 @@ import { drawMinimap } from './minimap.js';
 import { placeSelectionBar } from './selection-bar.js';
 import { drawTabs } from './tabs.js';
 
+/** How many of the pictures that lead here are named. Hundreds of flows may run the same function. */
+const MOST_SHARED = 6;
+
 /**
  * Name the boxes the branch touches.
  *
@@ -53,7 +56,7 @@ export function refresh() {
 }
 
 /** Keep a long way down clear of the buttons on the right, and show its end. */
-function fitCrumbs() {
+export function fitCrumbs() {
   $('tl').style.maxWidth = S.mobile ? '' : `calc(100% - ${$('tr').offsetWidth + 36}px)`;
   $('crumbs').scrollLeft = 1e5;
 }
@@ -97,7 +100,12 @@ function drawCrumbs(gr) {
  *     The current picture.
  */
 function drawContext(gr) {
-  const labelOf = p => esc(G[p.g].nodes.find(n => n.id === p.n).label),
+  const labelOf = p => {
+      const { label } = G[p.g].nodes.find(n => n.id === p.n);
+      // On a flow or a file, the box has this picture's own name.
+      return esc(label === gr.title ? G[p.g].title : label);
+    },
+    from = p => S.from?.g === p.g && S.from.n === p.n,
     parents = parentsOf[S.cur] ?? [],
     via = G[S.from?.g]?.nodes.find(n => n.id === S.from.n),
     parts = [`<span>${!S.mobile && gr.lens ? layerName(gr) : ''}</span>`];
@@ -105,10 +113,12 @@ function drawContext(gr) {
   if (gr.seed) parts.push(`<span>${gr.lens === 'index' ? '' : 'seeded from '}${esc(gr.seed)}</span>`);
   if (parents.length > 1) {
     parts.push(`<span>shared by ${parents.length}:</span>`);
-    for (const p of parents)
+    const shown = parents.filter((p, i) => i < MOST_SHARED || from(p));
+    for (const p of shown)
       parts.push(
-        `<button data-from="${p.g}|${p.n}" aria-pressed="${S.from && S.from.n === p.n}">${labelOf(p)}</button>`,
+        `<button data-from="${p.g}|${p.n}" aria-pressed="${from(p)}">${labelOf(p)}</button>`,
       );
+    if (shown.length < parents.length) parts.push(`<span>and ${parents.length - shown.length} more</span>`);
   }
   if (via?.flows?.length > 1 && gr.layer === 1) {
     parts.push(`<span>flows from ${esc(via.label)}:</span>`);

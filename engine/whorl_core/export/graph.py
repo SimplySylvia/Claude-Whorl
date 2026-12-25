@@ -2,6 +2,8 @@
 
 import json
 
+from ..flows.lists import draw_lists
+from ..flows.make import draw_flows
 from ..layout.contents import owners
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
@@ -30,8 +32,11 @@ def build_graph(db, root):
     loops = list(_loops(db))
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
     functions, name = _functions(db, loops, revision), app_name(root)
-    places = draw_places(db, name, [picture["graph"]["id"].removeprefix("fn-") for picture in functions])
-    pictures = [*places, *functions, *loops, *draw_machines(db, functions)]
+    drawn = [picture["graph"]["id"].removeprefix("fn-") for picture in functions]
+    flows = draw_flows(db, owners(db), set(drawn))
+    ways_in, lists = draw_lists(flows)
+    places = draw_places(db, name, drawn, ways_in)
+    pictures = [*places, *lists, *(picture for _, picture in flows), *functions, *loops, *draw_machines(db, functions)]
     files = sorted({picture["graph"]["file"] for picture in functions})
     return {
         "schema_version": 1,

@@ -9,7 +9,7 @@ from .sheets import Thing, draw_sheets
 from .words import function_label, lines_label
 
 
-def draw_places(db, app, functions):
+def draw_places(db, app, functions, ways_in=()):
     """
     Draw every folder and every file that has a function to show.
 
@@ -21,6 +21,8 @@ def draw_places(db, app, functions):
         The app's name, which is the title of the first picture.
     functions : list of str
         The ids of the functions that have a picture.
+    ways_in : iterable of sheets.Thing, optional
+        The other boxes on the front page, such as the one that leads to the web routes.
 
     Returns
     -------
@@ -42,7 +44,7 @@ def draw_places(db, app, functions):
         elif one in files and other in files:
             across[one, other] += count
     quiet = [path for (path,) in db.execute("SELECT path FROM files WHERE kind != 'settings' ORDER BY path") if path not in files]
-    pictures = draw_folders(app, {path: len(found) for path, found in files.items()}, quiet, across)
+    pictures = draw_folders(app, {path: len(found) for path, found in files.items()}, quiet, across, ways_in)
     titles = {box["file"]: box["label"] for picture in pictures for box in picture["nodes"] if box["kind"] == "file" and "file" in box}
     for path in sorted(files):
         pictures += _draw_file(path, titles[path], files[path], rows, within.get(path, {}))

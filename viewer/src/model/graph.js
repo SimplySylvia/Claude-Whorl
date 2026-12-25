@@ -256,7 +256,7 @@ export function cycles(gr) {
  * Returns
  * -------
  * string
- *     System, Flow, Function or Loop, or the name of its lens: State machine, States or Data.
+ *     System, Flow, Function or Loop, Flows for a list of them, or the name of its lens: State machine, States or Data.
  */
 export function layerName(gr) {
   return gr.lens === 'state'
@@ -265,5 +265,5 @@ export function layerName(gr) {
       ? 'States'
       : gr.lens === 'data'
         ? 'Data'
-        : LAYERS[gr.layer];
+        : (gr.name ?? LAYERS[gr.layer]);
 }

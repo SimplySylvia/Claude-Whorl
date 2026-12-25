@@ -25,12 +25,15 @@ class Item(NamedTuple):
         The box, without an id and a place.
     children : list of Item
         What runs inside it.
+    call : tuple of (str, str, int) or None
+        For a call: its name, where it leads, and whether it is awaited.
     """
 
     order: tuple
     weight: int
     box: dict
     children: list
+    call: tuple | None = None
 
 
 def contents(db, node):
@@ -258,7 +261,7 @@ def _call(name, how, waits, lead, order):
         weight = OUTSIDE
     elif kind == "unresolved" and name.rpartition(".")[2] in EVERYDAY:
         weight = SMALL
-    return Item(order, weight, box, [])
+    return Item(order, weight, box, [], (name, kind, waits))
 
 
 def _sort(items):

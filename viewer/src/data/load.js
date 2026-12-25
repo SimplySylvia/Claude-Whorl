@@ -68,11 +68,13 @@ const tidy = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== u
 const flag = v => (v ? 1 : undefined);
 
 /** The tables' name for each kind of box in graph.json. */
-const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', state: 'state', 'loop-head': 'loop', folder: 'folder', file: 'file' };
+const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', state: 'state', 'loop-head': 'loop', folder: 'folder', file: 'file', flow: 'flow' };
 /** The tags in graph.json that are a kind of box in the tables. */
 const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
 /** The tables' name for the kinds of wire that differ. */
 const EDGE_KIND = { http_call: 'http', async_call: 'async' };
+/** What a picture of flows is called where the layers are named after folders and files. */
+const NAMES = { flow: 'Flow', 'flows-index': 'Flows' };
 /** The lens each kind of picture is. The others are part of the logic map. */
 const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
 
@@ -123,11 +125,11 @@ export function load(graph, findings) {
  *     `G`.
  */
 function pictures(graph) {
-  const G = {}, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
+  const G = {}, names = graph.graphs[0]?.kind === 'system' ? {} : NAMES, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
   for (const g of graph.graphs) {
     const m = machines[g.id];
     G[g.id] = tidy({
-      layer: +g.layer[1], title: g.title, lens: LENS[g.kind], seed: g.seed, note: g.note, file: g.file, start: g.start_line, codeOf: g.code_of,
+      layer: +g.layer[1], name: names[g.kind], title: g.title, lens: LENS[g.kind], seed: g.seed, note: g.note, file: g.file, start: g.start_line, codeOf: g.code_of,
       comments: g.regions?.map(r => tidy({ id: r.id, title: r.title, ids: r.nodes.map(local), c: r.tint, src: r.source })),
       init: m?.initial, score: m?.score, scoreWhy: m?.score_why, flags: m?.flags,
       code: g.start_line && excerpt(graph.sources?.[g.file], g), nodes: [], edges: [],

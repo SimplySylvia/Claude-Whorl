@@ -274,6 +274,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] The open map follows each commit
 - [x] `/whorl:map`
 - [x] `/whorl:audit`
+- [x] Each web route, queue worker and timed job as a flow, from the request to the reply
 
 | Phase | What works at the end |
 |---|---|

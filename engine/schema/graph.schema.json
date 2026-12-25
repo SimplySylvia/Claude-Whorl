@@ -55,7 +55,7 @@
         "id": { "$ref": "#/$defs/graphId" },
         "title": { "type": "string", "minLength": 1 },
         "layer": { "enum": ["platform", "L0", "L1", "L2", "L3"] },
-        "kind": { "enum": ["platform", "system", "flow", "folder", "file", "function", "loop", "states", "states-index", "data"] },
+        "kind": { "enum": ["platform", "system", "flow", "flows-index", "folder", "file", "function", "loop", "states", "states-index", "data"] },
         "seed": { "type": "string", "description": "Where this picture starts, as people read it: routes/checkout.ts:12." },
         "file": { "type": "string", "description": "The file it shows. For a picture of a folder, that folder, with a / at the end." },
         "note": { "type": "string", "description": "What isn't drawn, as people read it: 3 weaker links not drawn." },
