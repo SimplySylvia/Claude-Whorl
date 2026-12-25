@@ -45,7 +45,36 @@ def picture_at(db, node):
             drawn = draw_function(db, name)
     if drawn and any(box["id"] == node for box in drawn["nodes"]):
         return drawn
-    raise CantAnswer(f"No box on the map is called {node}. Use the ids in square brackets that findings gives for one finding.")
+    raise CantAnswer(
+        f"No box on the map is called {node}. Use an id that one of these tools gave you, such as those in"
+        " square brackets that findings gives for one finding."
+    )
+
+
+def box_of(db, name):
+    """
+    Find the box that an id stands for, whichever of Whorl's tools gave it.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    name : str
+        A box, or a picture such as ``fn-1b2c`` or ``lp-3d4e``, which stands for its first box.
+
+    Returns
+    -------
+    box : str
+        The box's id. A function that is only drawn inside another one stands for that one's.
+    picture : dict
+        The picture it is on.
+    """
+    kind, _, rest = name.partition("-")
+    if "#" not in name and kind == "fn" and db.execute("SELECT 1 FROM nodes WHERE id = ?", (rest,)).fetchone():
+        name = f"fn-{drawn_in(db, rest)}#fn"
+    elif "#" not in name and kind == "lp":
+        name += "#head"
+    return name, picture_at(db, name)
 
 
 def check_quotes(chart, texts, files):
@@ -66,4 +95,7 @@ def check_quotes(chart, texts, files):
     for text in texts:
         for quote in QUOTE.findall(text):
             if not any(quote in one for one in code):
-                raise CantAnswer(f"`{quote}` isn't in {' or '.join(files)}. Quote the code exactly, as excerpt gives it.")
+                raise CantAnswer(
+                    f"`{quote}` isn't in {' or '.join(files)}. Quote the code exactly, as excerpt gives it. When it is in another"
+                    " file, also cite the function there, by the id that callers or whorl_context gives."
+                )

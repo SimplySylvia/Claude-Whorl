@@ -96,6 +96,26 @@ def test_one_of_the_boxes_must_be_the_findings_own(ask, finding):
     assert failed and "Cite at least one box of this finding" in said
 
 
+def test_a_function_that_another_tool_named_can_be_cited(ask, git, finding):
+    name, boxes = finding
+    [send] = re.findall(r"fn-\w+", ask("callers", file="src/mail.ts", symbol="send")[1].splitlines()[0])
+    words = {"finding": name, "explanation": "`send` does `return post(order)` for each."}
+    failed, said = ask("post_triage", cites=boxes[:1], **words)
+    assert failed and "also cite the function there" in said
+    assert not ask("post_triage", cites=[boxes[0], send], **words)[0]
+    [one] = [one for one in exported(git.root)[1]["findings"] if one["id"] == name]
+    assert one["triage"]["cites"] == [boxes[0], f"{send}#fn"]
+
+
+def test_a_function_drawn_inside_another_stands_for_that_one(ask, git, finding):
+    name, boxes = finding
+    said = ask("query", sql="SELECT i.id, o.id FROM nodes i JOIN nodes o ON o.id = i.around WHERE i.name = 'start/<map>'")[1]
+    inner, outer = said.splitlines()[1].split("\t")
+    assert not ask("post_triage", finding=name, explanation="It waits.", cites=[*boxes, f"fn-{inner}"])[0]
+    [one] = [one for one in exported(git.root)[1]["findings"] if one["id"] == name]
+    assert f"fn-{outer}#fn" in one["triage"]["cites"]
+
+
 def test_an_explanation_goes_when_the_code_it_is_about_changes(ask, git, write, finding):
     name, boxes = finding
     ask("post_triage", finding=name, explanation="It waits.", cites=boxes)
