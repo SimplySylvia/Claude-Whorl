@@ -545,7 +545,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
 9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)
-10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit.
+10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit. (Built, for commits. Boxes of a folder or a file keep their places for as long as the page is open; `layout.json` comes with the System picture. A repo of about 1,000 files takes 2 s, and one of 2,500 takes 6 s.)
 11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each (`map` and `open` are built, without their evals), including one that asks for a fix and expects the issue explained and handed over instead.
 
 Gate:

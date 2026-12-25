@@ -10,6 +10,7 @@ close and change size is in [`shell/`](../shell/).
 | [`box-detail.js`](box-detail.js) | What the Findings tab says about a box, below its name. |
 | [`runtime.js`](runtime.js) | Production data in the panels. |
 | [`finding-actions.js`](finding-actions.js) | What a person can do with a finding. |
+| [`changes.js`](changes.js) | The Changes tab: the commit the map is of, and what each new one changed while the page was open. |
 | [`health.js`](health.js) | The Health tab. |
 | [`stack.js`](stack.js) | The Stack tab: what this part of the app is built with, and then the whole app across its repos. |
 | [`code.js`](code.js) | The Code tab. |

@@ -16,6 +16,8 @@
 | [`theme.spec.mjs`](theme.spec.mjs) | Dark, light and system themes. |
 | [`quality.spec.mjs`](quality.spec.mjs) | Nothing on the map overlaps, a layer change redraws once, and axe finds no AA failure (PRD.md, "Viewer quality gates"). |
 | [`folders.spec.mjs`](folders.spec.mjs) | The viewer on a repo's own map: folders, files, functions, loops and their code. |
+| [`changes.test.mjs`](changes.test.mjs) | What a commit changed is found by the code, and adding a change to a map gives the map itself. |
+| [`follow.spec.mjs`](follow.spec.mjs) | An open page catches up with new commits, and stays where it was. |
 | [`other-map.spec.mjs`](other-map.spec.mjs) | The viewer works on a map that isn't the sample. |
 | [`pages.mjs`](pages.mjs) | Opens the built viewer, and the demo it was ported from, on the Shopfront map. |
 | [`playwright.config.mjs`](playwright.config.mjs) | How Playwright runs the viewer's tests. |

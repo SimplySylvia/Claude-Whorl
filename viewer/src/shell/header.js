@@ -147,6 +147,6 @@ function drawBranch() {
     `<span>${S.diff ? `${esc(APP.branch?.split('/').at(-1))} vs ${base}` : `Compare with ${base}`}</span>`;
   $('repo').textContent =
     APP.name.toLowerCase() +
-    (APP.commit ? ` @ ${APP.commit}` : '') +
+    (APP.commit ? ` @ ${APP.commit.slice(0, 7)}` : '') +
     (APP.branch ? ` · ${APP.branch}${S.diff ? ` vs ${APP.base}` : ''}` : '');
 }

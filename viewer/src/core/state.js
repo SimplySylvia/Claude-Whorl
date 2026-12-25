@@ -100,6 +100,12 @@
  *     The pattern of the ground.
  * bgc : string
  *     The colour of the ground.
+ * stops : Array<Object>
+ *     The newer maps this page has caught up with, newest first: `commit`, and what `compare` in `model/changes.js` found.
+ * lit : boolean
+ *     Whether the map shows what the newest of them changed.
+ * following : boolean
+ *     Whether the page looks for newer ones.
  * _hide : Set<string>
  *     The boxes the last drawing left out, inside closed groups.
  * _bl : Set<string>
@@ -114,7 +120,7 @@
  * Notes
  * -----
  * A name that begins with `_` is worked out while drawing and read by a later part of the same drawing. `initFrame`,
- * `initModes`, `initCanvas` and `initWireMenu` add the fields their own files keep.
+ * `initModes`, `initFollow`, `initCanvas` and `initWireMenu` add the fields their own files keep.
  */
 export const S = {
   cur: 'system',

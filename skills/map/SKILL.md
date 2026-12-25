@@ -25,7 +25,8 @@ Map the user's repo and show it to them.
 
 3. Tell the user in a few lines what the two commands printed: how much is on the map, the findings it named with their
    file and line, how many more there are, and where the page is. If it couldn't open a browser, give them the path to open.
-   Then say that `/whorl:open <id>` opens the map at one of those findings.
+   Then say that `/whorl:open <id>` opens the map at one of those findings, and that the page can stay open: it shows each
+   commit made here by itself. For commits made elsewhere, `engine/whorl watch` in the plugin's folder does the same.
 
 A finding is what a rule saw, and it can be wrong. Pass it on as it was printed. Don't judge it, explain more than was
 printed, suggest a fix or change any code: Whorl shows problems and doesn't fix them.

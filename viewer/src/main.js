@@ -11,7 +11,7 @@ import { initKeyboard, initMapKeys } from './input/keyboard.js';
 import { initLayerSteps } from './input/layer-steps.js';
 import { initLongPressGuard, initPointer } from './input/pointer.js';
 import { initWheel } from './input/wheel.js';
-import { initModel } from './model/findings.js';
+import { indexModel } from './model/findings.js';
 import { initFindingForms } from './panels/finding-actions.js';
 import { initOutline } from './panels/outline.js';
 import { initCanvas, initCanvasShortcut } from './shell/canvas.js';
@@ -27,6 +27,7 @@ import { initInspectorFade, initTabPill } from './shell/tab-pill.js';
 import { initLegendToggle, initLenses, initShellClicks, initToolbar, initZoomButtons } from './shell/toolbar.js';
 import { initTooltip } from './shell/tooltip.js';
 import { initWireMenu } from './shell/wire-menu.js';
+import { initFollow } from './views/follow.js';
 import { initModes } from './views/modes.js';
 import { initPlayer } from './views/play.js';
 
@@ -34,7 +35,7 @@ import { initPlayer } from './views/play.js';
 const STEPS = [
   initIcons,
   initTheme,
-  initModel,
+  () => indexModel(),
   initFrame,
   initSheet,
   initSelectionBar,
@@ -45,6 +46,7 @@ const STEPS = [
   initHistory,
   initInspector,
   initModes,
+  initFollow,
   initPlayer,
   initSystemMenu,
 

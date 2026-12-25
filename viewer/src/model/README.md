@@ -7,6 +7,7 @@ and never touches the page.
 | --- | --- |
 | [`graph.js`](graph.js) | Questions about the pictures themselves: what is in them, what opens what, and where they loop. |
 | [`findings.js`](findings.js) | Questions about findings: how severe, whether open, and which boxes they touch. |
+| [`changes.js`](changes.js) | What a commit changed: which functions, which boxes and wires on each picture, and which findings. |
 | [`health.js`](health.js) | The health score behind the heat map. |
 | [`machines.js`](machines.js) | How healthy a state machine is. |
 | [`modules.js`](modules.js) | Modules: the folders the code lives in, or on the System picture the repo each service lives in. |

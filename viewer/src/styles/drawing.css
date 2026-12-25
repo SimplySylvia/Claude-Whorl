@@ -62,6 +62,11 @@ svg.far .n .ldot{display:none}
 .n.pulse .ol{animation:pulse 1s ease-in-out 3}
 @keyframes pulse{50%{stroke:var(--fill-accent);stroke-width:7}}
 
+/* what the last commit did. A finding's red or amber outline stays. */
+.n.t-new:not(.crit):not(.warn) .ol{stroke:var(--fill-accent);stroke-width:2.2;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--fill-accent) 55%,transparent))}
+.n.t-changed:not(.crit):not(.warn) .ol{stroke:var(--fill-info);stroke-width:2.2}
+svg.far .n.t-new .ol,svg.far .n.t-changed .ol{stroke-width:3.4}
+
 /* ---------- chips on a box ---------- */
 .n .dc rect,.n .fc rect{fill:var(--surface-3);stroke:none}
 .n .dc text{font:500 12px var(--font-mono);fill:var(--text-secondary)}
@@ -75,6 +80,8 @@ svg.far .n .ldot{display:none}
 .n .dc.warn text{fill:var(--text-warning)}
 .n .dc.sm rect,.n .fc.sm rect{fill:var(--bg-info)}
 .n .dc.sm text,.n .fc.sm text{fill:var(--text-info)}
+.n .dc.added rect,.n .fc.added rect{fill:var(--bg-accent)}
+.n .dc.added text,.n .fc.added text{fill:var(--text-accent)}
 .n .dc.nw rect,.n .fc.nw rect{fill:var(--bg-success)}
 .n .dc.nw text,.n .fc.nw text{fill:var(--text-success)}
 .n .dc.br rect,.n .fc.br rect{fill:var(--bg-accent)}
@@ -107,6 +114,8 @@ svg:not(.far) .n .fstrip,svg.far .n .kb{display:none}
 .e.crit .glow,.e.warn .glow,.e.ung .glow{display:inline;stroke-width:9;opacity:.18}
 .e .pin{stroke:var(--w);stroke-width:2;fill:none}
 .e circle.pin{fill:var(--surface-0);stroke-width:1.8}
+.e.added:not(.crit):not(.warn){--w:var(--fill-accent)}
+.e.added>.wire{stroke-width:2.5}
 .e.path>.wire{stroke-width:3;stroke:var(--fill-accent)}
 .e.path .pin{stroke:var(--fill-accent)}
 .e .lab rect{fill:var(--surface-1);stroke:var(--border);stroke-width:1}

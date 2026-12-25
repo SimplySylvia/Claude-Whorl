@@ -70,6 +70,15 @@ The first command connects the code into a map, runs [its rules](docs/what-whorl
 the map in your browser. It starts with your folders and files, and a wire means that one calls the other. Double-click a box to go in,
 down to a function, a loop and its code.
 
+Keep the page open while you work, with this running in another terminal:
+
+```bash
+path/to/Claude-Whorl/engine/whorl watch
+```
+
+Each time you commit, the page shows the new map by itself, lights what is new or changed, and leaves the other boxes where they were. Its
+Changes tab lists the functions and findings. As a plugin, Whorl does this without `watch` for the commits Claude makes.
+
 `engine/whorl check path/to/repo` lists the problems in the terminal instead:
 
 ```
@@ -155,7 +164,7 @@ review time.
 
 - **After each edit Claude makes,** Whorl checks the file again. If the edit adds a serious problem, it says so in the
   chat, with the file and line. Otherwise it stays quiet.
-- **After each commit,** the open map updates in about 2 seconds, whoever made the commit. New and changed boxes light
+- **After each commit,** the open map updates in about 2 seconds, or a few more in a repo of thousands of files. New and changed boxes light
   up, and everything else stays where it was.
 - **Before you commit,** your edits show as one extra stop on the timeline, "Now, not committed".
 - **When Claude finishes a turn,** you get a short count of the problems that appeared and the ones that are gone.
@@ -256,7 +265,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [ ] Rules about statuses and flags
 - [x] Your own code on the map, with its findings
 - [ ] Claude can ask the map questions, and Whorl checks each edit Claude makes
-- [ ] The open map follows each commit
+- [x] The open map follows each commit
 - [x] `/whorl:map`
 - [ ] `/whorl:audit`
 
