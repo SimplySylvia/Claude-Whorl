@@ -3,7 +3,7 @@
 import { $, MODK, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { F, G, PLAY } from '../data/index.js';
+import { APP, F, G, PLAY } from '../data/index.js';
 import { fit, fitView, putFitView, tween } from '../map/camera.js';
 import { goToBox, up } from '../map/navigate.js';
 import { severityIcon } from '../map/severity.js';
@@ -38,7 +38,7 @@ const COMMANDS = [
   ['Zoom to selection', '⇧2', zoomToSelection],
   ['Zoom to 100%', '⇧0', () => zoomTo(1)],
   ['Up one layer', 'Esc', () => up()],
-  ['Branch diff: compare with main', '', () => $('bDiff').click()],
+  ...(APP.branch ? [['Branch diff: compare with main', '', () => $('bDiff').click()]] : []),
   ['Findings only', 'F', () => $('bOnly').click()],
   ['Health heat map', 'T', () => $('bHeat').click()],
   ['Module lens', '', () => $('bMod').click()],

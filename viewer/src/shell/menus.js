@@ -3,14 +3,14 @@
 import { $, MODK, app, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { APP, DATA_MAP, G, STATES_MAP } from '../data/index.js';
+import { APP, DATA_MAP, G, STATES_MAP, TOP } from '../data/index.js';
 import { fit, fitView, putFitView, tween } from '../map/camera.js';
 import { enter, setGraph, up } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { severityIcon } from '../map/severity.js';
 import { svg } from '../map/surface.js';
 import { findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
-import { graphOf, kids } from '../model/graph.js';
+import { graphOf, kids, layerName } from '../model/graph.js';
 import { mermaid } from '../model/mermaid.js';
 import { selectFinding } from '../panels/finding-actions.js';
 import { showIntegrations } from '../views/integrations.js';
@@ -148,12 +148,15 @@ export function openBoxMenu(x, y, nid) {
  */
 export function openSystemMenu(x, y) {
   const m = $('ctx');
-  const sys = G.system.nodes.filter(n => kids(n).length);
-  let h = `<div class="mh"><b>Go to a system</b><small>${esc(APP.name)} · ${sys.length} services, ${G.system.nodes.filter(n => n.kind === 'ext').length} external</small></div><button role="menuitem" data-cx="g:system">Overview: ${esc(APP.name)}<kbd>System</kbd></button>`;
+  const sys = G[TOP].nodes.filter(n => kids(n).length),
+    title = G.system
+      ? `<b>Go to a system</b><small>${esc(APP.name)} · ${sys.length} services, ${G.system.nodes.filter(n => n.kind === 'ext').length} external</small>`
+      : `<b>Go to a folder</b><small>${esc(APP.name)}</small>`;
+  let h = `<div class="mh">${title}</div><button role="menuitem" data-cx="g:${TOP}">Overview: ${esc(APP.name)}<kbd>${layerName(G[TOP])}</kbd></button>`;
   h += sys
     .map(n => {
       const r = findingsBeneath(n);
-      return `<button role="menuitem" data-cx="${kids(n).length === 1 ? 'g:' + kids(n)[0] : 'n:system:' + n.id}"><span>${r.high ? severityIcon('high') : r.med ? severityIcon('med') : '<span style="display:inline-block;width:14px"></span>'} ${esc(n.label)}</span><kbd>${kids(n).length} flow${kids(n).length > 1 ? 's' : ''}</kbd></button>`;
+      return `<button role="menuitem" data-cx="${kids(n).length === 1 ? 'g:' + kids(n)[0] : `n:${TOP}:${n.id}`}"><span>${r.high ? severityIcon('high') : r.med ? severityIcon('med') : '<span style="display:inline-block;width:14px"></span>'} ${esc(n.label)}</span><kbd>${G.system ? `${kids(n).length} flow${kids(n).length > 1 ? 's' : ''}` : layerName(G[kids(n)[0]])}</kbd></button>`;
     })
     .join('');
   if (S.mobile) h += `<button role="menuitem" data-cx="tree">Layer tree</button>`;
@@ -162,7 +165,7 @@ export function openSystemMenu(x, y) {
   if (DATA_MAP)
     h += `<button role="menuitem" data-cx="mode:data">⛁ ${esc(G[DATA_MAP].title.split(' · ')[0])} data map<kbd>3</kbd></button>`;
   h += `<button role="menuitem" data-cx="integ">Integrations…</button>`;
-  const traced = G.system.nodes.filter(n => n.traceOnly);
+  const traced = G[TOP].nodes.filter(n => n.traceOnly);
   if (traced.length)
     h +=
       `<hr><div class="mlab">Seen in traces, no code here</div>` +

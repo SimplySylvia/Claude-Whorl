@@ -25,8 +25,8 @@ export const MEASURED = graph.runtime ? `${graph.runtime.source} · ${graph.runt
 /** How many loops the map has. */
 export const LOOPS = graph.loops.length;
 
-/** The names of the four layers, from the top. */
-export const LAYERS = ['System', 'Flow', 'Function', 'Loop'];
+/** The names of the four layers, from the top. A map with no System picture has folders and files there. */
+export const LAYERS = [...(tables.G.system ? ['System', 'Flow'] : ['Folder', 'File']), 'Function', 'Loop'];
 
 /** The tables, by the short names the demo gave them. `README.md` says what each one holds. */
 export const {
@@ -76,8 +76,10 @@ const first = test => Object.keys(G).find(id => test(G[id]));
 export const DATA_MAP = first(g => g.lens === 'data');
 /** The picture the States view opens. A map with no state machine has none. */
 export const STATES_MAP = first(g => g.lens === 'index');
-/** The picture to open on a map with no System picture. */
-export const FIRST_FLOW = first(g => g.layer === 1 && !g.lens) ?? first(g => !g.lens);
+/** The picture at the top of the map: the System picture, or else the front page of folders and files. */
+export const TOP = G.system ? 'system' : (first(g => g.layer === 0 && !g.lens) ?? first(g => !g.lens));
+/** The picture the Logic view opens when it was never open before. */
+export const FIRST_FLOW = G.system ? (first(g => g.layer === 1 && !g.lens) ?? TOP) : TOP;
 
 /**
  * Choose the play-through to start with on a picture: one that names it, or the first.

@@ -158,6 +158,8 @@ export const kindBadge = (n, gr) =>
     wait: 'WAIT',
     exit: /^enter/.test(n.label) ? 'ENTER' : 'EXIT',
     fn: 'FN',
+    folder: 'FOLDER',
+    file: 'FILE',
   })[n.kind] || (n.io ? 'I/O' : gr?.layer === 0 ? 'SERVICE' : 'STEP');
 
 /**

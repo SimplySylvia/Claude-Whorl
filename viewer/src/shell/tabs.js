@@ -4,8 +4,9 @@ import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, LOOPS } from '../data/index.js';
 import { isOpen, severityOf, visible } from '../model/findings.js';
-import { codeOf, graphOf } from '../model/graph.js';
+import { codeOf } from '../model/graph.js';
 import { heatRank } from '../model/health.js';
+import { showCause } from '../panels/code.js';
 import { drawConsole } from '../panels/console.js';
 import { drawHealth } from '../panels/health.js';
 import { drawStack } from '../panels/stack.js';
@@ -36,6 +37,7 @@ export function drawTabs() {
   Object.entries(PANELS).forEach(([tab, id]) => ($(id).hidden = S.itab !== tab));
   if (S.itab === 'health') drawHealth();
   if (S.itab === 'stack') drawStack();
+  if (S.itab === 'code') showCause();
   drawHeatKey();
   $('pFind').classList.toggle('drill', !!(S.drill && f && visible(f)));
   drawPeekLine();
@@ -52,7 +54,7 @@ export function drawTabs() {
 function tabList() {
   const open = F.filter(isOpen).length,
     failing = heatRank().filter(x => x.h.b >= 3).length,
-    hasCode = graphOf(S.cur).layer >= 2 && codeOf(S.cur);
+    hasCode = codeOf(S.cur);
   const tabs = [
     ['find', 'Findings', open ? `<span class="cnt">${open}</span>` : ''],
     ['code', 'Code', hasCode ? '<span class="dot" title="Code for this layer"></span>' : ''],

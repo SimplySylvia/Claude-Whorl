@@ -2,7 +2,7 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { G, LAYERS, SAMPLE } from '../data/index.js';
+import { G, LAYERS, SAMPLE, TOP } from '../data/index.js';
 import { setGraph } from '../map/navigate.js';
 import { severityIcon } from '../map/severity.js';
 import { SEVERITIES, SEVERITY_NAMES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
@@ -14,7 +14,7 @@ import { showTab } from '../shell/tabs.js';
 export const EXPANDED = new Set(SAMPLE ? ['n:system:pay', 'n:system:ow', 'g:f-checkout'] : []);
 
 /** The key of the row that has the focus. */
-let treeFocus = 'n:system:' + (SAMPLE ? 'pay' : G.system?.nodes[0]?.id);
+let treeFocus = `n:${TOP}:` + (SAMPLE ? 'pay' : G[TOP].nodes[0]?.id);
 
 /** The rows as they were last drawn, top to bottom. */
 export let treeRows = [];
@@ -106,7 +106,7 @@ export function drawOutline() {
     const k = 'n:' + S.cur + ':' + S.selNode;
     if (
       k !== treeFocus &&
-      (S.cur === 'system' || EXPANDED.has('g:' + S.cur) || [...EXPANDED].some(x => x.startsWith('g:' + S.cur + ':')))
+      (S.cur === TOP || EXPANDED.has('g:' + S.cur) || [...EXPANDED].some(x => x.startsWith('g:' + S.cur + ':')))
     )
       treeFocus = k;
   }
@@ -120,7 +120,7 @@ export function drawOutline() {
       k.forEach(c => walk(c, lvl + 1, s2));
     }
   };
-  G.system.nodes.forEach(n => walk({ type: 'n', gid: 'system', nid: n.id, key: 'n:system:' + n.id }, 1, new Set()));
+  G[TOP].nodes.forEach(n => walk({ type: 'n', gid: TOP, nid: n.id, key: `n:${TOP}:${n.id}` }, 1, new Set()));
   if (!rows.some(r => r.it.key === treeFocus)) treeFocus = rows[0].it.key;
   $('outline').innerHTML =
     `<p class="note">The map as a tree. Arrows move, Right opens, Enter shows it on the map.</p><ul role="tree" aria-label="Logic map outline" id="tree">${rows

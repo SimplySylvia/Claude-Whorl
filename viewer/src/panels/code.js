@@ -2,10 +2,28 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { F, LAYERS, MARKS } from '../data/index.js';
+import { F, G, LAYERS, MARKS } from '../data/index.js';
 import { boxesIn, isOpen, severityOf, status, visible } from '../model/findings.js';
 import { codeOf, graphOf } from '../model/graph.js';
 import { OVERLAY_KEY, sourceHTML } from './source.js';
+
+/** The picture and the finding whose cause was last scrolled to. */
+let causeShown = '';
+
+/**
+ * Scroll to the line that causes the chosen finding, when it is out of sight. A long function would otherwise open at its
+ * first line. It happens once for each finding on each picture, so it never takes the code away from someone reading.
+ */
+export function showCause() {
+  const now = `${S.cur} ${S.sel}`,
+    pane = $('ibody'),
+    line = $('codep').querySelector('.ln.tr-high, .ln.tr-med, .ln.tr-low');
+  if (causeShown === now || !S.sel || !line) return;
+  causeShown = now;
+  const at = line.getBoundingClientRect(),
+    box = pane.getBoundingClientRect();
+  if (at.top < box.top || at.bottom > box.bottom) pane.scrollTop += at.top - box.top - box.height / 3;
+}
 
 /**
  * Draw the code of the current picture, with the chosen finding's marks and a sign beside each line another finding
@@ -13,10 +31,10 @@ import { OVERLAY_KEY, sourceHTML } from './source.js';
  */
 export function drawCode() {
   const gr = graphOf(S.cur),
-    c = gr.layer >= 2 ? codeOf(S.cur) : null;
+    c = codeOf(S.cur);
   if (!c) {
     $('codep').innerHTML =
-      `<p class="empty">No code at the ${LAYERS[gr.layer]} layer. Open a Function or Loop box to see its source here, with the trouble overlays.</p>`;
+      `<p class="empty">No code at the ${LAYERS[gr.layer]} layer. Open a ${G.system ? 'Function or Loop' : 'file'} box to see its source here, with the trouble overlays.</p>`;
     return;
   }
   const f = F.find(x => x.id === S.sel);

@@ -20,7 +20,7 @@ import { enter, up, zoomAt } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { svg, world } from '../map/surface.js';
 import { boxesIn } from '../model/findings.js';
-import { graphOf } from '../model/graph.js';
+import { codeOf, graphOf } from '../model/graph.js';
 import { drawCode } from '../panels/code.js';
 import { refresh } from '../shell/header.js';
 import { openBoxMenu } from '../shell/menus.js';
@@ -322,7 +322,7 @@ function onPointerMove(e) {
  *     The box's id.
  */
 function onHover(id) {
-  if (id === S.hover || graphOf(S.cur).layer < 2) return;
+  if (id === S.hover || !codeOf(S.cur)) return;
   S.hover = id;
   drawCode();
   world.querySelectorAll('.n').forEach(n => n.classList.toggle('kf', n.dataset.id === id));

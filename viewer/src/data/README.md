@@ -40,7 +40,7 @@ box anywhere on the map. Inside a picture, a box's id stands alone.
 | `PLAY` | play-through | `title`, `src`, `sm` and `steps` |
 | `INTEG` | a list | Where production data comes from |
 
-A **picture** has `layer` (0 System, 1 Flow, 2 Function, 3 Loop), `title`, `nodes`, `edges`, and where they apply `lens` (`state`,
+A **picture** has `layer` (0 System or a folder, 1 Flow or a file, 2 Function, 3 Loop), `title`, `nodes`, `edges`, and where they apply `note` (what isn't drawn), `lens` (`state`,
 `index` or `data`), `file`, `start`, `codeOf` (the picture whose code it shares), `comments` (its groups) and, for a state
 machine, `init`, `score`, `scoreWhy` and `flags`.
 

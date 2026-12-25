@@ -2,7 +2,7 @@
 
 import { app } from './core/dom.js';
 import { S } from './core/state.js';
-import { FIRST_FLOW, G, START } from './data/index.js';
+import { APP, G, START, TOP } from './data/index.js';
 import { place } from './input/history.js';
 import { segHits } from './layout/geometry.js';
 import { BOX_H, BOX_W } from './layout/sizes.js';
@@ -35,11 +35,12 @@ let seen = false;
  * Notes
  * -----
  * The first of these that names something on this map wins: the page's address (`#picture:box`), the place
- * `/whorl:open` was asked for, the System picture, the first flow. The others are laid out when they are first shown.
+ * `/whorl:open` was asked for, the System picture, the front page of folders and files. The others are laid out when they are first shown.
  */
 export function openFirstPicture() {
   resizing.observe(app);
-  const start = place(location.hash.slice(1)) ?? place(START) ?? (G.system ? null : { g: FIRST_FLOW });
+  S.diff = !!APP.branch;
+  const start = place(location.hash.slice(1)) ?? place(START) ?? (G.system ? null : { g: TOP });
   if (start) {
     S.cur = start.g;
     S.trail = defaultTrail(start.g);
