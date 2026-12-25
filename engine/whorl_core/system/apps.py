@@ -22,7 +22,7 @@ PASSED_ON = re.compile(
 """Commands of a repo that start the apps in it, and not an app of its own."""
 
 ASIDE = re.compile(
-    r"(^|/)(\.[^/]+|tests?|e2e[^/]*|__tests__|fixtures?|examples?|playgrounds?|samples?|templates?|scenarios|starters?|storybook"
+    r"(^|/)(\.[^/]+|tests?|[^/]*e2e[^/]*|__tests__|fixtures?|examples?|playgrounds?|samples?|templates?|scenarios|starters?|storybook"
     r"|benchmarks?|public)(/|$)"
 )
 """Folders whose packages only help to build, test or explain the others."""
