@@ -106,6 +106,20 @@ def test_the_files_are_whole_and_nothing_is_left_beside_them(git, export):
     assert sorted(file.name for file in (git.root / ".whorl").iterdir()) == [".gitignore", "findings.json", "graph.db", "graph.json"]
 
 
+def test_the_five_worst_open_findings_are_named_and_the_rest_counted(export, capsys):
+    forever = "export function f{0}() {{ while (true) {{ go() }} }}\n"
+    export({**{f"f{n}.ts": forever.format(n) for n in range(7)}, "src/orders.ts": CODE["src/orders.ts"]})
+    named = capsys.readouterr().out.split("\n\n")[1].splitlines()
+    assert len(named) == 6
+    assert all(line.startswith("High  ") and "WH001, wh-" in line for line in named[:5])
+    assert named[5] == "… and 4 more findings"
+
+
+def test_with_no_findings_none_are_named(export, capsys):
+    export({"a.ts": CODE["src/mail.ts"]})
+    assert capsys.readouterr().out.endswith("findings.json\n")
+
+
 def test_a_repo_with_no_code_gets_no_files(git, capsys):
     assert main(["export", str(git.root)]) == 1
     assert "no TypeScript code" in capsys.readouterr().err
