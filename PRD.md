@@ -191,7 +191,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH022a | Unawaited promise in a loop | L3 | High | `forEach(async …)` or a promise not awaited, collected or caught | 1 |
 | WH022b | Sequential awaits that could be parallel | L3 | Info | Off by default | 1 |
 | WH022c | Unbounded `Promise.all` fan-out | L3 | Med | `Promise.all(items.map(io))` with no limiter | 1 |
-| WH023 | Polling with no overlap guard or stop | L3 | Med | setInterval(async) with no in-flight flag; poll with no deadline or abort | 1 |
+| WH023 | Polling with no overlap guard or stop | L3 | Med | A `setInterval` under 30 seconds whose function waits for an answer and never looks whether the last turn is done; or a loop that waits between turns, where nothing counts, looks at the clock or can be set from outside | 1 |
 | WH024 | Cache stampede | L2 | Med | get → miss → expensive call → set, no lock, on a hot path. Opt-in | 6 |
 | WH025 | Unindexed filter on a hot query | Data | Med | EXPLAIN plan shows a scan on a hot query signature | 3 |
 | WH027 | State write without a state check | Data/States | High | UPDATE of a status column with no current state in WHERE | 3 |

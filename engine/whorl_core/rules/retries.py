@@ -58,7 +58,7 @@ def look(seen):
         if not does:
             continue
         code, around = text(loop), text(function_around(loop))
-        waits = next((call for _, call in inside if _lets_time_pass(call)), None)
+        waits = next((call for _, call in inside if lets_time_pass(call)), None)
         web = next((at for at, call in does if WEB.match(chain(call)[0])), None)
         yield Clue(
             function,
@@ -102,7 +102,7 @@ def retries(db):
             yield clue
 
 
-def _lets_time_pass(call):
+def lets_time_pass(call):
     """
     Tell whether a call waits for some time.
 
