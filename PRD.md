@@ -84,6 +84,8 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 | L2 Function | A function or handler, each loop inside drawn as a ring | Calls (static, plus labelled unresolved dynamic calls) | Recursion, call cycles, loop rings |
 | L3 Loop | Basic blocks of one loop; everything else collapsed to enter and exit | Branch, back-edge, early exit, throw | for, while, retry and pagination loops |
 
+**Folders and files are a second way in.** Until Phase 2 draws System and Flow, a repo's map starts with its folders at L0 and its files at L1, which every repo has. A wire between two of them counts the calls. Every function is reached this way. Once System and Flow exist, the map starts there, and the folders stay one click away.
+
 **Platform sits above L0.** It is stored as `platform`, so L0 to L3 keep their numbers in the schema and the rules. A service that can't be matched to a resource stays on the map with "where does this run?".
 
 **Zoom contract.** A node may have several parents (a helper shared by three flows); the breadcrumb follows the path taken and a "shared by 3 flows" chip switches. Edges roll up into weighted edges; findings roll up as the worst computed severity beneath a node. Async edges match only on constant topic or key strings; unresolved topics are labelled, never guessed, and a loop that closes only through an async edge is an event loop, drawn dashed. Box positions follow the rules under "Same commit, same map".
@@ -282,7 +284,7 @@ whorl/
 │   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
 │   │   ├── store/             #   .whorl/graph.db, brought up to date by what changed
-│   │   ├── layout/            #   function and loop pictures: the boxes, their columns and rows, and the wires
+│   │   ├── layout/            #   folder, file, function and loop pictures: the boxes, their columns and rows, and the wires
 │   │   ├── rules/             #   what each rule looks for, how serious a finding is, and the id it keeps
 │   │   ├── export/            #   the whole map as graph.json and findings.json
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
@@ -362,8 +364,8 @@ standard for doc comments.
 
 `engine/schema/graph.schema.json` and `findings.schema.json` are the exact form; `whorl validate` checks both files, and that every id in them leads somewhere. This is the outline:
 
-- **Graph**: one picture. `id`, `title`, `layer`, `kind` (platform, system, flow, function, loop, states, states-index, data), `seed?`, `file?`, `start_line?`, `code_of?`, `regions[]`. A box's id is `<graph id>#<id in that graph>`.
-- **Node**: `id` (its last part is a stable hash of kind + qualified name), `kind` (resource, service, external, queue, db, table, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `opens[]` (the graphs one layer down; a graph's parents are the boxes that open it), `pos {x,y}`, `tags` (entry, exit, emit, effect, io, timer, wait, possible), `module`, `repo`, `tech[]`.
+- **Graph**: one picture. `id`, `title`, `layer`, `kind` (platform, system, flow, folder, file, function, loop, states, states-index, data), `seed?`, `file?`, `note?` (what isn't drawn), `start_line?`, `code_of?`, `regions[]`. A box's id is `<graph id>#<id in that graph>`.
+- **Node**: `id` (its last part is a stable hash of kind + qualified name), `kind` (folder, file, resource, service, external, queue, db, table, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `opens[]` (the graphs one layer down; a graph's parents are the boxes that open it), `pos {x,y}`, `tags` (entry, exit, emit, effect, io, timer, wait, possible), `module`, `repo`, `tech[]`.
 - **Edge**: `from`, `to`, `kind` (next, call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, effect, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
 - **Loop**: `id`, `kind`, `witnesses {L0..L3}`, `exits[]`, `async` (sync, async, mixed), `implemented_by`, `realizes`.
 - **Finding**: `id` (fingerprint), `rule`, `loop`, `path[]`, `why[]`, `assumptions[]`, `confidence`, `base_severity`, `severity`, `status`, `dismiss {reason, note, by}`, `triage {fp_reason?, explanation, agent, graph_rev}`, `marks[] {file, line, col_start, col_end, kind, step?, note}`, `runtime?`.
@@ -539,7 +541,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 3. `layout`: Function and Loop pictures laid out in code order. The engine gives each box a column and a row. The viewer routes the wires when a picture is first shown, because the paths depend on the screen, the text sizes and the lens.
 4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures. Rules are found by their files, and a team sets them in `.whorl/config.toml`. `docs/what-whorl-looks-for.md` describes each one for the people who use Whorl. (Steps 1 to 4 are built.)
 5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet).
-6. `export` to `graph.json` and `findings.json`; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
+6. `export` to `graph.json` and `findings.json`, with a front page of folders and files; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
 9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)

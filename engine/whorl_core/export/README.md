@@ -2,7 +2,7 @@
 
 | File | What it does |
 | --- | --- |
-| [`graph.py`](graph.py) | Draws every function and loop, and puts them in the form `graph.json` has, with the code they are drawn from |
+| [`graph.py`](graph.py) | Draws every folder, file, function and loop, and puts them in the form `graph.json` has, with the code they are drawn from |
 | [`write.py`](write.py) | Writes `graph.json` and `findings.json` in the repo's `.whorl` folder |
 
 `build_graph(db, root)` reads `.whorl/graph.db` and the code. `whorl validate` checks what comes out.
