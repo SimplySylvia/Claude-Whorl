@@ -11,7 +11,7 @@ from ..session import moments
 from ..source.files import NotARepo
 from .report import tell
 
-MOMENTS = {"start": moments.start, "look": moments.look, "edit": moments.edit, "stop": moments.stop}
+MOMENTS = {"start": moments.start, "look": moments.look, "edit": moments.edit, "stop": moments.stop, "cite": moments.cite}
 """What each moment does."""
 
 

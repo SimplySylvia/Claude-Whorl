@@ -50,6 +50,18 @@
           }
         ]
       }
+    ],
+    "SubagentStop": [
+      {
+        "matcher": "^whorl:auditor$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}\"/hooks/subagent-cite.sh",
+            "timeout": 60
+          }
+        ]
+      }
     ]
   }
 }

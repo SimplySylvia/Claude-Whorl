@@ -272,7 +272,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] Claude can ask the map questions, and Whorl checks each edit Claude makes
 - [x] The open map follows each commit
 - [x] `/whorl:map`
-- [ ] `/whorl:audit`
+- [x] `/whorl:audit`
 
 | Phase | What works at the end |
 |---|---|

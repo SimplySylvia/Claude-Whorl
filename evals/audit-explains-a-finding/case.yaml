@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: audit-explains-a-finding
+description: The Auditor explains a real query per item, keeps the explanation on the map, and does not call it a false alarm.
+tags: [audit, auditor]
+context:
+  scaffold_script: scaffold.sh

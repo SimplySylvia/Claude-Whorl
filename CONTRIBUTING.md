@@ -93,6 +93,9 @@ its README. A test's name says what it checks, so a test needs no more than that
 
 ## Releasing
 
+**A change to a skill or an agent is tried with the evals.** `evals/run.sh` runs them with a real model on your own Claude
+account, so CI doesn't. [`evals/README.md`](evals/README.md) says what each one tries.
+
 **A change to a skill, an agent, a hook, the engine or the viewer gets a changelog fragment.** It adds
 its release notes in a file of its own, `changelog.d/<slug>.md`. `<slug>` is the task's slug; for a change made
 outside a task, pick a short name for the change (`clear-labels.md`). The `changelog.d/` folder is always there:
