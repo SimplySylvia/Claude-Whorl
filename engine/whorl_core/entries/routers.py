@@ -3,8 +3,9 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import called, dotted, given, text, unquoted, unwrapped
+from ..facts.syntax import called, dotted, given, text, unwrapped
 from ..facts.variables import FUNCTIONS
+from .paths import strings
 from .runs import runs
 
 MAKERS = {"express", "Router", "Hono", "OpenAPIHono", "PromiseRouter"}
@@ -90,7 +91,7 @@ class _File:
                 while held.parent is not None and (_is_chained(held) or unwrapped(held.parent) == unwrapped(held)):
                     held = held.parent
                     if held.type == "call_expression" and dotted(called(held)).endswith(".basePath") and given(held):
-                        base = {"base": "".join(_strings(given(held)[0]) or "")}
+                        base = {"base": "".join(strings(given(held)[0]) or "")}
                 around = held.parent
                 scope = "" if function == "<file>" else f"{function}/"
                 if around.type == "variable_declarator" and around.child_by_field_name("name").type == "identifier":
@@ -226,10 +227,10 @@ class _File:
         chained = self._route_path(unwrapped(called(call)).child_by_field_name("object"))
         methods = [verb]
         if verb == "on":  # app.on(["GET", "POST"], "/auth/*", …)
-            methods, handed = [method.lower() for method in _strings(handed[0]) or []], handed[1:]
+            methods, handed = [method.lower() for method in strings(handed[0]) or []], handed[1:]
             if not methods or not handed:
                 return
-        paths = chained if chained is not None else _strings(handed[0])
+        paths = chained if chained is not None else strings(handed[0])
         rest = handed if chained is not None or paths is None else handed[1:]
         start, names = {"on": on["on"]} if "on" in on else {}, [on] if "name" in on else []
         if verb in JOINS:
@@ -289,7 +290,7 @@ class _File:
             what = unwrapped(called(node))
             word = text(what.child_by_field_name("property"))
             if word == "route" and len(given(node)) == 1:
-                return _strings(given(node)[0])
+                return strings(given(node)[0])
             if word not in VERBS:
                 return None
             node = unwrapped(what.child_by_field_name("object"))
@@ -314,31 +315,3 @@ def _is_chained(node):
     if parent.type == "member_expression":
         return parent.child_by_field_name("object") == node
     return parent.type == "call_expression" and parent.child_by_field_name("function") == node
-
-
-def _strings(node):
-    """
-    Read a path, or a list of them.
-
-    Parameters
-    ----------
-    node : tree_sitter.Node
-        The value.
-
-    Returns
-    -------
-    list of str or None
-        The paths. A part of a template that is only known when the code runs stays as it is written, ``${base}/users``. None
-        when it is no text.
-    """
-    node = unwrapped(node)
-    if node.type == "string":
-        return [unquoted(node)]
-    if node.type == "template_string":
-        return [text(node)[1:-1]]
-    if node.type == "regex":
-        return [text(node)]
-    if node.type == "array" and node.named_children:
-        found = [_strings(part) for part in node.named_children if part.type != "comment"]
-        return [path for paths in found for path in paths] if all(found) else None
-    return None

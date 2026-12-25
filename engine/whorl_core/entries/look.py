@@ -1,6 +1,7 @@
 """Note, while a file is read, the code in it that lets work into the app."""
 
 from .exports import look_at_exports
+from .nest import look_at_nest
 from .routers import look_at_routers
 from .runs import look_at_values
 
@@ -26,3 +27,4 @@ def look(seen):
     yield from look_at_exports(seen)
     yield from look_at_values(seen)
     yield from look_at_routers(seen)
+    yield from look_at_nest(seen)
