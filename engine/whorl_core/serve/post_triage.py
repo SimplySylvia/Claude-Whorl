@@ -3,7 +3,7 @@
 import json
 
 from ..store.words import say
-from .claims import AGENT, check_quotes, picture_at
+from .claims import AGENT, box_of, check_quotes
 from .tool import CantAnswer, Tool
 
 
@@ -35,7 +35,8 @@ def answer(chart, finding, explanation, cites, fp_reason=None, agent="claude"):
     if not one:
         raise CantAnswer(f"No finding is called {finding}. It is gone when its code was changed, or its rule was turned off.")
     own = {node for level in one["stack"] for node in level["nodes"]} | {step["node"] for step in one["path"]}
-    files = [picture_at(chart.db, node)["graph"]["file"] for node in cites]
+    pictures = dict(box_of(chart.db, node) for node in cites)
+    cites, files = list(pictures), [picture["graph"]["file"] for picture in pictures.values()]
     if own.isdisjoint(cites):
         raise CantAnswer(f"Cite at least one box of this finding: {', '.join(sorted(own))}")
     check_quotes(chart, [explanation, fp_reason or ""], files)
@@ -58,7 +59,8 @@ TOOL = Tool(
             "minItems": 1,
             "uniqueItems": True,
             "items": {"type": "string"},
-            "description": "The boxes that show it, such as lp-46797afcd2236d85#head. findings gives those of the finding.",
+            "description": "The boxes that show it, such as lp-46797afcd2236d85#head. findings gives those of the finding, and"
+            " at least one must be. A function that callers or whorl_context names, such as fn-1b2c, can be cited too.",
         },
         "fp_reason": {"type": "string", "minLength": 1, "description": "Why it is likely a false positive."},
         "agent": AGENT,

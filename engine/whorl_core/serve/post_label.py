@@ -1,7 +1,7 @@
 """``post_label``: give a function or a loop a name that a person would use."""
 
 from ..store.words import say
-from .claims import AGENT, check_quotes, picture_at
+from .claims import AGENT, box_of, check_quotes
 from .tool import Tool
 
 
@@ -27,9 +27,7 @@ def answer(chart, node, label, summary=None, agent="claude"):
     str
         That it is kept.
     """
-    if "#" not in node:
-        node = {"fn": f"{node}#fn", "lp": f"{node}#head"}.get(node.partition("-")[0], node)
-    picture = picture_at(chart.db, node)
+    node, picture = box_of(chart.db, node)
     check_quotes(chart, [label, summary or ""], [picture["graph"]["file"]])
     say(chart.db, "labels", node=node, agent=agent, label=label, summary=summary)
     return f"Kept: {node} is called {label}."

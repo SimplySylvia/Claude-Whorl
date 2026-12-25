@@ -30,7 +30,8 @@ If a function's or a loop's name hides what it does, you may give it one in ever
 - **`explanation`:** one paragraph of two to four sentences. What happens there, when, and what someone would notice. Use plain
   words for a person who has never seen this file.
 - **`fp_reason`:** one sentence, only for a likely false alarm: what in the code makes the rule wrong here.
-- **`cites`:** the boxes where each thing you say can be seen. Everything you claim must be on one of them.
+- **`cites`:** the boxes where each thing you say can be seen. At least one is the finding's own. Everything you claim must be on
+  one of them, so cite a caller too, by its `fn-` id, when you say something about its code.
 - **Code** goes between backticks, exactly as the file has it.
 
 ## Rules
