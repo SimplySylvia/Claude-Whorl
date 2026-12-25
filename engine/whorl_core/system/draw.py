@@ -38,12 +38,6 @@ TOGETHER = {
 MOST_OUTSIDE = 6
 """How many outside services have a box each. With more, those of one sort share a box."""
 
-MOST_IN_COLUMN = 6
-"""How many boxes stand below each other."""
-
-IN_ROW = 4
-"""How many boxes that no wire touches stand beside each other."""
-
 
 def draw_system(db, root, title, flows):
     """
@@ -118,11 +112,8 @@ def put_folders_in(system, places, files):
         if code:
             box["opens"] = [*box.get("opens", ()), code]
     if len(apps) > 1 or apps[0]["repo"]["path"] != ".":
-        joined = {wire[end] for wire in system["edges"] for end in ("from", "to")}
-        alone = sum(box["id"] not in joined for box in system["nodes"])
-        below = 1 + max((box["pos"]["y"] for box in system["nodes"] if box["id"] in joined), default=-1)
         box = {"id": "system#All_folders_and_files", "kind": "folder", "label": "All folders and files", "sub": counted(files, "file")}
-        system["nodes"].append({**box, "opens": [front["id"]], "pos": {"x": alone % IN_ROW, "y": below + alone // IN_ROW}})
+        system["nodes"].append({**box, "opens": [front["id"]]})
 
 
 def _together(uses):
@@ -308,7 +299,7 @@ def _service_box(service):
 
 def _drawn(graph, boxes, wires):
     """
-    Give the boxes their ids and places, and draw the wires.
+    Give the boxes their ids, and draw the wires.
 
     Parameters
     ----------
@@ -322,7 +313,7 @@ def _drawn(graph, boxes, wires):
     Returns
     -------
     dict
-        ``graph``, ``nodes`` and ``edges``, as graph.json holds them.
+        ``graph``, ``nodes`` and ``edges``, as graph.json holds them. The boxes have no place yet.
     """
     used = {key: sum(key in wire[:2] for wire in wires) for key in boxes}
     ranked = sorted(boxes, key=lambda key: (ORDER.index(boxes[key]["kind"]), -used[key], boxes[key]["label"], str(key)))
@@ -332,40 +323,10 @@ def _drawn(graph, boxes, wires):
     ids = Ids(graph["id"])
     names = {key: ids.new(boxes[key]["label"]) for key in shown}
     wires = sorted((wire for wire in wires if names.keys() >= set(wire[:2])), key=lambda wire: (shown.index(wire[0]), shown.index(wire[1]), wire[2]))
-    places = _placed(shown, boxes, {key for wire in wires for key in wire[:2]})
     nodes = []
     for key in shown:
-        box, (column, row) = boxes[key], places[key]
+        box = boxes[key]
         box["tech"]["stack"] = sorted(set(box["tech"]["stack"])) if box["kind"] != "service" else box["tech"]["stack"]
-        nodes.append({"id": names[key], **box, "pos": {"x": column, "y": row}})
+        nodes.append({"id": names[key], **box})
     edges = [{"from": names[start], "to": names[end], "kind": kind, "source": "static"} for start, end, kind in wires]
     return {"graph": graph, "nodes": nodes, "edges": edges}
-
-
-def _placed(keys, boxes, joined):
-    """
-    Give the boxes their places: apps on the left, what keeps data and work beside them, and outside services on the right.
-
-    Parameters
-    ----------
-    keys : list
-        The boxes to place, in order.
-    boxes : dict of (str or known.Service) to dict
-        The boxes.
-    joined : set
-        The boxes that a wire touches.
-
-    Returns
-    -------
-    dict of (str or known.Service) to tuple of (int, int)
-        The column and the row of each. Shorter columns stand in the middle of the tallest one. Boxes that no wire touches
-        stand together, below the others.
-    """
-    groups = [[key for key in keys if key in joined and boxes[key]["kind"] in kinds] for kinds in (("service",), ("queue", "db"), ("external",))]
-    columns = []
-    for group in groups:
-        parts = -(-len(group) // MOST_IN_COLUMN)
-        columns += [group[part::parts] for part in range(parts)]
-    tallest = max(map(len, columns), default=0)
-    alone = {key: (at % IN_ROW, tallest + at // IN_ROW) for at, key in enumerate(key for key in keys if key not in joined)}
-    return alone | {key: (at, (tallest - len(column)) // 2 + row) for at, column in enumerate(columns) for row, key in enumerate(column)}

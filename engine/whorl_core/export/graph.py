@@ -12,6 +12,7 @@ from ..machines.picture import draw_machines
 from ..source.commits import is_edited, newest_commit
 from ..store.drawings import keep_drawings, kept_drawings
 from ..system.draw import draw_system, put_folders_in
+from ..system.places import place_boxes, read_places
 
 
 def build_graph(db, root):
@@ -41,6 +42,8 @@ def build_graph(db, root):
     if system and places:
         [count] = db.execute("SELECT count(*) FROM files WHERE kind != 'settings'").fetchone()
         put_folders_in(system, places, count)
+    if system:
+        place_boxes(system, read_places(root))
     pictures = [*([system] if system else []), *places, *app_lists, *lists, *(picture for _, picture in flows), *functions, *loops, *draw_machines(db, functions)]
     files = sorted({picture["graph"]["file"] for picture in functions})
     return {

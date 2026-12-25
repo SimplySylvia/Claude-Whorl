@@ -223,7 +223,7 @@ The map is worked out from the commit alone: its files, Whorl's version and the 
 1. **Read.** Each file becomes a small set of facts, stored under the file's content hash. Line numbers are kept apart, so moving code down a page changes no facts.
 2. **Join.** Facts become boxes and wires. Each answer records what it depended on, including files it looked for and didn't find, so a change wakes only what relied on it.
 3. **Check.** Rules run on the joined map.
-4. **Place.** System and Flow boxes keep a fixed place, saved in `.whorl/layout.json` and committed. A new box takes a free spot beside its neighbours; no other box moves. On the timeline, a box that still exists is drawn where it is today, and one that is gone where it last was. Function and Loop pictures are small and are laid out fresh in code order.
+4. **Place.** System boxes keep a fixed place, saved in `.whorl/layout.json` by `whorl export` and committed. A new box takes a free spot beside its neighbours; no other box moves. A flow is laid out in the order of its code, so that it can be read from left to right. On the timeline, a box that still exists is drawn where it is today, and one that is gone where it last was. Function and Loop pictures are small and are laid out fresh in code order too.
 5. **Name.** Claude's names and summaries are the only part a model writes. They are saved against the code they describe, marked as Claude's words, and never decide what is drawn or where.
 
 - **Ids** are made of kind, file and name. When a box disappears and identical code appears elsewhere, the two are linked, and the position and dismissals carry over. If two match equally well, neither is linked.
@@ -379,7 +379,7 @@ standard for doc comments.
 | `.whorl/config.toml` (which rules are on, their severities, the files they skip, thresholds, entry-point hints, languages, latency budgets) | Yes |
 | `.whorl/dismissed.json` (findings a person dismissed, why, and who) | Yes |
 | `.whorl/overrides.json` (flow renames) | Yes |
-| `.whorl/layout.json` (where System and Flow boxes sit) | Yes |
+| `.whorl/layout.json` (where System boxes sit) | Yes |
 | `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
 
 Personal settings live in `userConfig`: `open_viewer` (never, ask, always), `auto_refresh`, `agent_depth` (scripts only or full), `auditor_model`, `label_model`. Parse caches go in `${CLAUDE_PLUGIN_DATA}`.
@@ -562,7 +562,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 
 1. Entry-point detectors. First the ones that 13 open-source repos use most: web routes of Next.js, Express, Hono and NestJS; queue workers of Bull, BullMQ, NestJS, Inngest and Trigger.dev; timed jobs. Built, in `engine/whorl_core/entries/`; `whorl entries` lists them.
 2. Flow builder: one flow per entry point, notable steps only, roll-ups, multi-parent breadcrumbs. Built, in `engine/whorl_core/flows/`. At most eight steps, five to a row. The steps there is no room for are counted. Calls that stay inside the app aren't, and neither is what runs only when something fails.
-3. `layout.json` for System and Flow: fixed places, free spot beside neighbours for a new box.
+3. `layout.json` for System: fixed places, free spot beside neighbours for a new box. Built, in `engine/whorl_core/system/places.py`. Flows aren't in it, since they are read in the order of the code.
 4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles and calls from one app to another are still to come.
 5. Async edges on constant topics and keys; event-loop detection.
 6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data.
