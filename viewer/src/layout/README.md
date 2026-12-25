@@ -9,6 +9,7 @@ window always gets the same layout.
 | [`sizes.js`](sizes.js) | How big things are, in map units. One unit is one pixel at 100% zoom. |
 | [`reserve.js`](reserve.js) | Work out the space around a box before anything is placed, so that chips and labels have room of their own. |
 | [`grid.js`](grid.js) | Place the boxes. The map gives each box a column and a row; this turns those into positions with enough space between them. |
+| [`keep.js`](keep.js) | Keep the boxes of a picture where they are when the picture changes, so that nobody has to learn it again. |
 | [`geometry.js`](geometry.js) | Arithmetic on boxes, lines and paths. A path is a list of corners, `{ x, y }`, joined by level and upright lines. |
 | [`hulls.js`](hulls.js) | The outlines drawn around the boxes of a loop. |
 | [`router.js`](router.js) | Route the wires: try every sensible path for each and keep the one that costs least. |

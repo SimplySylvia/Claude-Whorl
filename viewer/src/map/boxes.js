@@ -225,7 +225,7 @@ export function boxes(scene) {
  * string
  *     CSS classes.
  */
-function boxState({ boxSeverity, lit, through, stepBox }, n) {
+function boxState({ boxSeverity, lit, through, stepBox, touched }, n) {
   const severity = SEVERITY_CLASSES[boxSeverity.get(n.id)],
     opens = kids(n).length > 0,
     clean = !severity && !(opens && Object.values(findingsBeneath(n)).some(Boolean));
@@ -235,6 +235,7 @@ function boxState({ boxSeverity, lit, through, stepBox }, n) {
     opens ? 'open' : '',
     n.kind === 'ext' ? 'ext' : '',
     severity && severity !== 'info' ? severity : '',
+    touched.has(n.id) ? `t-${touched.get(n.id)}` : '',
     S.selNode === n.id ? 'sel' : '',
     stepBox === n.id || S.hover === n.id ? 'kf' : '',
     (lit && !lit.has(n.id)) || (S.only && clean) ? 'dim' : '',
@@ -267,7 +268,7 @@ function box(scene, n) {
     x = p.x - BOX_W / 2,
     y = p.y - BOX_H / 2,
     opens = kids(n).length > 0,
-    fresh = scene.fresh.has(n.id),
+    fresh = scene.fresh.has(n.id) ? 'finding' : scene.touched.get(n.id),
     badges = opens && !S.far ? severityBadges(n) : [],
     title = boxTitle(n, gr, badges.length),
     drop = isStore(n) ? (S.far ? 7 : 19) : 0;
@@ -304,12 +305,13 @@ function box(scene, n) {
  * string
  *     Its name, its line below, its worst finding and what it opens.
  */
-function boxName({ boxSeverity }, n) {
+function boxName({ boxSeverity, touched }, n) {
   const severity = SEVERITY_NAMES[boxSeverity.get(n.id)],
     views = kids(n).length;
   return (
     n.label +
     (n.sub ? `, ${n.sub}` : '') +
+    (touched.has(n.id) ? `, ${touched.get(n.id)} in the last commit` : '') +
     (severity ? `, in a loop with a ${severity} finding` : '') +
     (views ? `, opens ${views} layer view${views > 1 ? 's' : ''}` : '')
   );

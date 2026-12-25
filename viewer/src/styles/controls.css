@@ -62,6 +62,26 @@ code,.kbd,pre{font-family:var(--font-mono)}
 .itabs .cnt.hm{background:var(--bg-warning);color:var(--text-warning);border-color:var(--border-warning)}
 .itabs .dot{background:var(--fill-accent)}
 
+/* ---------- the Changes tab ---------- */
+#pChanges h2{font:300 24px/30px var(--font-display);margin:4px 0 6px}
+#pChanges h2.long{font:500 15px/22px var(--font-sans)}
+#pChanges h3.cap{font:650 11px/16px var(--font-sans);letter-spacing:.12em;text-transform:uppercase;color:var(--text-secondary);margin:18px 0 8px}
+#pChanges .chc,.che code{font:500 13px/18px var(--font-mono);color:var(--text-secondary)}
+#pChanges .chc{margin:0 0 10px}
+.chl{display:flex;flex-direction:column;gap:6px}
+.chr{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;padding:7px 12px;text-align:left;color:var(--text-primary);background:var(--sheen),var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-md)}
+button.chr{cursor:pointer}
+button.chr:hover{border-color:var(--border-strong)}
+.chr .sev{flex:none;width:18px;height:18px}
+.chw{flex:none;min-width:66px;padding:2px 8px;text-align:center;font:500 12px/16px var(--font-mono);border-radius:var(--radius-full);color:var(--text-secondary);background:var(--surface-3)}
+.chw.new{color:var(--text-accent);background:var(--bg-accent)}
+.chw.changed{color:var(--text-info);background:var(--bg-info)}
+.chn{display:flex;flex-direction:column;min-width:0;overflow-wrap:anywhere;font:500 14px/19px var(--font-sans)}
+.chn span{font:500 12.5px/17px var(--font-mono);color:var(--text-secondary)}
+.chb{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+.che{list-style:none;margin:0;padding:0}
+.che li{display:flex;gap:12px;padding:6px 0;font:500 14px/19px var(--font-sans)}
+
 /* ---------- small labels ---------- */
 .pill,.lyr{border:1px solid var(--border-strong);background:none;color:var(--text-secondary);font:500 12.5px/16px var(--font-sans);border-radius:var(--radius-full);padding:2px 9px;text-transform:none;letter-spacing:0}
 .pill.new,.pill.ver-ok{color:var(--text-success);background:var(--bg-success);border-color:var(--border-success)}

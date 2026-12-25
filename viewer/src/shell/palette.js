@@ -218,8 +218,9 @@ export function initPaletteFrame() {
   $('bSearch').onclick = openPalette;
 }
 
-/** List every box, and listen to the search field. */
-export function initPalette() {
+/** List every box on the map. */
+export function indexBoxes() {
+  BOX_INDEX.length = 0;
   for (const [gid, gr] of Object.entries(G))
     for (const n of gr.nodes)
       BOX_INDEX.push({
@@ -229,6 +230,11 @@ export function initPalette() {
         t: n.label,
         s: `${layerName(gr)} · ${gr.title}${gr.file ? ' · ' + gr.file : ''}${n.sub ? ' · ' + n.sub : ''}`,
       });
+}
+
+/** List every box, and listen to the search field. */
+export function initPalette() {
+  indexBoxes();
   $('q').addEventListener('input', search);
   $('q').addEventListener('keydown', e => {
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {

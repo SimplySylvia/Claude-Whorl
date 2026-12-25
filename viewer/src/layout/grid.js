@@ -22,14 +22,16 @@ import { BOX_H, BOX_W, SPACE, labelWidth } from './sizes.js';
  * Returns
  * -------
  * Object
- *     The layout: `vg` and `hg`, the gutters wires run in, `frames` around groups and their `heads`, `dir`, and `ext`,
- *     the outer edges.
+ *     The layout: `vg` and `hg`, the gutters wires run in, `frames` around groups and their `heads`, `dir`, `ext`, the outer
+ *     edges, and `tracks`, how large each column, row and gap is.
  */
 export function placeBoxes(gr, gid, TB) {
   gr.nodes.forEach(n => (n._res = reserveOf(gid, n, gr)));
-  const grid = readGrid(gr, gid, TB),
-    gaps = { columns: columnGaps(gr, grid), rows: rowGaps(gr, grid) },
-    { lefts, tops } = trackStarts(gr, grid, gaps);
+  const dir = TB ? 'TB' : 'LR',
+    held = gr._held?.dir === dir ? gr._held : null,
+    grid = readGrid(gr, gid, TB),
+    gaps = { columns: atLeast(columnGaps(gr, grid), held?.columns), rows: atLeast(rowGaps(gr, grid), held?.rows) },
+    { lefts, tops, widths, heights } = trackStarts(gr, grid, gaps, held);
   gr.nodes.forEach(n => {
     n._p = { x: between(lefts, grid.column(n)) + BOX_W / 2, y: between(tops, grid.row(n)) + BOX_H / 2 };
   });
@@ -41,10 +43,28 @@ export function placeBoxes(gr, gid, TB) {
     frames,
     // The title sits across the frame's top edge.
     heads: frames.map(f => ({ l: f.l, r: f.r, t: f.t - 14, b: f.t + SPACE.ch })),
-    dir: TB ? 'TB' : 'LR',
+    dir,
+    tracks: { ...gaps, widths, heights },
     ext: bounds(all),
   };
 }
+
+/**
+ * Keep sizes from getting smaller than they were.
+ *
+ * Parameters
+ * ----------
+ * sizes : Array<number>
+ *     The sizes.
+ * held : Array<number>, optional
+ *     The ones to keep.
+ *
+ * Returns
+ * -------
+ * Array<number>
+ *     The larger of each two.
+ */
+const atLeast = (sizes, held = []) => sizes.map((size, i) => Math.max(size, held[i] ?? 0));
 
 /**
  * Read a picture's columns, rows and labelled wires.
@@ -181,13 +201,15 @@ function rowGaps(gr, { row, by, lastRow }) {
  *     From `readGrid`.
  * gaps : Object
  *     `columns` and `rows`.
+ * held : Object|null
+ *     The `tracks` of the layout to keep to.
  *
  * Returns
  * -------
  * Object
- *     `lefts`, where each column begins, and `tops`, where each row does.
+ *     `lefts`, where each column begins, and `tops`, where each row does. `widths` and `heights`, how large they are.
  */
-function trackStarts(gr, { column, row, wires, lastColumn, lastRow }, gaps) {
+function trackStarts(gr, { column, row, wires, lastColumn, lastRow }, gaps, held) {
   const usedColumns = new Set(gr.nodes.map(n => Math.floor(column(n)))),
     usedRows = new Set(gr.nodes.map(n => Math.floor(row(n)))),
     laneWidth = Array(lastColumn + 1).fill(24);
@@ -196,11 +218,12 @@ function trackStarts(gr, { column, row, wires, lastColumn, lastRow }, gaps) {
     for (let i = Math.floor(w.from) + 1; i < Math.floor(w.to); i++)
       if (!usedColumns.has(i)) laneWidth[i] = Math.max(laneWidth[i], w.width + 40 - SPACE.col);
   const lefts = [0],
-    tops = [0];
-  for (let i = 0; i <= lastColumn; i++)
-    lefts.push(lefts[i] + (usedColumns.has(i) ? BOX_W : laneWidth[i]) + gaps.columns[i]);
-  for (let j = 0; j <= lastRow; j++) tops.push(tops[j] + (usedRows.has(j) ? BOX_H : 12) + gaps.rows[j]);
-  return { lefts, tops };
+    tops = [0],
+    widths = atLeast(laneWidth.map((lane, i) => (usedColumns.has(i) ? BOX_W : lane)), held?.widths),
+    heights = atLeast(gaps.rows.map((_, j) => (usedRows.has(j) ? BOX_H : 12)), held?.heights);
+  for (let i = 0; i <= lastColumn; i++) lefts.push(lefts[i] + widths[i] + gaps.columns[i]);
+  for (let j = 0; j <= lastRow; j++) tops.push(tops[j] + heights[j] + gaps.rows[j]);
+  return { lefts, tops, widths, heights };
 }
 
 /**

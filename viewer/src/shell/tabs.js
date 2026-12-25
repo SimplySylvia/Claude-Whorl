@@ -2,11 +2,12 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { F, LOOPS } from '../data/index.js';
+import { F, LIVE, LOOPS } from '../data/index.js';
 import { isOpen, severityOf, visible } from '../model/findings.js';
 import { codeOf } from '../model/graph.js';
 import { heatRank } from '../model/health.js';
 import { showCause } from '../panels/code.js';
+import { drawChanges } from '../panels/changes.js';
 import { drawConsole } from '../panels/console.js';
 import { drawHealth } from '../panels/health.js';
 import { drawStack } from '../panels/stack.js';
@@ -15,7 +16,7 @@ import { icon24 } from './icons.js';
 import { drawHeatKey } from './lens-keys.js';
 
 /** The element of each tab. */
-const PANELS = { find: 'pFind', code: 'pCode', health: 'pHealth', stack: 'pStack', layers: 'pLayers', cons: 'pCons' };
+const PANELS = { find: 'pFind', changes: 'pChanges', code: 'pCode', health: 'pHealth', stack: 'pStack', layers: 'pLayers', cons: 'pCons' };
 
 /**
  * Get the chosen finding.
@@ -35,6 +36,7 @@ export function drawTabs() {
     // The full-screen button sits in the same row, and a tablist may hold nothing but tabs.
     (S.mobile ? '' : fullScreenButton());
   Object.entries(PANELS).forEach(([tab, id]) => ($(id).hidden = S.itab !== tab));
+  if (S.itab === 'changes') drawChanges();
   if (S.itab === 'health') drawHealth();
   if (S.itab === 'stack') drawStack();
   if (S.itab === 'code') showCause();
@@ -57,6 +59,7 @@ function tabList() {
     hasCode = codeOf(S.cur);
   const tabs = [
     ['find', 'Findings', open ? `<span class="cnt">${open}</span>` : ''],
+    ...(LIVE?.commit ? [['changes', 'Changes', S.stops.length ? '<span class="dot" title="The map changed"></span>' : '']] : []),
     ['code', 'Code', hasCode ? '<span class="dot" title="Code for this layer"></span>' : ''],
     ['health', 'Health', failing ? `<span class="cnt hm">${failing}</span>` : ''],
     ['stack', 'Stack', ''],
@@ -118,7 +121,7 @@ export function showTab(t, o = {}) {
   S.itab = t;
   if (S.mobile) {
     if (S.snap === 'peek' || o.snap) S.snap = o.snap || 'half';
-  } else if (t === 'find' || t === 'code' || t === 'health' || t === 'stack') S.rp = true;
+  } else if (!['layers', 'cons'].includes(t)) S.rp = true;
   layout(o.refit);
 }
 

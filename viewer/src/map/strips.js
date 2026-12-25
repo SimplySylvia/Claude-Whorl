@@ -95,6 +95,9 @@ const inLoop = (gr, n) => gr.edges.some(e => (e.f === n.id || e.t === n.id) && L
  */
 const boxesInside = n => G[kids(n)[0]]?.nodes?.length;
 
+/** The chip that says what is new about a box: a finding main doesn't have, or what the last commit did to it. */
+const MARK_CHIPS = { finding: { t: 'new', cl: 'nw' }, new: { t: 'new', cl: 'added' }, changed: { t: 'changed', cl: 'sm' } };
+
 /**
  * Draw the row of small chips.
  *
@@ -110,18 +113,18 @@ const boxesInside = n => G[kids(n)[0]]?.nodes?.length;
  *     The baseline of its text.
  * wmax : number
  *     The width there is.
- * isNew : boolean
- *     Whether the box has a finding that isn't on main.
+ * mark : string|undefined
+ *     A key of `MARK_CHIPS`: what is new about the box.
  *
  * Returns
  * -------
  * string
  *     SVG.
  */
-export function detailStrip(n, gr, x, y, wmax, isNew) {
+export function detailStrip(n, gr, x, y, wmax, mark) {
   let o = '',
     cx = x;
-  for (const chip of detailChips(n, gr, isNew)) {
+  for (const chip of detailChips(n, gr, mark)) {
     const isModule = chip.cl.startsWith('mchip'),
       w = Math.round(textWidth(chip.t, `500 12px ${MONO}`) + (isModule ? 30 : 18));
     if (cx + w > x + wmax) break;
@@ -141,22 +144,22 @@ export function detailStrip(n, gr, x, y, wmax, isNew) {
  *     A box.
  * gr : Object
  *     The picture.
- * isNew : boolean
- *     Whether the box has a finding that isn't on main.
+ * mark : string|undefined
+ *     A key of `MARK_CHIPS`: what is new about the box.
  *
  * Returns
  * -------
  * Array<Object>
  *     The chips.
  */
-function detailChips(n, gr, isNew) {
+function detailChips(n, gr, mark) {
   const module = S.mod && moduleOf(S.cur, n),
     chips = [module ? { t: module, cl: `mchip m${S._mods?.of[n.id] ?? 0}` } : { t: kindBadge(n, gr), cl: 'kind' }];
   if (S.heat) {
     const health = healthOf(S.cur, n);
     chips.push({ t: `  ${health.score}`, cl: `hm hm${health.b}`, health });
   }
-  if (isNew) chips.push({ t: 'new', cl: 'nw' });
+  if (mark) chips.push(MARK_CHIPS[mark]);
   if (S._bl?.has(n.id)) chips.push({ t: '⑂', cl: 'br' });
   const runtime = S.mode === 'runtime' && RT[`${S.cur}#${n.id}`];
   return chips.concat(runtime ? runtimeChips(runtime) : logicChips(n, gr));
@@ -262,18 +265,18 @@ function detailChip({ t, cl, health }, x, y, w, tip) {
  *     The bottom of its text.
  * wmax : number
  *     The width there is.
- * isNew : boolean
- *     Whether the box has a finding that isn't on main.
+ * mark : string|undefined
+ *     A key of `MARK_CHIPS`: what is new about the box.
  *
  * Returns
  * -------
  * string
  *     SVG.
  */
-export function farStrip(n, gr, x, y, wmax, isNew) {
+export function farStrip(n, gr, x, y, wmax, mark) {
   let o = '',
     cx = x;
-  for (const chip of farChips(n, gr, isNew)) {
+  for (const chip of farChips(n, gr, mark)) {
     const logo = chip.cl === 'tech' && logoFor(chip.t),
       pad = isSeverity(chip.cl) ? 34 : logo ? 38 : 20,
       w = Math.round(textWidth(chip.t, `600 ${chip.cl === 'kind' ? 15 : 17}px ${MONO}`) + pad);
@@ -308,15 +311,15 @@ const isSeverity = cl => cl === 'high' || cl === 'med';
  *     A box.
  * gr : Object
  *     The picture.
- * isNew : boolean
- *     Whether the box has a finding that isn't on main.
+ * mark : string|undefined
+ *     A key of `MARK_CHIPS`: what is new about the box.
  *
  * Returns
  * -------
  * Array<Object>
  *     The chips.
  */
-function farChips(n, gr, isNew) {
+function farChips(n, gr, mark) {
   const chips = [],
     k = `${S.cur}#${n.id}`,
     { high, med } = findingCounts(n),
@@ -329,7 +332,7 @@ function farChips(n, gr, isNew) {
   }
   if (high) chips.push({ cl: 'high', t: String(high) });
   if (med) chips.push({ cl: 'med', t: String(med) });
-  if (isNew) chips.push({ cl: 'nw', t: 'new' });
+  if (mark) chips.push(MARK_CHIPS[mark]);
   if (S._bl?.has(n.id)) chips.push({ cl: 'br', t: '⑂' });
   if (r && r.p95 != null && !(r.note && !r.rps))
     chips.push({ cl: r.budget && r.p95 > r.budget ? 'bad' : '', t: formatMs(r.p95) });

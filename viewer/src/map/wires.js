@@ -7,6 +7,7 @@ import { RTE } from '../data/index.js';
 import { along, pathD } from '../layout/geometry.js';
 import { layoutGraph } from '../layout/index.js';
 import { SPACE, labelWidth } from '../layout/sizes.js';
+import { wireKey } from '../model/changes.js';
 import { SEVERITY_CLASSES } from '../model/findings.js';
 import { graphOf } from '../model/graph.js';
 import { healthOf } from '../model/health.js';
@@ -188,7 +189,7 @@ export function wires(scene) {
  * string
  *     CSS classes.
  */
-function wireState({ back, wireSeverity, lit, through, stepBox }, e) {
+function wireState({ back, wireSeverity, lit, through, stepBox, addedWires }, e) {
   const severity = SEVERITY_CLASSES[wireSeverity.get(e)],
     group = wireGroup(e),
     inFinding = lit?.has(e.f) && lit.has(e.t);
@@ -200,6 +201,7 @@ function wireState({ back, wireSeverity, lit, through, stepBox }, e) {
     e.k || 'call',
     back.has(e) ? 'back' : '',
     severity ? (severity === 'info' ? 'okl' : severity) : e.max ? 'okl' : '',
+    addedWires.has(wireKey(e)) ? 'added' : '',
     lit && !inFinding ? 'dim' : '',
     inFinding ? 'lit' : '',
     through ? (through.wires.has(e) ? 'path' : 'dim') : '',

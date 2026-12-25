@@ -37,17 +37,21 @@ export const findings = JSON.parse(read('fixtures/shopfront/findings.json'));
  *     A Playwright page.
  * files : Object
  *     The answer for each address.
+ * beside : Object, optional
+ *     What each other script beside the viewer says, by its path from there.
  *
  * Returns
  * -------
  * Promise<Array<string>>
  *     The addresses of requests to anywhere else, which all fail. It fills as they happen.
  */
-async function serve(page, files) {
+async function serve(page, files, beside = {}) {
   const outside = [];
   await page.route('**/*', route => {
-    const url = route.request().url().split('#')[0];
+    const url = route.request().url().split(/[?#]/)[0];
     if (files[url]) return route.fulfill(files[url]);
+    const script = beside[url.replace(VIEWER, '')];
+    if (script) return route.fulfill({ contentType: 'text/javascript', body: script });
     outside.push(url);
     return route.abort();
   });
@@ -98,21 +102,22 @@ export const openBuilt = (page, { at, ...options } = {}) => openMap(page, { grap
  * map : Object
  *     `graph`, `findings` and, to start somewhere, `at`.
  * options : Object
- *     `hash`, the end of the address, and `tour`, whether to show the tour.
+ *     `hash`, the end of the address, `tour`, whether to show the tour, and `beside`, other scripts beside the page, by path. A
+ *     script added to `beside` later is there from then on.
  *
  * Returns
  * -------
  * Promise<Array<string>>
  *     The requests it made to anywhere else.
  */
-export async function openMap(page, map, { hash = '', tour = false } = {}) {
+export async function openMap(page, map, { hash = '', tour = false, beside = {} } = {}) {
   const outside = await serve(page, {
     [VIEWER]: { contentType: 'text/html', body: read('viewer/dist/index.html') },
     [`${VIEWER}data.js`]: {
       contentType: 'text/javascript',
       body: `window.WHORL=${JSON.stringify(map)}`,
     },
-  });
+  }, beside);
   if (!tour) await page.addInitScript(() => localStorage.setItem('whorl-tour', '1'));
   await page.goto(VIEWER + hash);
   await settled(page);

@@ -2,7 +2,7 @@
 
 import { S, STATUS } from '../core/state.js';
 import { F, G, MARKS, RULES } from '../data/index.js';
-import { graphsUnder, kids, parentsOf } from './graph.js';
+import { forgetPictures, graphsUnder, kids, parentsOf } from './graph.js';
 
 /**
  * Look up where a finding stands.
@@ -202,9 +202,18 @@ export function findingText(f) {
   ].join('\n\n');
 }
 
-/** Note where each finding stands, and which boxes open each picture. */
-export function initModel() {
-  F.forEach(f => (STATUS[f.id] = f.status));
+/**
+ * Note where each finding stands, and which boxes open each picture.
+ *
+ * Parameters
+ * ----------
+ * before : Array<Object>, optional
+ *     The findings of the map this one replaces. What a person did with one on this page stands until its file says otherwise.
+ */
+export function indexModel(before = []) {
+  const was = Object.fromEntries(before.map(f => [f.id, f.status]));
+  for (const f of F) if (f.status !== was[f.id]) STATUS[f.id] = f.status;
+  forgetPictures();
   for (const [id, gr] of Object.entries(G))
     for (const n of gr.nodes) for (const c of kids(n)) (parentsOf[c] = parentsOf[c] || []).push({ g: id, n: n.id });
 }

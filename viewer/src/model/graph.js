@@ -55,11 +55,16 @@ export const codeOf = id => {
  */
 export const kids = n => n.flows || (n.child ? [n.child] : []);
 
-/** The boxes that open each picture, as `{ g, n }` by the picture's id. `initModel` fills it. */
+/** The boxes that open each picture, as `{ g, n }` by the picture's id. `indexModel` fills it. */
 export const parentsOf = {};
 
 /** What `graphsUnder` has worked out so far. */
 const underCache = {};
+
+/** Empty both, for a map that is about to take this one's place. */
+export function forgetPictures() {
+  for (const found of [parentsOf, underCache]) for (const id of Object.keys(found)) delete found[id];
+}
 
 /**
  * Collect a picture and everything below it.
