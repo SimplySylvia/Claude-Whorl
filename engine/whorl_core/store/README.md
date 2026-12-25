@@ -5,6 +5,7 @@
 | [`update.py`](update.py) | Finds what changed since the last time, and works out only that |
 | [`write.py`](write.py) | Puts what one file adds in the tables, and takes it out |
 | [`tables.sql`](tables.sql) | The tables, with what each column means |
+| [`drawings.py`](drawings.py) | Keeps the pictures of functions that are still right |
 | [`words.py`](words.py) | Keeps what Claude says about findings and boxes |
 | [`words.sql`](words.sql) | The tables for that |
 | [`ids.py`](ids.py) | Makes the ids of functions and loops |

@@ -37,7 +37,7 @@ def write_view(folder, graph, findings, at=None, commit=None):
     Notes
     -----
     The data goes in scripts, and not in JSON files: a page opened from disk may not fetch the files beside it. ``data.js``
-    has the whole map, for a page that is being opened. ``newest.js`` is tiny, and an open page reads it every second. When
+    has the whole map, for a page that is being opened. ``newest.js`` is tiny, and an open page reads it four times a second. When
     it names a later stop, the page reads ``changes/<number>.js`` for each stop it hasn't seen.
     """
     view = make_own_folder(folder) / "view"

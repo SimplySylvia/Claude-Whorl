@@ -24,6 +24,7 @@ def remove_file(db, path):
     db.execute("DELETE FROM calls WHERE caller IN (SELECT id FROM nodes WHERE file = ?)", (path,))
     db.execute("DELETE FROM loops WHERE node IN (SELECT id FROM nodes WHERE file = ?)", (path,))
     db.execute("DELETE FROM clues WHERE node IN (SELECT id FROM nodes WHERE file = ?)", (path,))
+    db.execute("DELETE FROM drawings WHERE node IN (SELECT id FROM nodes WHERE file = ?)", (path,))
     db.execute("DELETE FROM nodes WHERE file = ?", (path,))
     db.execute("DELETE FROM files WHERE path = ?", (path,))
     db.execute("DELETE FROM notes WHERE file = ?", (path,))
@@ -131,6 +132,7 @@ def write_circles(db, find):
     find : collections.abc.Callable
         `join.recursion.circles`.
     """
+    before = set(db.execute("SELECT node, id FROM loops WHERE kind = 'recursion'"))
     db.execute("DELETE FROM loops WHERE kind = 'recursion'")
     calls = {}
     for caller, target in db.execute("SELECT DISTINCT caller, to_node FROM calls WHERE to_node IS NOT NULL"):
@@ -145,6 +147,8 @@ def write_circles(db, find):
         any_waits = int(not waits.isdisjoint(circle))
         rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "", "[]", None, None, "[]", _json(circle)))
     db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+    changed = before ^ {(row[2], row[0]) for row in rows}
+    db.executemany("DELETE FROM drawings WHERE node = ?", [(node,) for node, _ in sorted(changed)])
 
 
 def _json(value):

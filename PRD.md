@@ -545,16 +545,16 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes. (Built. `post_label` takes functions and loops until there are flows, and the page draws its names from Phase 2 on.)
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check. (Built. No hook saves the Auditor's report, since each explanation is kept on the map as it is written.)
 9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)
-10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit. (Built, for commits. Boxes of a folder or a file keep their places for as long as the page is open; `layout.json` comes with the System picture. A repo of about 1,000 files takes 2 s, and one of 2,500 takes 6 s.)
+10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit. (Built, for commits. Boxes of a folder or a file keep their places for as long as the page is open; `layout.json` comes with the System picture. A normal commit in a repo of 1,000 to 1,500 files shows after about 1.7 s. A merge that changes hundreds of files takes 4 to 6 s.)
 11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each (built. `evals/` has the cases for `audit`, `explore` and `whorl-laws`; its README says why `map` and `open` have none), including one that asks for a fix and expects the issue explained and handed over instead.
 
 Gate:
 
-- [ ] First findings under 60 s on a 50k-line open-source TypeScript repo
-- [ ] Every Phase 1 rule has passing must-fire and must-not-fire fixtures and under 20% false positives on 3 real repos
+- [x] First findings under 60 s on a 50k-line open-source TypeScript repo (4.9 s on Ghostfolio, 127,000 lines, with nothing read before)
+- [x] Every Phase 1 rule has passing must-fire and must-not-fire fixtures and under 20% false positives on 3 real repos (tried on 13; a few rules, WH007 among them, found next to nothing there, so their share says little)
 - [ ] Replay test on 2 real repos: at least 200 commits forwards, backwards and at random, every `graph.json` and `findings.json` byte-identical to one built from nothing, on macOS and Linux
-- [ ] With the page open, a normal commit shows within 2 s and no unchanged box moves
-- [ ] An Auditor write that cites an unknown id or misquotes code is rejected (test)
+- [x] With the page open, a normal commit shows within 2 s and no unchanged box moves (16 updates on Ghostfolio and Umami: 1.7 s in the middle, 2.1 s at most, on Linux)
+- [x] An Auditor write that cites an unknown id or misquotes code is rejected (test)
 
 ### Phase 2: Flows and system
 

@@ -81,6 +81,12 @@ CREATE TABLE clues (
 ) WITHOUT ROWID;
 CREATE INDEX clues_by_node ON clues (node);
 
+-- The picture of each function that was drawn before. It goes when its file's rows do, or a recursion through it changes.
+CREATE TABLE drawings (
+  node TEXT PRIMARY KEY,
+  picture TEXT NOT NULL            -- JSON, as layout/function.py makes it
+) WITHOUT ROWID;
+
 CREATE TABLE loops (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,              -- iteration, retry, poll, pagination, recursion or other

@@ -3,7 +3,7 @@
 from collections import Counter
 
 from ..store.ids import place_id
-from .contents import drawn_in, module_of
+from .contents import module_of, owners
 from .folders import draw_folders
 from .sheets import Thing, draw_sheets
 from .words import function_label, lines_label
@@ -65,13 +65,13 @@ def _calls(db):
         by ``memo()``, counts as one to the code outside the functions of its file.
     """
     outside = dict(db.execute("SELECT file, id FROM nodes WHERE name = '<file>'"))
-    owners = {node: drawn_in(db, node) for (node,) in db.execute("SELECT id FROM nodes")}
+    shown_in = owners(db)
     calls = "SELECT caller, to_node, to_file, count(*) FROM calls WHERE leads IN ('function', 'value') GROUP BY 1, 2, 3"
     found = Counter()
     for caller, node, file, count in db.execute(calls):
         target = node or outside.get(file)
-        if target and owners[caller] != owners[target]:
-            found[owners[caller], owners[target]] += count
+        if target and shown_in[caller] != shown_in[target]:
+            found[shown_in[caller], shown_in[target]] += count
     return found
 
 

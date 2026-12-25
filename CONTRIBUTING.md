@@ -32,6 +32,15 @@ version macOS ships. macOS itself is checked when a release is due, that is when
 because GitHub's macOS runners are slow to start. For a change that leans on `sed`, `date` or another tool that differs
 there, run it by hand: `gh workflow run ci.yml --ref <branch>`.
 
+Once in a while, and before you release a change to `engine/whorl_core/store/` or `layout/`, map the history of a real repo
+too. It walks through 200 commits forwards, backwards and at random, and compares each map with one made from nothing. It takes
+about ten minutes, and needs a clone with that many commits:
+
+```bash
+assets/src/replay.py <a TypeScript repo>
+gh workflow run ci.yml --ref <branch> -f replay=true   # the same for two public repos, on macOS
+```
+
 `.claude/hooks/verify-completion.sh` runs the same fast checks before Claude may call a task done.
 
 `.gitattributes` keeps every text file LF on every platform, because `shellcheck` and `claude plugin validate` reject

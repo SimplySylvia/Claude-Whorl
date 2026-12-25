@@ -1,6 +1,7 @@
 """List what is in a function, in code order: its calls, its loops, and the functions made in it."""
 
 import json
+from collections import Counter
 from typing import NamedTuple
 
 from .words import EVERYDAY, TIMERS, call_label, call_tags, function_label, lines_label, loop_label
@@ -125,6 +126,34 @@ def drawn_in(db, node):
         if others == 1 and _stands_alone(name == "<file>", own):
             return node
         node = around
+
+
+def owners(db):
+    """
+    Find for every function the one whose picture shows its code.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    dict of str to str
+        What `drawn_in` says of each function, by its id.
+    """
+    rows = {row[0]: row[1:] for row in db.execute("SELECT id, around, handed, name FROM nodes")}
+    together = Counter((around, handed) for around, handed, _ in rows.values() if handed is not None)
+    found = {}
+    for node in rows:
+        at = node
+        while True:
+            around, handed, own = rows[at]
+            if handed is None or (together[around, handed] == 1 and _stands_alone(rows[around][2] == "<file>", own)):
+                break
+            at = around
+        found[node] = at
+    return found
 
 
 def _stands_alone(top, name):

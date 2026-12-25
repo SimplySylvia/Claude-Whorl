@@ -169,8 +169,8 @@ review time.
 
 - **After each edit Claude makes,** Whorl checks the file again. If the edit adds a serious problem, it says so in the
   chat, with the file and line. Otherwise it stays quiet.
-- **After each commit,** the open map updates in about 2 seconds, or a few more in a repo of thousands of files. New and changed boxes light
-  up, and everything else stays where it was.
+- **After each commit,** the open map updates in about 2 seconds, or a few more in a repo of thousands of files. New and
+  changed boxes light up, and everything else stays where it was.
 - **Before you commit,** your edits show as one extra stop on the timeline, "Now, not committed".
 - **When Claude finishes a turn,** you get a short count of the problems that appeared and the ones that are gone.
 

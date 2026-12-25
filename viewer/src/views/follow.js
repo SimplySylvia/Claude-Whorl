@@ -1,4 +1,4 @@
-/** Keep up with the repo: look for a newer map every second, and bring the page to it without moving anything. */
+/** Keep up with the repo: look for a newer map four times a second, and bring the page to it without moving anything. */
 
 import { $ } from '../core/dom.js';
 import { announce, toast } from '../core/messages.js';
@@ -16,10 +16,10 @@ import { refresh } from '../shell/header.js';
 import { indexBoxes } from '../shell/palette.js';
 
 /** How often to look, in milliseconds. */
-const EVERY = 1000;
+const EVERY = 250;
 
 /** After this many looks that find no file, the page has no folder to follow, and stops. */
-const MOST_MISSES = 5;
+const MOST_MISSES = 20;
 
 /** The number of the map the page shows. */
 let number = LIVE?.number;
