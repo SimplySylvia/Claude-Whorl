@@ -19,6 +19,9 @@ MOST_RUNS = 3
 MOST_CHOICES = 6
 """How many of those are drawn."""
 
+MOST_WORKERS = 2
+"""How many of the workers that pick up the work of one step have a box each. With more, they share one."""
+
 
 def title_of(entry, names):
     """
@@ -75,10 +78,12 @@ class Flows:
         The function whose picture shows each function's code, as `layout.contents.owners` gives it.
     drawn : set of str
         The functions that have a picture.
+    pictures : dict of entries.find.Entry to str
+        The id of every flow's picture.
     """
 
-    def __init__(self, steps, names, shown_in, drawn):
-        self.steps, self.names, self.shown_in, self.drawn = steps, names, shown_in, drawn
+    def __init__(self, steps, names, shown_in, drawn, pictures):
+        self.steps, self.names, self.shown_in, self.drawn, self.pictures = steps, names, shown_in, drawn, pictures
 
     def draw(self, entry, picture):
         """
@@ -148,6 +153,8 @@ class Flows:
         drawing.below(early.get(0, ()))
         for number, step in enumerate(steps, 1):
             drawing.step({**step.box, **self._opens(step.calls)}, step)
+            for one in step.handed:
+                drawing.hand_over(self._workers(one), one.to)
             drawing.below(early.get(number, ()))
         drawing.close_loops()
         last = list({one.label: one for one in exits if not one.early}.values())
@@ -156,6 +163,31 @@ class Flows:
         elif last:
             boxes = [{"kind": "step", "label": one.label, "sub": one.sub, "lines": [one.line], "tags": ["exit"]} for one in last]
             drawing.beside(boxes[:MOST_EXITS])
+
+    def _workers(self, handed):
+        """
+        Make the boxes of what picks up some work.
+
+        Parameters
+        ----------
+        handed : entries.handed.Handed
+            The work.
+
+        Returns
+        -------
+        list of dict
+            A box for each worker, which opens its flow. One for all of them when there are more than `MOST_WORKERS`.
+        """
+        found = handed.picked_up
+        if len(found) > MOST_WORKERS:
+            names = ", ".join(entry.method or entry.path for entry in found)
+            opens = [self.pictures[entry] for entry in found]
+            return [{"kind": "flow", "label": f"One of {len(found)} workers", "sub": cut(names), "opens": opens}]
+        boxes = []
+        for entry in found:
+            box = {"kind": "flow", "label": cut(entry.method or entry.path), "sub": f"{entry.file.rpartition('/')[2]}:{entry.line}"}
+            boxes.append({**box, "opens": [self.pictures[entry]], "module": module_of(entry.file)})
+        return boxes
 
     def _function(self, node):
         """
@@ -209,7 +241,7 @@ class _Drawing:
 
     def __init__(self, picture):
         self.ids, self.edges, self.regions, self.boxes = Ids(picture), [], [], []
-        self.last, self.column, self.placed = None, -1, []
+        self.picture, self.last, self.column, self.under, self.placed = picture, None, -1, 0, []
 
     def next(self, box, name=None):
         """
@@ -227,7 +259,7 @@ class _Drawing:
         str
             Its id.
         """
-        self.column += 1
+        self.column, self.under = self.column + 1, 0
         before, self.last = self.last, self._add(box, 0, name)
         if before:
             self._wire(before, self.last)
@@ -257,6 +289,24 @@ class _Drawing:
             self.regions.append(frame)
         frame["nodes"].append(made)
 
+    def hand_over(self, workers, topic):
+        """
+        Put what picks up the work of the last step below it.
+
+        Parameters
+        ----------
+        workers : list of dict
+            The boxes, without an id and a place. For this flow itself, a wire leads back to its start.
+        topic : str
+            The queue or the event.
+        """
+        for box in workers:
+            if box["opens"] == [self.picture]:
+                self._wire(self.last, self.boxes[0][2]["id"], "emits", topic=topic)
+            else:
+                self.under += 1
+                self._wire(self.last, self._add(box, self.under), "emits", topic=topic)
+
     def below(self, exits):
         """
         Put ends below the last box.
@@ -278,7 +328,7 @@ class _Drawing:
             lines = sorted(line for box in rest for line in box["lines"])
             more = {"kind": "step", "label": f"{len(rest)} other ends", "sub": ", ".join(box["label"] for box in rest)}
             boxes = [*boxes[: MOST_EXITS - 1], {**more, "sub": cut(more["sub"]), "lines": lines, "tags": ["exit"]}]
-        for row, box in enumerate(boxes, 1):
+        for row, box in enumerate(boxes, self.under + 1):
             self._wire(self.last, self._add(box, row))
 
     def beside(self, boxes):
@@ -302,7 +352,7 @@ class _Drawing:
             key = "loop", step.box["opens"][0]
             inside = [other for other, one in self.placed if key in one.within]
             if inside:
-                self._wire(inside[-1], made, "back", "next one")
+                self._wire(inside[-1], made, "back", label="next one")
 
     def finished(self):
         """
@@ -349,7 +399,7 @@ class _Drawing:
         self.boxes.append((self.column, row, {"id": made, **box}))
         return made
 
-    def _wire(self, start, end, kind="next", label=None):
+    def _wire(self, start, end, kind="next", **more):
         """
         Add a wire.
 
@@ -358,8 +408,8 @@ class _Drawing:
         start, end : str
             The boxes.
         kind : str, optional
-            ``next`` or ``back``.
-        label : str, optional
-            What it says.
+            ``next``, ``back`` or ``emits``.
+        **more : str
+            Its ``label`` or ``topic``.
         """
-        self.edges.append({"from": start, "to": end, "kind": kind, "source": "static", **({"label": label} if label else {})})
+        self.edges.append({"from": start, "to": end, "kind": kind, "source": "static", **more})

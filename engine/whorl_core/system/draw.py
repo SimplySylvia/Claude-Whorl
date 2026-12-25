@@ -1,5 +1,6 @@
 """Draw the first picture of the map: the apps of a repo, and what they use."""
 
+from ..entries.handed import handed_out
 from ..flows.lists import draw_lists
 from ..layout.folders import counted
 from ..layout.sheets import MOST_BOXES
@@ -38,6 +39,9 @@ TOGETHER = {
 MOST_OUTSIDE = 6
 """How many outside services have a box each. With more, those of one sort share a box."""
 
+MOST_QUEUES = 6
+"""How many queues have a box each. With more, one box stands for all queues of a library."""
+
 
 def draw_system(db, root, title, flows):
     """
@@ -71,6 +75,7 @@ def draw_system(db, root, title, flows):
     folders = _folders(texts, apps)
     uses = find_uses(db, folders, texts)
     mine, others = _shared_out(flows, folders, uses)
+    queues = _queues(handed_out(db, [entry for entry, _ in flows]), mine, uses)
     boxes, lists, wires, stands_for = {}, [], set(), _together(uses)
     for app in apps:
         about = (f"app-{place_id(app.folder)}", app.name if len(apps) > 1 else "")
@@ -79,6 +84,12 @@ def draw_system(db, root, title, flows):
         boxes[app.folder] = _app_box(app, title, ways_in, _calls_in(db, app, folders))
         answers = any(entry.kind == "queue" for entry, _ in mine[app.folder])
         for service, names in uses[app.folder].services.items():
+            if service.kind == "queue" and queues[app.folder]:
+                for queue, ways in queues[app.folder].items():
+                    box = boxes.setdefault(queue, _queue_box(queue, flows))
+                    box["tech"]["stack"] += uses[app.folder].packages[service]
+                    wires.update((queue, app.folder, way) if way == "subscribes" else (app.folder, queue, way) for way in ways)
+                continue
             shown = stands_for[service]
             built_with = {service.name} if shown is not service else uses[app.folder].packages[service]
             boxes.setdefault(shown, _service_box(shown))["tech"]["stack"] += built_with
@@ -142,6 +153,38 @@ def _together(uses):
                 all_of_it = Service(TOGETHER[about], "external", ", ".join(service.name for service in group), group[0].icon)
                 found.update(dict.fromkeys(group, all_of_it))
     return found
+
+
+def _queues(work, mine, uses):
+    """
+    Name the queues and events of each app.
+
+    Parameters
+    ----------
+    work : dict of tuple of (str, int, str) to list of entries.handed.Handed
+        What each call hands out.
+    mine : dict of str to list of tuple of (entries.find.Entry, dict)
+        The flows of each app, by its folder.
+    uses : dict of str to uses.Uses
+        What each app reaches.
+
+    Returns
+    -------
+    dict of str to dict of known.Service to set of str
+        For each app, its queues with the kinds of wires to them. None are named for an app with two libraries for queues, since
+        the code doesn't say which of them a queue belongs to, and none for any app when there are more than `MOST_QUEUES`.
+    """
+    found = {}
+    for app, about in uses.items():
+        libraries = [service for service in about.services if service.kind == "queue"]
+        ways = [(one.to, "emits") for handed in work.values() for one in handed if one.node in about.nodes]
+        ways += [(entry.path, "subscribes") for entry, _ in mine[app] if entry.kind == "queue" and entry.named]
+        found[app] = {}
+        for name, way in ways if len(libraries) == 1 else ():
+            queue = Service(name, "queue", f"{libraries[0].name} queue", libraries[0].icon)
+            found[app].setdefault(queue, set()).add(way)
+    many = len({queue for about in found.values() for queue in about}) > MOST_QUEUES
+    return {app: {} if many else about for app, about in found.items()}
 
 
 def _texts(db, root):
@@ -297,6 +340,26 @@ def _service_box(service):
     return {"kind": service.kind, "label": service.name, "sub": service.about, "tech": tech, "icon": service.icon, **logo}
 
 
+def _queue_box(queue, flows):
+    """
+    Make the box of one queue or event.
+
+    Parameters
+    ----------
+    queue : known.Service
+        The queue.
+    flows : list of tuple of (entries.find.Entry, dict)
+        Every place where work enters, and its picture.
+
+    Returns
+    -------
+    dict
+        The box, which opens the flows of what picks up its work.
+    """
+    opens = [picture["graph"]["id"] for entry, picture in flows if (entry.kind, entry.path) == ("queue", queue.name)]
+    return {**_service_box(queue), "topic": queue.name, **({"opens": opens} if opens else {})}
+
+
 def _drawn(graph, boxes, wires):
     """
     Give the boxes their ids, and draw the wires.
@@ -306,7 +369,7 @@ def _drawn(graph, boxes, wires):
     graph : dict
         The picture's record.
     boxes : dict of (str or known.Service) to dict
-        The boxes: an app by its folder, anything else by its service.
+        The boxes: an app by its folder, anything else by its service. That of a named queue has its ``topic``.
     wires : set of tuple
         From, to, and the kind.
 
@@ -323,10 +386,13 @@ def _drawn(graph, boxes, wires):
     ids = Ids(graph["id"])
     names = {key: ids.new(boxes[key]["label"]) for key in shown}
     wires = sorted((wire for wire in wires if names.keys() >= set(wire[:2])), key=lambda wire: (shown.index(wire[0]), shown.index(wire[1]), wire[2]))
-    nodes = []
+    nodes, topics = [], {key: box.pop("topic") for key, box in boxes.items() if "topic" in box}
     for key in shown:
         box = boxes[key]
         box["tech"]["stack"] = sorted(set(box["tech"]["stack"])) if box["kind"] != "service" else box["tech"]["stack"]
         nodes.append({"id": names[key], **box})
     edges = [{"from": names[start], "to": names[end], "kind": kind, "source": "static"} for start, end, kind in wires]
+    for (start, end, _), edge in zip(wires, edges, strict=True):
+        if topic := topics.get(start) or topics.get(end):
+            edge["topic"] = topic
     return {"graph": graph, "nodes": nodes, "edges": edges}

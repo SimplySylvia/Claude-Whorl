@@ -3,7 +3,7 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import called, dotted, field, given, text, unquoted, unwrapped
+from ..facts.syntax import called, dotted, given, text, unwrapped
 from .nest import LIBRARY, decorators, pairs
 from .runs import runs
 
@@ -13,11 +13,8 @@ HANDS = re.compile(r"regist|worker|consum|process|queue|job|schedul|cron", re.I)
 NEST = {"Process": "queue", "Cron": "timer", "Interval": "timer", "Timeout": "timer"}
 """What starts the method below each of these decorators of NestJS."""
 
-LONGEST = 80
-"""How much of the code is told that stands where a queue's name or a schedule should."""
 
-
-def look_at_jobs(seen):
+def look_at_jobs(seen, texts):
     """
     Note the code that a queue or a clock starts.
 
@@ -25,6 +22,8 @@ def look_at_jobs(seen):
     ----------
     seen : facts.seen.Seen
         A file.
+    texts : texts.Texts
+        Reads the names of queues and jobs in it.
 
     Yields
     ------
@@ -33,10 +32,11 @@ def look_at_jobs(seen):
         the job is called itself, if anything. When the function around it is handed the code or the queue's name, ``code`` and
         ``said`` are the numbers of those parameters. With ``held``, the first of the names is the variable that holds the queue.
         With ``made``, the last of the names is only the function that makes the code.
-        ``queue``: a ``variable`` holds the queue ``on``. ``hand``: a function is called that may start a worker, with
+        ``queue``: a queue ``on`` is made, or a task that has one of its own. ``variable`` is what holds it, if one does, and
+        ``sure`` tells whether ``on`` is a text and not some other code. ``hand``: a function is called that may start a worker, with
         what the code ``says`` for each argument, and how many of the names each ``has``, with ``made`` as above.
     """
-    file = _File(seen)
+    file = _File(seen, texts)
     if LIBRARY in file.code:
         yield from file.in_classes()
     for function, listed in seen.calls.items():
@@ -52,16 +52,18 @@ class _File:
     ----------
     seen : facts.seen.Seen
         The file.
+    texts : texts.Texts
+        Reads the names of queues and jobs in it.
     """
 
-    def __init__(self, seen):
+    def __init__(self, seen, texts):
         self.seen = seen
         self.code = text(seen.root)
         self.functions = {node.id: name for name, node in seen.functions}
         self.nodes = dict(seen.functions)
         self.uses = {name for name in ("bull", "bullmq", "cron", "node-cron") if re.search(f"""['"]{name}['"]""", self.code)}
         self.uses |= {"trigger.dev"} if "@trigger.dev/sdk" in self.code else set()
-        self.constants = dict(_constants(seen.root))
+        self.texts, self.said = texts, texts.said
 
     def in_classes(self):
         """
@@ -124,7 +126,7 @@ class _File:
         elif last == "createFunction" and handed[0].type == "object" and "id" in pairs(handed[0]):
             yield from self._inngest(function, handed, lines)
         elif name in ("task", "schemaTask", "schedules.task") and "trigger.dev" in self.uses and handed[0].type == "object":
-            yield from self._trigger(function, pairs(handed[0]), lines)
+            yield from self._trigger(function, call, pairs(handed[0]), lines)
         elif HANDS.search(name) and "?" not in name:
             code = [[*runs(part, self.functions), *_maker(part)] for part in handed]
             if any(code):
@@ -158,13 +160,35 @@ class _File:
             yield self._job(function, "queue", self.said(handed[0]), "", handed[1], lines, handed[0])
         elif name == "CronJob" and "cron" in self.uses and len(handed) > 1:
             yield self._job(function, "timer", self.said(handed[0]), "", handed[1], lines)
-        elif name in ("Queue", "Bull") and "bull" in self.uses:
-            around = call.parent
-            while unwrapped(around) == call:
-                around = around.parent
-            if around.type == "variable_declarator":
-                variable = text(around.child_by_field_name("name"))
-                yield Clue(function, None, {"is": "queue", "variable": variable, "on": self.said(handed[0])}, lines)
+        elif name in ("Queue", "Bull") and self.uses & {"bull", "bullmq"}:
+            yield self._queue(function, call, handed[0], lines)
+
+    def _queue(self, function, call, named, lines):
+        """
+        Say where a queue is kept.
+
+        Parameters
+        ----------
+        function : str
+            The function it is made in.
+        call : tree_sitter.Node
+            The code that makes it.
+        named : tree_sitter.Node
+            Where its name stands.
+        lines : list of int
+            Where it is.
+
+        Returns
+        -------
+        facts.seen.Clue
+            The ``queue``.
+        """
+        around = call.parent
+        while unwrapped(around) == call:
+            around = around.parent
+        variable = text(around.child_by_field_name("name")) if around.type == "variable_declarator" else ""
+        on, sure = self.texts.read(named)
+        return Clue(function, None, {"is": "queue", "variable": variable, "on": on, "sure": sure}, lines)
 
     def _job(self, function, kind, on, name, code, lines, queue=None):
         """
@@ -235,7 +259,7 @@ class _File:
                 on = self.said(by.get("cron") or by.get("event") or one)
             yield self._job(function, kind, on, self.said(has["id"]), handed[-1], lines)
 
-    def _trigger(self, function, has, lines):
+    def _trigger(self, function, call, has, lines):
         """
         Read a task of Trigger.dev.
 
@@ -243,6 +267,8 @@ class _File:
         ----------
         function : str
             The function it is made in.
+        call : tree_sitter.Node
+            The code that makes it.
         has : dict of str to tree_sitter.Node
             Its settings.
         lines : list of int
@@ -251,37 +277,20 @@ class _File:
         Yields
         ------
         facts.seen.Clue
-            The ``job``. A task without a schedule has a queue of its own.
+            The ``job``. A task without a schedule has a queue of its own, which is told of too.
         """
         if "id" not in has:
             return
         kind, on = ("timer", self.said(has["cron"])) if "cron" in has else ("queue", self.said(has["id"]))
         name = self.said(has["id"]) if kind == "timer" else ""
+        if kind == "queue":
+            yield self._queue(function, call, has["id"], lines)
         if "run" in has:
             yield self._job(function, kind, on, name, has["run"], lines)
             return
         method = [one for one in has.values() if one.type == "method_definition" and one.id in self.functions]
         names = [{"here": self.functions[one.id]} for one in method if text(one.child_by_field_name("name")) == "run"]
         yield Clue(function, None, {"is": "job", "kind": kind, "on": on, "name": name}, lines, names)
-
-    def said(self, node):
-        """
-        Read a queue's name or a schedule.
-
-        Parameters
-        ----------
-        node : tree_sitter.Node
-            The value.
-
-        Returns
-        -------
-        str
-            The text. That of a constant of this file when a name stands for one. Else the code, in one line.
-        """
-        node = unwrapped(node)
-        if node.type == "identifier" and text(node) in self.constants:
-            return self.constants[text(node)]
-        return unquoted(node) if node.type == "string" else " ".join(text(node).split())[:LONGEST]
 
     def named(self, handed):
         """
@@ -326,32 +335,6 @@ class _File:
             on = f"{'every' if name == 'Interval' else 'once after'} {self.said(handed[-1]) if handed else '?'} ms"
             own = self.said(handed[0]) if len(handed) > 1 else ""
         return {"is": "job", "kind": "timer", "on": on, "name": own}
-
-
-def _constants(root):
-    """
-    List the constants at the top of a file that hold a text.
-
-    Parameters
-    ----------
-    root : tree_sitter.Node
-        The top of the file.
-
-    Yields
-    ------
-    name, value : str
-        For ``process.env.TIME || "0 3 * * *"``, the value is the part that counts when nothing is set.
-    """
-    for part in root.named_children:
-        declared = part.child_by_field_name("declaration") if part.type == "export_statement" else part
-        if declared is None or declared.type != "lexical_declaration":
-            continue
-        for item in declared.named_children:
-            value = unwrapped(item.child_by_field_name("value")) if item.type == "variable_declarator" else None
-            if value is not None and value.type == "binary_expression" and field(value, "operator") in ("||", "??"):
-                value = unwrapped(value.child_by_field_name("right"))
-            if value is not None and value.type == "string":
-                yield text(item.child_by_field_name("name")), unquoted(value)
 
 
 def _parameters(listed):

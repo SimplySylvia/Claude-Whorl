@@ -20,6 +20,9 @@ shares with others, and end at a package in the table. A client that another fil
 **The wires:** `writes` when an app changes what a database keeps, and `reads` when it only looks; `emits` into a queue, and `subscribes`
 from it to an app that has workers; `http_call` to a service of somebody else.
 
+**Queues** have a box each when there are at most six and the code names them. It opens the flows of the workers. Otherwise a box stands
+for all queues of a library.
+
 **The picture:** apps on the left, queues and databases beside them, outside services on the right, and what nothing touches below. With
 more than six outside services, those of one sort share a box. An app opens the lists of its routes, workers and timed jobs, and its folder. A flow in a
 package that several apps share is in the list of each that reaches it.
@@ -32,4 +35,4 @@ in the order of the code, and a fixed place would break that.
 **To add a service,** put its packages in `SERVICES` in `known.py`.
 
 **What is left out:** a package that isn't in the table; a service that is called by its address alone, with `fetch`; calls from one app to
-another; which queue is which, when there are several in one library.
+another, except through a queue; which queue is which, when an app uses two libraries for queues.

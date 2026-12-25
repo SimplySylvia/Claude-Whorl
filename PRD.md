@@ -564,7 +564,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 2. Flow builder: one flow per entry point, notable steps only, roll-ups, multi-parent breadcrumbs. Built, in `engine/whorl_core/flows/`. At most eight steps, five to a row. The steps there is no room for are counted. Calls that stay inside the app aren't, and neither is what runs only when something fails.
 3. `layout.json` for System: fixed places, free spot beside neighbours for a new box. Built, in `engine/whorl_core/system/places.py`. Flows aren't in it, since they are read in the order of the code.
 4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles and calls from one app to another are still to come.
-5. Async edges on constant topics and keys; event-loop detection.
+5. Async edges on constant topics and keys. Built for queues, tasks and events (Bull, BullMQ, NestJS, Trigger.dev, Inngest): from a step in a flow to the worker, and from app to queue to app on System. Calls from one app to another over HTTP are still to come. Event loops are found by WH019, in step 6.
 6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data.
 7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code.
 8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare.

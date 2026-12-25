@@ -24,7 +24,7 @@ export const textWidth = (() => {
 })();
 
 /**
- * Break a name over lines at a space, slash, dot, bracket or capital letter.
+ * Break a name over lines at a space, slash, dot, underscore, hyphen, bracket or capital letter.
  *
  * Parameters
  * ----------
@@ -40,7 +40,7 @@ export const textWidth = (() => {
  *     hyphen.
  */
 export function wrapLines(t, caps) {
-  const parts = t.split(/(?<=[\s\/·.])|(?=[A-Z(][a-z(])(?<=[a-z])|(?=\()/).filter(Boolean),
+  const parts = t.split(/(?<=[\s\/·.]|[A-Za-z0-9][_-])|(?=[A-Z(][a-z(])(?<=[a-z])|(?=\()/).filter(Boolean),
     out = [];
   let li = 0,
     cur = '';

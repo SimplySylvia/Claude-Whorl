@@ -1,10 +1,12 @@
-"""Note, while a file is read, the code in it that lets work into the app."""
+"""Note, while a file is read, the code in it that lets work into the app, and that hands work on."""
 
 from .exports import look_at_exports
 from .jobs import look_at_jobs
 from .nest import look_at_nest
 from .routers import look_at_routers
 from .runs import look_at_values
+from .sends import look_at_sends
+from .texts import Texts
 
 NOTED_AS = "entries"
 """What the clues are kept under, where a rule has its id."""
@@ -12,7 +14,7 @@ NOTED_AS = "entries"
 
 def look(seen):
     """
-    Find what may let work in, and the values it is made of.
+    Find what may let work in or hand it on, and the values it is made of.
 
     Parameters
     ----------
@@ -29,4 +31,7 @@ def look(seen):
     yield from look_at_values(seen)
     yield from look_at_routers(seen)
     yield from look_at_nest(seen)
-    yield from look_at_jobs(seen)
+    texts = Texts(seen)
+    yield from look_at_jobs(seen, texts)
+    yield from look_at_sends(seen, texts)
+    yield from texts.clues()

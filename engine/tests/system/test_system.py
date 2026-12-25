@@ -129,9 +129,9 @@ def test_two_apps_and_what_they_share(mapped):
     graph = mapped(SHOP)
     assert (graph["graphs"][0]["id"], graph["graphs"][0]["title"]) == ("system", "shop")
     found = boxes(graph)
-    assert set(found) == {"web", "worker", "PostgreSQL", "BullMQ", "Stripe", "All folders and files"}
+    assert set(found) == {"web", "worker", "PostgreSQL", "orders", "Stripe", "All folders and files"}
     assert wires(graph) == {
-        ("web", "reads", "PostgreSQL"), ("worker", "writes", "PostgreSQL"), ("BullMQ", "subscribes", "worker"), ("worker", "http_call", "Stripe"),
+        ("web", "reads", "PostgreSQL"), ("worker", "writes", "PostgreSQL"), ("orders", "subscribes", "worker"), ("worker", "http_call", "Stripe"),
     }  # fmt: skip
     assert (found["web"]["sub"], found["worker"]["sub"]) == ("Next.js · 1 route", "Node.js · 1 worker")
     assert found["web"]["tech"] == {"language": "ts", "stack": ["Next.js 5"], "runs_on": "not said in the repo"}
@@ -229,3 +229,27 @@ def test_a_new_dockerfile_changes_the_picture(git, write):
     assert boxes(build_graph(second.db, git.root))["web"]["tech"]["runs_on"] == "not said in the repo"
     assert second.joined == 0  # no import leads anywhere else because of it
     second.db.close()
+
+
+def test_each_named_queue_has_a_box_between_the_apps(mapped):
+    ask = "import { Queue } from 'bullmq'\nconst orders = new Queue('orders')\n"
+    route = ask + "export async function POST() { await orders.add('pay', {}); return Response.json(1) }\n"
+    graph = mapped({**SHOP, "apps/web/app/api/items/route.ts": route})
+    [box] = [node for node in graph["nodes"] if node["id"] == "system#orders"]
+    assert (box["kind"], box["sub"], box["tech"]["stack"]) == ("queue", "BullMQ queue", ["bullmq"])
+    [flow] = [one["id"] for one in graph["graphs"] if one["title"] == "orders"]
+    assert box["opens"] == [flow]
+    wires = [edge for edge in graph["edges"] if "system#orders" in (edge["from"], edge["to"])]
+    assert [(edge["from"], edge["kind"], edge["to"], edge["topic"]) for edge in wires] == [
+        ("system#web", "emits", "system#orders", "orders"),
+        ("system#orders", "subscribes", "system#worker", "orders"),
+    ]
+
+
+def test_queues_without_a_name_or_too_many_share_a_box(mapped):
+    unnamed = "import { Worker } from 'bullmq'\nexport function start(name) { new Worker(name, () => {}) }\n"
+    graph = mapped({**SHOP, "apps/worker/src/main.ts": unnamed})
+    assert [node["label"] for node in graph["nodes"] if node["kind"] == "queue"] == ["BullMQ"]
+    workers = "import { Worker } from 'bullmq'\n" + "".join(f"new Worker('q{number}', () => {{}})\n" for number in range(7))
+    graph = mapped({**SHOP, "apps/worker/src/main.ts": workers})
+    assert [node["label"] for node in graph["nodes"] if node["kind"] == "queue"] == ["BullMQ"]

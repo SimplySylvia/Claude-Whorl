@@ -13,7 +13,7 @@ class Jobs:
 
     def __init__(self, noted):
         self.jobs = noted.get("job", ())
-        self.queues = {(clue.file, clue.data["variable"]): clue.data["on"] for clue in noted.get("queue", ())}
+        self.queues = {(clue.file, clue.data["variable"]): clue.data["on"] for clue in noted.get("queue", ()) if clue.data["variable"]}
         self.handed = {}
         for clue in noted.get("hand", ()):
             if clue.leads[0][0] == "function":
