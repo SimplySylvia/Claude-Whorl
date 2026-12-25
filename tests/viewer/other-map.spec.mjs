@@ -142,3 +142,28 @@ test("Claude's explanation shows quoted code as code, and names the boxes it is 
   await card.getByRole('button', { name: 'sleep(500)' }).click();
   await expect.poll(() => where(page)).toMatchObject({ cur: 'lp-a', selNode: 'body' });
 });
+
+test('dismissing a finding on a repo of your own gives the line that keeps it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const value = { writeText: async text => { window.copied = text; } };
+    Object.defineProperty(navigator, 'clipboard', { value });
+  });
+  const map = structuredClone(TINY);
+  map.findings.rules = { WH001: { title: 'Loop that never ends', limits: ['It may be meant.'] } };
+  map.findings.findings = [{
+    id: 'wh-1', rule: 'WH001', title: 'Loop that never ends', at: 'src/poll.ts:2', loop: 'lp-a', stack: [{ graph: 'lp-a', nodes: ['lp-a#head'] }],
+    path: [{ node: 'lp-a#head', text: 'nothing leaves it' }], why: ['No way out.'], confidence: 'high', reach: 'entry', base_severity: 'med',
+    severity: 'med', status: 'open', is_new: false, marks: [{ file: 'src/poll.ts', line: 2, kind: 'cause', note: 'no way out' }],
+  }];
+  await openMap(page, map);
+  const copied = () => page.evaluate(() => window.copied);
+  await page.locator('[data-f="wh-1"]').first().click();
+  await page.getByRole('button', { name: 'Dismiss…' }).click();
+  await page.getByLabel('Intended').check();
+  await page.getByLabel('Note').fill('a worker');
+  await page.getByRole('button', { name: 'Dismiss', exact: true }).click();
+  await expect(page.locator('#toast')).toContainText('Paste it into Claude Code');
+  expect(await copied()).toBe('Using whorl, dismiss finding wh-1. Reason: Intended. Note: a worker');
+  await page.getByRole('button', { name: 'Restore' }).click();
+  await expect.poll(copied).toBe('Using whorl, restore finding wh-1: it should no longer be dismissed.');
+});

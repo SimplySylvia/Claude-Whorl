@@ -41,8 +41,8 @@ These are settings. One that still reads as `${user_config…}` wasn't set, so u
    and reason, then the ones that depend on something the code doesn't show. The page has the whole explanation beside each
    finding: `/whorl:open <id>` opens it there.
 
-Every finding is still open. Only the user can dismiss one, on the page or with `engine/whorl dismiss <id>` in the plugin's
-folder, so don't dismiss any for them.
+Every finding is still open. Only the user decides to dismiss one, with "Dismiss" on the page or by telling you which one and
+why. Don't dismiss any of your own accord.
 
 Whorl shows problems and doesn't fix them. If the user asks here for a fix, give them the explanation, and say that "Copy for
 Quorum" on the page hands the finding with its evidence to whoever fixes it. Don't suggest a fix or change code in this command.
