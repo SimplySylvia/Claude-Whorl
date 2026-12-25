@@ -18,14 +18,15 @@ production.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-[Why](#why) · [Try the demo](#try-the-demo) · [How it works](#how-it-works) · [Coming next](#coming-next) ·
+[Why](#why) · [Try the demo](#try-the-demo) · [Check your code](#check-your-own-code) · [How it works](#how-it-works) · [Coming next](#coming-next) ·
 [Guardrails](#guardrails) · [Status](#status) · [Docs](#docs)
 
 </div>
 
 > [!NOTE]
-> Whorl is being built and can't map your code yet. `/whorl:open` opens the map of a sample shop to try. This page describes the first release, then what comes
-> after it. The pictures are design mockups of a sample shop, with every planned phase finished.
+> Whorl is being built. Today it finds problems in a TypeScript repo from the command line ([try it](#check-your-own-code)), and `/whorl:open` opens the map of a
+> sample shop. Your own code doesn't show on the map yet. The rest of this page describes the first release, then what comes after it. The pictures are
+> design mockups of the sample shop, with every planned phase finished.
 
 <p align="center">
   <img src="assets/map-system.png" alt="Design mockup of the whole-system view: the sample shop's web app, services, queue, databases and outside services as boxes joined by wires. Boxes with a problem in or beneath them are outlined in red or amber, and a panel on the right lists the 16 open findings." width="880">
@@ -55,7 +56,33 @@ open Claude-Whorl/prototype/whorl-demo-v4.html   # xdg-open on Linux, start on W
 Double-click a box to go in and press Esc to come back out. `T` turns on the heat map, `F` shows only findings, and
 `1` to `4` switch views. The finished map keeps this behaviour and takes the look of the pictures on this page.
 
-### Commands in the first release
+## Check your own code
+
+This part works today, on TypeScript repos. It needs Python 3.11 or later, `bash` and `git`. The first run downloads the two packages that read your code.
+
+```bash
+Claude-Whorl/engine/whorl check path/to/repo
+```
+
+It connects the code into a map, runs [its rules](docs/what-whorl-looks-for.md) on it and lists what they find:
+
+```
+Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e4659a6bfe)
+  1. for order of orders: goes through a list
+  2. prisma.user.findUnique: waits for one answer per item
+  Might be wrong: The list may never have more than a few items.
+  Might be wrong: What it asks may have no way to ask for many at once, or a limit on how many requests it takes.
+```
+
+| You want to | Run |
+|---|---|
+| List the rules, or turn one off or on | `engine/whorl rules path/to/repo [--off WH004]` |
+| Say that a finding is wrong or meant to be that way | `engine/whorl dismiss <id> --reason intended` |
+| Count what's in the code, without the rules | `engine/whorl map path/to/repo` |
+
+Whorl keeps its map in a `.whorl` folder in that repo and changes nothing else there.
+
+## Commands in the first release
 
 You'll need [Claude Code](https://code.claude.com/docs) with plugin support, plus Python 3.11 or later, `bash`, `git`
 and `jq`. This repo is both the plugin and its marketplace:
@@ -108,6 +135,7 @@ that cause it. Each finding shows what happens, how sure Whorl is, and why it mi
 
 The rules look for problems that are easy to miss in a single file, such as a retry with no limit, two services that
 depend on each other, a query run once per item, or a status that any code can overwrite.
+**[What Whorl looks for](docs/what-whorl-looks-for.md)** lists every rule that works today, each with an example.
 
 Your team picks the rules. Turn one off, change how serious it is, or keep it out of some folders, in a settings file you commit
 with the code. When a finding is wrong, or the code is meant to be that way, dismiss it with a reason. It stays away until that code
@@ -210,9 +238,19 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 
 ## Status
 
-Whorl is in Phase 0. The map and its viewer work on the sample shop, and `/whorl:open` opens it. Mapping
-your own code is next. The first release is phases 0 to 3, for
-TypeScript and JavaScript.
+Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The first release is phases 0 to 3, for TypeScript and JavaScript.
+
+**Phase 1 so far:**
+
+- [x] Read a TypeScript repo and connect its functions, calls and loops into a map
+- [x] Work out how each function and loop is drawn
+- [x] Find problems with loops, requests, retries and React effects ([20 rules](docs/what-whorl-looks-for.md))
+- [x] Turn rules on or off for a team, and dismiss a finding with a reason
+- [ ] Rules about statuses and flags
+- [ ] Your own code on the map, with its findings
+- [ ] Claude can ask the map questions, and Whorl checks each edit Claude makes
+- [ ] The open map follows each commit
+- [ ] `/whorl:map` and `/whorl:audit`
 
 | Phase | What works at the end |
 |---|---|
@@ -232,6 +270,8 @@ Each phase ends in a gate that has to pass before the next one starts. The steps
 | Document | What's in it |
 |---|---|
 | [Product requirements](PRD.md) | What Whorl does, how it's built, and the phased build plan |
+| [What Whorl looks for](docs/what-whorl-looks-for.md) | Every rule that works today, with an example and what it leaves alone |
+| [The engine](engine/README.md) | The command line, and how the code that reads yours is organised |
 | [Rules catalog](PRD.md#rules-catalog) | Every rule, the layer it works on, how it detects, and the phase it ships in |
 | [Changelog](CHANGELOG.md) | Release notes |
 
