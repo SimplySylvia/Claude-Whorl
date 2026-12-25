@@ -177,11 +177,12 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH009 | Unreachable function | L2 | Low | A function that isn't exported, or a private method, whose name is nowhere else in its file. Exported functions are left alone, since a framework may call them | 1 |
 | WH010 | Import cycle | Modules lens | Med | SCC in the module graph | 2 |
 | WH011 | God module | Modules lens | Low | Fan-in and fan-out above p95 | 2 |
-| WH012a/b | Retry with no cap / no backoff | L1 | High | Retry edge without `max` / without sleep | 1 |
+| WH012a | Retry with no limit | L1 | High | A loop with a `try` whose `catch` leads back to the start, where nothing that ends it reads a counter, the clock or a flag from outside | 1 |
+| WH012b | Retry with no wait | L1 | Med | The same with nothing in it that lets time pass. One that tries something else each time, or goes on after one kind of error only, is left alone | 1 |
 | WH013 | State with no path to a terminal state | States | Med | Reachable state with no path to terminal | 6 |
 | WH014 | Service cycle | L0 | Med | SCC across L0 units | 2 |
 | WH015 | N+1 I/O in a loop | L3 | Med | Awaited query or request that asks about the item, also through the repo's own functions. Quiet for batches, for a search that stops at the first match, and when a turn needs the last answer | 1 |
-| WH016 | Retry without jitter or timeout | L1 | Med | Retry edge missing `jitter` or `timeout` | 1 |
+| WH016 | Retry without jitter or timeout | L1 | Med | A retry whose request has no time limit (Med), or whose wait has nothing random in it, also in the functions it calls (Low) | 1 |
 | WH017 | Timer or listener with no cleanup | L3 | Med | setInterval/addEventListener with no matching clear/remove | 1 |
 | WH018 | React effect sets its own dependency | L2 | High | useEffect writes state in its deps array, no guard | 1 |
 | WH019 | Event or queue feedback loop | L0/L1 | High | subscribes → calls\* → emits to the same literal topic; no hop counter or dedupe | 2 |
