@@ -41,6 +41,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | **Statuses and flags** | | |
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
 | [WH031](#wh031) | Flags that contradict each other | High |
+| [WH034](#wh034) | Status that its type doesn't have | High |
 | [WH036](#wh036) | Branch that forgets a status | Medium |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
@@ -434,6 +435,29 @@ export function useChat() {
 
 **Left alone:** a function that looks at the other flag anywhere, and pairs that only two places set together.
 
+<a id="wh034"></a>
+
+### WH034: Status that its type doesn't have
+
+A value is compared with a status that its type doesn't have, or is set to one. The comparison is never true, and nothing else in the code knows
+the status that was set. Here the type says `cancelled` and the code says `canceled`, so a cancelled order still ships.
+
+```ts
+type Order = { id: string; status: 'open' | 'paid' | 'cancelled' }
+
+export function ship(order: Order) {
+  if (order.status === 'canceled') {
+    return
+  }
+  send(order.id)
+}
+```
+
+TypeScript finds this too when it checks the file. It can't when the type is only `string`. There Whorl points out a status that is spelled in
+two ways for the same field, such as `'in-progress'` in one function and `'in_progress'` in another.
+
+**Left alone:** a value whose type the code doesn't say, a function that knows both spellings, and two types with the same name.
+
 <a id="wh036"></a>
 
 ### WH036: Branch that forgets a status
@@ -524,7 +548,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 1, next** | A status that is misspelled or unknown, and a status typed as plain text |
+| **Phase 1, next** | A status typed as plain text |
 | **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |

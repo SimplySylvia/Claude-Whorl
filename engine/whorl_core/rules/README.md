@@ -42,6 +42,7 @@
 | [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
 | [`wh030.py`](wh030.py) | True/false flags that together say one thing |
 | [`wh031.py`](wh031.py) | A place that turns on one flag of a pair and forgets the other |
+| [`wh034.py`](wh034.py) | A status that its type doesn't have, or that is spelled in two ways |
 | [`wh036.py`](wh036.py) | A branch that gives a value for most of a type's statuses, and none for the rest |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as

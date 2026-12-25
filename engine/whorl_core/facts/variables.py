@@ -19,6 +19,9 @@ BLOCKS = {"statement_block", "for_statement", "for_in_statement", "switch_body",
 PLAIN = {"number", "string", "true", "false", "binary_expression", "unary_expression", "template_string"}
 """Values that have nothing inside them to change."""
 
+TYPED = {"required_parameter", "optional_parameter", "variable_declarator"}
+"""Code that makes variables and may say their type."""
+
 
 class Variables:
     """
@@ -167,6 +170,26 @@ class Variables:
         scope = self._scope(node)
         return scope is not None and self.made[scope, text(node)]["plain"]
 
+    def stated(self, node):
+        """
+        Find what the code says about the type of a variable.
+
+        Parameters
+        ----------
+        node : tree_sitter.Node
+            A place with its name.
+
+        Returns
+        -------
+        tree_sitter.Node or None
+            The type. None when the code doesn't say.
+        str or None
+            The field of that type that the variable holds, as ``status`` does in ``({ status }: Order)``. None when it holds the
+            whole.
+        """
+        scope = self._scope(node)
+        return (None, None) if scope is None else self.made[scope, text(node)]["stated"]
+
     def _scope(self, node):
         """
         Find the variable that a name stands for.
@@ -247,12 +270,19 @@ class Variables:
         plain : bool
             Whether they hold a number, a text or a yes or no.
         """
+        kind = place.child_by_field_name("type") if place.type in TYPED else None
         while place.parent is not None and place.type not in FUNCTIONS and (whole or place.type not in BLOCKS):
             place = place.parent
         for name in names_in(pattern):
             before = self.made.get((place.id, name))
             plain = plain and (before is None or before["plain"])
-            self.made[place.id, name] = {"function": function_of(place), "plain": plain, "at": pattern.start_byte}
+            stated = _part(pattern, name, kind) if before is None else (None, None)
+            self.made[place.id, name] = {
+                "function": function_of(place),
+                "plain": plain,
+                "at": pattern.start_byte,
+                "stated": stated,
+            }
 
     def _write(self, target):
         """
@@ -270,6 +300,38 @@ class Variables:
                 self.writes.setdefault(text(node), []).append(node)
             elif node.type not in ("member_expression", "subscript_expression"):  # a.b = c gives a no new value
                 waiting.extend(node.named_children)
+
+
+def _part(pattern, name, kind):
+    """
+    Find the part of a type that one variable of a pattern holds.
+
+    Parameters
+    ----------
+    pattern : tree_sitter.Node
+        A name, or a pattern that takes a value apart.
+    name : str
+        The variable.
+    kind : tree_sitter.Node or None
+        What the code says about the type of the whole.
+
+    Returns
+    -------
+    tree_sitter.Node or None
+        The type. None when it isn't clear.
+    str or None
+        The field of it, or None for the whole.
+    """
+    if kind is None or pattern.type == "identifier":
+        return kind, None
+    for part in pattern.named_children if pattern.type == "object_pattern" else ():
+        if part.type == "object_assignment_pattern":  # { status = "open" }
+            part = part.child_by_field_name("left")
+        if part.type == "shorthand_property_identifier_pattern" and text(part) == name:
+            return kind, name
+        if part.type == "pair_pattern" and text(part.child_by_field_name("value")) == name:
+            return kind, text(part.child_by_field_name("key"))
+    return None, None
 
 
 def _is_shared(name):
