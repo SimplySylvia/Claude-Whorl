@@ -18,7 +18,7 @@ from ..source.scan import Facts
 from .words import make_tables, read_all
 from .write import add_file, remove_file, write_circles
 
-FORM = 12
+FORM = 13
 """Raise this when the tables change."""
 
 MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}.{layout.VERSION}"

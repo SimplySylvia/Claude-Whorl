@@ -15,6 +15,9 @@ ENOUGH = 8
 DEEPEST = 4
 """How many functions are written out inside one another."""
 
+DOES = {"emits": "emit", "http_call": "io"}
+"""What a step does whose work goes on elsewhere, by the wire that shows it."""
+
 WEIGHTS = {"emit": 5, "loop": 4, "io": 3, "own": 2, "timer": 1, "wait": 1}
 """Which steps stay when there are too many."""
 
@@ -263,7 +266,7 @@ class Steps:
                 # In await send().catch(…), it is send() that is waited for. It comes right after.
                 waited = bool(waits and CHAINED.search(name))
                 handed = self.work.get((file, item.box["lines"][0], name))
-                does = "emit" if handed else None if waited else effect(name, leads, waits)
+                does = DOES[handed[0].way] if handed else None if waited else effect(name, leads, waits)
                 step = self._step(item, does, within)
                 if handed:
                     step = _handing(step, handed)
@@ -320,7 +323,7 @@ def _handing(step, handed):
         The step, with the queue and the job in its second line.
     """
     names = dict.fromkeys(f"{one.to} · {one.job}" if one.job not in ("", one.to) else one.to for one in handed)
-    box = {**step.box, "sub": cut(", ".join(names)), "tags": ["emit"]}
+    box = {**step.box, "sub": cut(", ".join(names)), "tags": [step.does]}
     return step._replace(box=box, calls=None, handed=tuple(handed))
 
 

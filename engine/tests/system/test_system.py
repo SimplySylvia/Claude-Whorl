@@ -253,3 +253,8 @@ def test_queues_without_a_name_or_too_many_share_a_box(mapped):
     workers = "import { Worker } from 'bullmq'\n" + "".join(f"new Worker('q{number}', () => {{}})\n" for number in range(7))
     graph = mapped({**SHOP, "apps/worker/src/main.ts": workers})
     assert [node["label"] for node in graph["nodes"] if node["kind"] == "queue"] == ["BullMQ"]
+
+
+def test_an_app_that_asks_another_has_a_wire_to_it(mapped):
+    graph = mapped({**SHOP, "apps/worker/src/sync.ts": "export const sync = () => fetch(`${process.env.WEB_URL}/api/items`)\n"})
+    assert ("worker", "http_call", "web") in wires(graph)

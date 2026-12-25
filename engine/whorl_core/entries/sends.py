@@ -142,7 +142,7 @@ def _queue(node):
     """
     node = unwrapped(node)
     if node.type == "identifier":
-        made = _local(node)
+        made = local(node)
         return _made(made) if made is not None else (None, text(node))
     if node.type == "member_expression" and node.child_by_field_name("object").type == "this":
         return _field(node)
@@ -172,7 +172,7 @@ def _made(node):
     return (None, None) if "?" in name else (None, name)
 
 
-def _local(node):
+def local(node):
     """
     Find what a variable is made of, when it is made in a function around a place or at the top of the file.
 

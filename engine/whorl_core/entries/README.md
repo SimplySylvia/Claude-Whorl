@@ -12,6 +12,8 @@
 | [`texts.py`](texts.py) | Which text the code means where the name of a queue, a job or an event stands, also when another file has it |
 | [`sends.py`](sends.py) | The calls that hand work to a queue or a task, or tell of an event |
 | [`handed.py`](handed.py) | Which entries pick up the work of such a call |
+| [`asks.py`](asks.py) | The calls that ask for a web address, such as `fetch("/api/users")` |
+| [`answers.py`](answers.py) | Which route answers at such an address |
 | [`runs.py`](runs.py) | Which functions a value runs, such as the handler in `withAuth(async () => …)` |
 | [`mounts.py`](mounts.py) | Which router is put on which, and so the full path of a route |
 | [`find.py`](find.py) | Puts what all files say together into a list of entries |
@@ -39,7 +41,13 @@ job. The queue is found through a variable, an import, `@InjectQueue(…)`, or a
 `MailQueue.getInstance()`. For Trigger.dev it is the task that counts, for Inngest the event. Nothing is guessed: a queue whose name is
 only known when the code runs leads nowhere, and one whose job isn't known leads to all workers of that queue.
 
+**From an address to its route:** `fetch`, `axios`, `useSWR` and any call named after a web method, such as `api.get`, count when what they are
+given starts with a path. A part that is only known when the code runs fits a part of a route that takes any text, and nothing else. A
+constant in front is looked up. A client often leaves out the start that most routes share, such as `/api`: it is put there when the
+address begins with its `/`, no route fits without it, and only one start fits. When two apps have the same route, the one in the app
+that asks counts, and else none. An address with somebody else's host is left alone.
+
 **What is left out:** routes in tests; functions that start a worker with code from two or more functions above; messages over
-sockets; events inside one app, such as `EventEmitter`; work handed out by a method that a class inherits; jobs that a host such as Vercel starts, which are web routes here; NestJS's `RouterModule`, GraphQL and controllers that inherit their routes; pages and server actions; paths made while the code runs, which show as they are written
+sockets; events inside one app, such as `EventEmitter`; work handed out by a method that a class inherits; a path set in the client itself (`axios.create({ baseURL })`), and typed clients such as tRPC's; jobs that a host such as Vercel starts, which are web routes here; NestJS's `RouterModule`, GraphQL and controllers that inherit their routes; pages and server actions; paths made while the code runs, which show as they are written
 (`${base}/users`); tRPC; the `basePath` in Next.js settings; and a Hono app that a Next.js route hands everything to, whose own routes
 are listed apart.

@@ -319,3 +319,17 @@ def test_the_same_work_twice_in_a_row_is_one_step(pictures):
     steps = [node["sub"] for node in graph["nodes"] if node["id"].startswith("flow-") and node["label"] == "mails.add"]
     assert steps == ["mails · a", "mails · b"]
     assert handed(graph) == []
+
+
+def test_a_call_for_an_address_leads_to_its_route(pictures):
+    app = "import express from 'express'\nconst app = express()\napp.get('/api/a', async (req, res) => { res.json(1) })\n"
+    more = "app.post('/api/b', async (req, res) => { await fetch(`${HOST}/api/a`); res.end() })\n"
+    page = "import { api } from 'client'\nexport async function load() {\n  return api.get('/api/a')\n}\n"
+    graph = pictures({"app.ts": app + more, "page.ts": page})
+    ids = {one["title"]: one["id"] for one in graph["graphs"]}
+    [wire] = [edge for edge in graph["edges"] if edge["kind"] == "http_call" and edge["from"].startswith("flow-")]
+    boxes = {node["id"]: node for node in graph["nodes"]}
+    assert boxes[wire["from"]]["sub"] == "GET /api/a"
+    assert (boxes[wire["to"]]["label"], boxes[wire["to"]]["opens"]) == ("GET /api/a", [ids["GET /api/a"]])
+    [call] = [box for name, box in boxes.items() if name.startswith("fn-") and box["label"] == "api.get"]
+    assert call["opens"] == [ids["GET /api/a"]]

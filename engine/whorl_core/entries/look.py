@@ -1,5 +1,6 @@
 """Note, while a file is read, the code in it that lets work into the app, and that hands work on."""
 
+from .asks import look_at_asks
 from .exports import look_at_exports
 from .jobs import look_at_jobs
 from .nest import look_at_nest
@@ -32,6 +33,7 @@ def look(seen):
     yield from look_at_routers(seen)
     yield from look_at_nest(seen)
     texts = Texts(seen)
+    yield from look_at_asks(seen, texts)
     yield from look_at_jobs(seen, texts)
     yield from look_at_sends(seen, texts)
     yield from texts.clues()

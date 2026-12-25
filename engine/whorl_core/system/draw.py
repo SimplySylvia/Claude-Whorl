@@ -1,6 +1,5 @@
 """Draw the first picture of the map: the apps of a repo, and what they use."""
 
-from ..entries.handed import handed_out
 from ..flows.lists import draw_lists
 from ..layout.folders import counted
 from ..layout.sheets import MOST_BOXES
@@ -43,7 +42,7 @@ MOST_QUEUES = 6
 """How many queues have a box each. With more, one box stands for all queues of a library."""
 
 
-def draw_system(db, root, title, flows):
+def draw_system(db, root, title, flows, work):
     """
     Draw the apps and what they use.
 
@@ -57,6 +56,8 @@ def draw_system(db, root, title, flows):
         The repo's own name.
     flows : list of tuple of (entries.find.Entry, dict)
         Every place where work enters, and its picture.
+    work : dict
+        What each call hands out, as `entries.handed.handed_out` gives it.
 
     Returns
     -------
@@ -75,8 +76,8 @@ def draw_system(db, root, title, flows):
     folders = _folders(texts, apps)
     uses = find_uses(db, folders, texts)
     mine, others = _shared_out(flows, folders, uses)
-    queues = _queues(handed_out(db, [entry for entry, _ in flows]), mine, uses)
-    boxes, lists, wires, stands_for = {}, [], set(), _together(uses)
+    queues = _queues(work, mine, uses)
+    boxes, lists, wires, stands_for = {}, [], _between(work, mine, uses), _together(uses)
     for app in apps:
         about = (f"app-{place_id(app.folder)}", app.name if len(apps) > 1 else "")
         ways_in, pictures = draw_lists(mine[app.folder], about)
@@ -177,7 +178,7 @@ def _queues(work, mine, uses):
     found = {}
     for app, about in uses.items():
         libraries = [service for service in about.services if service.kind == "queue"]
-        ways = [(one.to, "emits") for handed in work.values() for one in handed if one.node in about.nodes]
+        ways = [(one.to, "emits") for handed in work.values() for one in handed if one.way == "emits" and one.node in about.nodes]
         ways += [(entry.path, "subscribes") for entry, _ in mine[app] if entry.kind == "queue" and entry.named]
         found[app] = {}
         for name, way in ways if len(libraries) == 1 else ():
@@ -185,6 +186,35 @@ def _queues(work, mine, uses):
             found[app].setdefault(queue, set()).add(way)
     many = len({queue for about in found.values() for queue in about}) > MOST_QUEUES
     return {app: {} if many else about for app, about in found.items()}
+
+
+def _between(work, mine, uses):
+    """
+    Find which apps ask another one for something.
+
+    Parameters
+    ----------
+    work : dict
+        What each call hands out.
+    mine : dict of str to list of tuple of (entries.find.Entry, dict)
+        The flows of each app, by its folder.
+    uses : dict of str to uses.Uses
+        What each app reaches.
+
+    Returns
+    -------
+    set of tuple of (str, str, str)
+        The app that asks, the one with the route, and the kind of wire.
+    """
+    routes = {}
+    for app, flows in mine.items():
+        for entry, _ in flows:
+            routes.setdefault(entry, set()).add(app)
+    found = set()
+    for one in [one for handed in work.values() for one in handed if one.way == "http_call"]:
+        answers = set().union(*(routes.get(entry, ()) for entry in one.picked_up))
+        found |= {(app, other, one.way) for app, about in uses.items() if one.node in about.nodes and app not in answers for other in answers}
+    return found
 
 
 def _texts(db, root):
