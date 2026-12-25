@@ -22,6 +22,7 @@
 | [`wh006.py`](wh006.py) | A loop that goes through its own list again for each item |
 | [`wh007.py`](wh007.py) | A loop that tries again after a failure and never says that anything failed |
 | [`wh008.py`](wh008.py) | Functions that call themselves again on every way through |
+| [`wh009.py`](wh009.py) | A function that nothing uses |
 | [`wh015.py`](wh015.py) | One query or request for each item of a list |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
