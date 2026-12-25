@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from ..entries import look as entries
+from ..flows import replies
 from ..machines import look as states
 
 RULE_FILE = re.compile(r"wh\d{3}[a-z]?")
@@ -41,9 +42,10 @@ RULES = _find()
 """Every rule, by id."""
 
 LOOKS = {**{rule.id: rule.look for rule in RULES if rule.look}, states.NOTED_AS: states.look, entries.NOTED_AS: entries.look}
+LOOKS[replies.NOTED_AS] = replies.look
 """What each rule does with a file while it is read, for the rules that need it. The States view and the flows need one too."""
 
-HERE = (Path(__file__).parent, Path(states.__file__).parent, Path(entries.__file__).parent)
+HERE = (Path(__file__).parent, Path(states.__file__).parent, Path(entries.__file__).parent, Path(replies.__file__).parent)
 """The folders whose code looks at files."""
 
 VERSION = hashlib.sha256(

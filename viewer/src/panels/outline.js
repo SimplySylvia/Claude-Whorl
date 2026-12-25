@@ -77,7 +77,7 @@ function treeKids(item) {
 function itemLabel(it) {
   if (it.type === 'g') {
     const gr = G[it.gid];
-    return { t: `${LAYERS[gr.layer]}: ${gr.title}`, s: gr.seed || gr.file || '' };
+    return { t: `${gr.name ?? LAYERS[gr.layer]}: ${gr.title}`, s: gr.seed || gr.file || '' };
   }
   const n = G[it.gid].nodes.find(m => m.id === it.nid),
     d = findingsAt(it.gid, it.nid),

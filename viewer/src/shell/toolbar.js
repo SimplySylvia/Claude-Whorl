@@ -13,7 +13,7 @@ import { drawConsole } from '../panels/console.js';
 import { showIntegrations } from '../views/integrations.js';
 import { playOpen } from '../views/play.js';
 import { layout } from './frame.js';
-import { refresh } from './header.js';
+import { fitCrumbs, refresh } from './header.js';
 import { closeMenus, openSystemMenu } from './menus.js';
 import { drawMinimap } from './minimap.js';
 import { openPalette } from './palette.js';
@@ -182,6 +182,7 @@ function initMapButtons() {
   if (MEASURED)
     $('bDD').prepend(Object.assign(document.createElement('span'), { className: 'dot', ariaHidden: 'true' }));
   $('bDD').onclick = () => showIntegrations();
+  new ResizeObserver(fitCrumbs).observe($('tr')); // its words get their own font a moment after the first drawing
   $('bPlay').onclick = () => playOpen();
 }
 

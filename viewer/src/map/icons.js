@@ -24,6 +24,7 @@ export const PICTOGRAMS = {
   gauge: 'M4 16a8 8 0 1 1 16 0M12 16l4-5M8 20h8',
   folder: 'M3 6h6l2 2h10v11H3z',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4',
+  flow: 'M3 12h12M11 8l4 4-4 4M14 4h6v16h-6',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
 };
 
@@ -47,7 +48,7 @@ export const pictogramFor = (gid, n) =>
     ? PICTOGRAMS[SYSICO[n.id]]
     : n.kind === 'db' || n.kind === 'table'
       ? PICTOGRAMS.db
-      : n.kind === 'folder' || n.kind === 'file'
+      : n.kind === 'folder' || n.kind === 'file' || n.kind === 'flow'
         ? PICTOGRAMS[n.kind]
         : null;
 

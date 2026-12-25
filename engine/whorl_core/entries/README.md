@@ -13,7 +13,7 @@
 | [`mounts.py`](mounts.py) | Which router is put on which, and so the full path of a route |
 | [`find.py`](find.py) | Puts what all files say together into a list of entries |
 
-`whorl entries` prints the list. Each entry is the start of a flow on the map.
+`whorl entries` prints the list. Each entry is the start of a flow on the map, which [`flows/`](../flows/) draws.
 
 **A file is read without its path,** because what is read is kept by content. So `look.py` notes every export called `GET` and every
 default export, and `find.py` keeps those in a file that Next.js serves: `app/…/route.ts` and `pages/api/…` in a folder with a

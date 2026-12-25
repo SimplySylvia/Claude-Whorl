@@ -34,7 +34,7 @@ export function drawCode() {
     c = codeOf(S.cur);
   if (!c) {
     $('codep').innerHTML =
-      `<p class="empty">No code at the ${LAYERS[gr.layer]} layer. Open a ${G.system ? 'Function or Loop' : 'file'} box to see its source here, with the trouble overlays.</p>`;
+      `<p class="empty">No code at the ${gr.name ?? LAYERS[gr.layer]} layer. Open a ${G.system ? 'Function or Loop' : 'file'} box to see its source here, with the trouble overlays.</p>`;
     return;
   }
   const f = F.find(x => x.id === S.sel);

@@ -116,7 +116,7 @@ export function drawMinimap() {
   el.style.height = H + 'px';
   el.setAttribute(
     'aria-label',
-    `Minimap of the ${LAYERS[gr.layer]} layer. Click to jump, drag the bright window to move, arrow keys pan.`,
+    `Minimap of the ${gr.name ?? LAYERS[gr.layer]} layer. Click to jump, drag the bright window to move, arrow keys pan.`,
   );
   moveMinimapWindow();
 }
