@@ -183,7 +183,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH014 | Service cycle | L0 | Med | SCC across L0 units | 2 |
 | WH015 | N+1 I/O in a loop | L3 | Med | Awaited query or request that asks about the item, also through the repo's own functions. Quiet for batches, for a search that stops at the first match, and when a turn needs the last answer | 1 |
 | WH016 | Retry without jitter or timeout | L1 | Med | A retry whose request has no time limit (Med), or whose wait has nothing random in it, also in the functions it calls (Low) | 1 |
-| WH017 | Timer or listener with no cleanup | L3 | Med | setInterval/addEventListener with no matching clear/remove | 1 |
+| WH017 | Timer or listener with no cleanup | L3 | Med | A React effect that calls `setInterval`, `addEventListener` on the page or `.on(…)`, and gives back nothing that stops it. Outside an effect they are left alone, since they often last as long as the program | 1 |
 | WH018 | React effect sets its own dependency | L2 | High | useEffect writes state in its deps array, no guard | 1 |
 | WH019 | Event or queue feedback loop | L0/L1 | High | subscribes → calls\* → emits to the same literal topic; no hop counter or dedupe | 2 |
 | WH020 | Retries stacked across layers | L0/L1 | High | Product of retry caps on a call path above 10, or any uncapped | 2 |
