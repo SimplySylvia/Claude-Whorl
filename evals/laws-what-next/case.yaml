@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: laws-what-next
+description: Asked what a finding means, Claude names the audit command and does not start it.
+tags: [whorl-laws]
+context:
+  scaffold_script: scaffold.sh

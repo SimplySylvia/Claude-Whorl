@@ -3,7 +3,7 @@
 import { $ } from '../core/dom.js';
 import { copy, toast } from '../core/messages.js';
 import { S, STATUS } from '../core/state.js';
-import { F } from '../data/index.js';
+import { F, SAMPLE } from '../data/index.js';
 import { setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { findingText } from '../model/findings.js';
@@ -107,7 +107,8 @@ export function runAction(a) {
     delete f.dismiss;
     render();
     refresh();
-    toast('Restored. It will show on the next rebuild too.');
+    if (SAMPLE) toast('Restored. It will show on the next rebuild too.');
+    else copy(`Using whorl, restore finding ${f.id}: it should no longer be dismissed.`, TO_KEEP);
   } else if (a === 'mer') copy(mermaid(), 'Mermaid for this layer');
   else if (a === 'ctx') {
     openConsole();
@@ -119,6 +120,9 @@ export function runAction(a) {
     $('ibody').scrollTop = 0;
   }
 }
+
+/** What a page can't do itself: it is a file on disk, and only Whorl's own command can write in the repo. */
+const TO_KEEP = 'the line that keeps this. Paste it into Claude Code';
 
 /** Listen to the dismiss form and to the two switches in the panels. */
 export function initFindingForms() {
@@ -134,7 +138,8 @@ export function initFindingForms() {
       S.dis = null;
       render();
       refresh();
-      toast(`Dismissed as “${r}”. It stays dismissed after rebuilds.`);
+      if (SAMPLE) toast(`Dismissed as “${r}”. It stays dismissed after rebuilds.`);
+      else copy(`Using whorl, dismiss finding ${f.id}. Reason: ${r}.${n ? ` Note: ${n}` : ''}`, TO_KEEP);
     }
   });
   document.addEventListener('change', e => {
