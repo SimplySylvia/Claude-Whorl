@@ -160,5 +160,5 @@ def _lines(path):
     list of str
         Its lines with no line ends, so that they are the same on Windows.
     """
-    text = path.read_text(encoding="utf-8", errors="replace", newline="")
+    text = path.read_bytes().decode("utf-8", "replace")
     return [line.removesuffix("\r") for line in text.split("\n")]
