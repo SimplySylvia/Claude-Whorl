@@ -22,6 +22,8 @@ export const PICTOGRAMS = {
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
   bucket: 'M4 6h16l-2 14H6zM4 6c0-1.1 3.6-2 8-2s8 .9 8 2',
   gauge: 'M4 16a8 8 0 1 1 16 0M12 16l4-5M8 20h8',
+  folder: 'M3 6h6l2 2h10v11H3z',
+  file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
 };
 
@@ -45,7 +47,9 @@ export const pictogramFor = (gid, n) =>
     ? PICTOGRAMS[SYSICO[n.id]]
     : n.kind === 'db' || n.kind === 'table'
       ? PICTOGRAMS.db
-      : null;
+      : n.kind === 'folder' || n.kind === 'file'
+        ? PICTOGRAMS[n.kind]
+        : null;
 
 /**
  * Draw a pictogram.

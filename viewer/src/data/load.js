@@ -68,7 +68,7 @@ const tidy = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== u
 const flag = v => (v ? 1 : undefined);
 
 /** The tables' name for each kind of box in graph.json. */
-const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', state: 'state', 'loop-head': 'loop' };
+const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', state: 'state', 'loop-head': 'loop', folder: 'folder', file: 'file' };
 /** The tags in graph.json that are a kind of box in the tables. */
 const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
 /** The tables' name for the kinds of wire that differ. */
@@ -127,10 +127,10 @@ function pictures(graph) {
   for (const g of graph.graphs) {
     const m = machines[g.id];
     G[g.id] = tidy({
-      layer: +g.layer[1], title: g.title, lens: LENS[g.kind], seed: g.seed, file: g.file, start: g.start_line, codeOf: g.code_of,
+      layer: +g.layer[1], title: g.title, lens: LENS[g.kind], seed: g.seed, note: g.note, file: g.file, start: g.start_line, codeOf: g.code_of,
       comments: g.regions?.map(r => tidy({ id: r.id, title: r.title, ids: r.nodes.map(local), c: r.tint, src: r.source })),
       init: m?.initial, score: m?.score, scoreWhy: m?.score_why, flags: m?.flags,
-      code: g.start_line && graph.sources?.[g.file]?.lines, nodes: [], edges: [],
+      code: g.start_line && excerpt(graph.sources?.[g.file], g), nodes: [], edges: [],
     });
   }
   for (const n of graph.nodes) {
@@ -149,10 +149,29 @@ function pictures(graph) {
     const ung = states && machines[gid].transitions.some(t => t.from === f && t.to === local(e.to) && t.writer === e.label && !t.guarded);
     g.edges.push(tidy({
       f, t: local(e.to), k: states ? (e.returns ? 'back' : undefined) : e.kind === 'next' ? undefined : EDGE_KIND[e.kind] ?? e.kind,
-      l: e.label, max: e.max, trace: flag(e.source === 'trace'), ung: flag(ung),
+      l: e.label, max: e.max, n: e.count, trace: flag(e.source === 'trace'), ung: flag(ung),
     }));
   }
   return G;
+}
+
+/**
+ * Cut the lines of one picture out of its file.
+ *
+ * Parameters
+ * ----------
+ * source : Object|undefined
+ *     What the map holds of the file: `start_line` and `lines`.
+ * g : Object
+ *     A picture in graph.json, with a `start_line`.
+ *
+ * Returns
+ * -------
+ * Array<string>|undefined
+ *     The lines from the picture's first to its last. Without an `end_line`, they run to the end of what the map holds.
+ */
+function excerpt(source, g) {
+  return source?.lines.slice(g.start_line - source.start_line, g.end_line && g.end_line - source.start_line + 1);
 }
 
 /**

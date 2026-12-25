@@ -24,7 +24,7 @@ export function placeSelectionBar() {
     return;
   }
   const d = findingsAt(S.cur, n.id),
-    hasCode = gr.layer >= 2 && !!codeOf(S.cur),
+    hasCode = !!codeOf(S.cur),
     worst = d.map(f => severityOf(f).s).sort((a, b) => SEVERITIES.indexOf(b) - SEVERITIES.indexOf(a))[0];
   const sig = [S.cur, n.id, d.length, hasCode, kids(n).length].join('|');
   if (el.dataset.sig !== sig) {

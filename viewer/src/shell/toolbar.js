@@ -3,7 +3,7 @@
 import { $, MODK, app, esc } from '../core/dom.js';
 import { announce, copy, dialog, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { APP, MEASURED, SAMPLE } from '../data/index.js';
+import { APP, G, MEASURED, SAMPLE } from '../data/index.js';
 import { applyView, busy, fit, fitView, putFitView, putView, tween } from '../map/camera.js';
 import { up, zoomAt } from '../map/navigate.js';
 import { render } from '../map/render.js';
@@ -244,7 +244,8 @@ export function initLenses() {
   $('bMod').onclick = () => {
     S.mod = !S.mod;
     S.modF = null;
-    if (S.mod && graphOf(S.cur).layer === 0) toast('On the System layer, modules are the repos each service lives in.');
+    if (S.mod && S.cur === 'system') toast('On the System layer, modules are the repos each service lives in.');
+    if (S.mod && graphOf(S.cur).layer < 2 && !G.system) toast('Modules are the folders. They show on functions and loops.');
     render();
     refresh();
   };

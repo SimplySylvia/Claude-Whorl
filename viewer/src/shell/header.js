@@ -41,7 +41,7 @@ export function refresh() {
   drawBranch();
   $('vsegc').innerHTML =
     viewTabs() +
-    `<span class="cap">${gr.lens ? '' : `layer ${gr.layer + 1} of 4 · `}${layerName(gr).toLowerCase()} · ${gr.nodes.length} boxes</span>`;
+    `<span class="cap">${gr.lens ? '' : `layer ${gr.layer + 1} of 4 · `}${layerName(gr).toLowerCase()} · ${gr.nodes.length} box${gr.nodes.length === 1 ? '' : 'es'}</span>`;
   drawMinimap();
   drawLegend();
   drawCode();
@@ -49,6 +49,13 @@ export function refresh() {
   drawFindings();
   drawTabs();
   placeSelectionBar();
+  fitCrumbs();
+}
+
+/** Keep a long way down clear of the buttons on the right, and show its end. */
+function fitCrumbs() {
+  $('tl').style.maxWidth = S.mobile ? '' : `calc(100% - ${$('tr').offsetWidth + 36}px)`;
+  $('crumbs').scrollLeft = 1e5;
 }
 
 /**
@@ -63,15 +70,15 @@ function drawCrumbs(gr) {
   const last = S.trail.length - 1,
     down = icon24('down', 14),
     goTo = 'data-sys aria-haspopup="menu"',
+    place = G.system ? 'system' : 'folder',
     name = id => `<b>${esc(G[id].title)}</b><span class="lyr">${layerName(G[id])}</span>`;
   const crumb = (id, i) => {
     if (!last)
-      return `<button class="sysdd" ${goTo} aria-label="${esc(G[id].title)}: go to a system or map" title="Go to a system or map">${name(id)}${down}</button>`;
-    const menu = `<button class="sysb" ${goTo} aria-label="Go to a system or map" title="Go to a system or map">${down}</button>`;
+      return `<button class="sysdd" ${goTo} aria-label="${esc(G[id].title)}: go to a ${place} or map" title="Go to a ${place} or map">${name(id)}${down}</button>`;
+    const menu = `<button class="sysb" ${goTo} aria-label="Go to a ${place} or map" title="Go to a ${place} or map">${down}</button>`;
     return (i === last ? name(id) : `<button data-trail="${i}">${esc(G[id].title)}</button>`) + (i ? '' : menu);
   };
   $('crumbs').innerHTML = S.trail.map(crumb).join(icon24('chev', 14));
-  $('crumbs').scrollLeft = 1e5;
   $('bTitle').innerHTML =
     `<b>${esc(gr.title)}</b><small>${layerName(gr)}${gr.lens ? '' : ` · layer ${gr.layer + 1} of 4`} ${icon24('down', 12)}</small>`;
   $('bUp').disabled = !last;
@@ -94,6 +101,7 @@ function drawContext(gr) {
     parents = parentsOf[S.cur] ?? [],
     via = G[S.from?.g]?.nodes.find(n => n.id === S.from.n),
     parts = [`<span>${!S.mobile && gr.lens ? layerName(gr) : ''}</span>`];
+  if (gr.note) parts.push(`<span>${esc(gr.note)}</span>`);
   if (gr.seed) parts.push(`<span>seeded from ${esc(gr.seed)}</span>`);
   if (parents.length > 1) {
     parts.push(`<span>shared by ${parents.length}:</span>`);

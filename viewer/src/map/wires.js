@@ -113,7 +113,7 @@ function wireTip(gr, e, k) {
   const w = e.trace
     ? ['Seen in traces', 'A connection only seen in production traces, not in the code.']
     : WIRE_KINDS[k] || WIRE_KINDS.call;
-  return `${w[0]}: ${nm(e.f)} → ${nm(e.t)}${e.l ? ' (' + e.l + ')' : ''}|${w[1]}`;
+  return `${w[0]}: ${nm(e.f)} → ${nm(e.t)}${e.l ? ' (' + e.l + ')' : ''}${e.n ? ` · ${e.n.toLocaleString('en')} call${e.n > 1 ? 's' : ''} in the code` : ''}|${w[1]}`;
 }
 
 /**

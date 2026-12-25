@@ -112,6 +112,11 @@ const logoSlot = logo => (logo ? logoTag(logo) : '<span class="lgt none"></span>
 
 /** Draw the tab. */
 export function drawStack() {
+  if (!G.system) {
+    $('pStack').innerHTML =
+      '<div class="dh"><h2 style="flex:1">Tech stack</h2></div><p class="empty">This map doesn’t say what the app is built with yet. That comes with the System layer.</p>';
+    return;
+  }
   const items = stackItems(),
     here = S.cur === 'system' ? [S.selNode].filter(Boolean) : servicesAbove(S.cur),
     part = here

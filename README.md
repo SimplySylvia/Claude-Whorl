@@ -18,14 +18,14 @@ production.
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-[Why](#why) · [Try the demo](#try-the-demo) · [Check your code](#check-your-own-code) · [How it works](#how-it-works) · [Coming next](#coming-next) ·
+[Why](#why) · [Try the demo](#try-the-demo) · [Map your code](#map-your-own-code) · [How it works](#how-it-works) · [Coming next](#coming-next) ·
 [Guardrails](#guardrails) · [Status](#status) · [Docs](#docs)
 
 </div>
 
 > [!NOTE]
-> Whorl is being built. Today it finds problems in a TypeScript repo from the command line ([try it](#check-your-own-code)), and `/whorl:open` opens the map of a
-> sample shop. Your own code doesn't show on the map yet. The rest of this page describes the first release, then what comes after it. The pictures are
+> Whorl is being built. Today it draws the folders, files, functions and loops of a TypeScript repo and marks the problems it finds, from the
+> command line ([try it](#map-your-own-code)). `/whorl:open` opens the map of a sample shop. The rest of this page describes the first release, then what comes after it. The pictures are
 > design mockups of the sample shop, with every planned phase finished.
 
 <p align="center">
@@ -56,15 +56,21 @@ open Claude-Whorl/prototype/whorl-demo-v4.html   # xdg-open on Linux, start on W
 Double-click a box to go in and press Esc to come back out. `T` turns on the heat map, `F` shows only findings, and
 `1` to `4` switch views. The finished map keeps this behaviour and takes the look of the pictures on this page.
 
-## Check your own code
+## Map your own code
 
 This part works today, on TypeScript repos. It needs Python 3.11 or later, `bash` and `git`. The first run downloads the two packages that read your code.
 
 ```bash
-Claude-Whorl/engine/whorl check path/to/repo
+cd path/to/repo
+path/to/Claude-Whorl/engine/whorl export
+path/to/Claude-Whorl/engine/whorl open
 ```
 
-It connects the code into a map, runs [its rules](docs/what-whorl-looks-for.md) on it and lists what they find:
+The first command connects the code into a map, runs [its rules](docs/what-whorl-looks-for.md) on it and saves both in `.whorl/`, which git ignores. The second opens
+the map in your browser. It starts with your folders and files, and a wire means that one calls the other. Double-click a box to go in,
+down to a function, a loop and its code.
+
+`engine/whorl check path/to/repo` lists the problems in the terminal instead:
 
 ```
 Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e4659a6bfe)
@@ -247,7 +253,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] Find problems with loops, requests, retries and React effects ([20 rules](docs/what-whorl-looks-for.md))
 - [x] Turn rules on or off for a team, and dismiss a finding with a reason
 - [ ] Rules about statuses and flags
-- [ ] Your own code on the map, with its findings
+- [x] Your own code on the map, with its findings
 - [ ] Claude can ask the map questions, and Whorl checks each edit Claude makes
 - [ ] The open map follows each commit
 - [ ] `/whorl:map` and `/whorl:audit`
