@@ -40,6 +40,7 @@
 | [`wh022c.py`](wh022c.py) | One request for each item of a list, all at the same moment |
 | [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
 | [`wh030.py`](wh030.py) | True/false flags that together say one thing |
+| [`wh031.py`](wh031.py) | A place that turns on one flag of a pair and forgets the other |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.
