@@ -4,11 +4,11 @@ import re
 
 from ..facts.seen import Clue
 from ..facts.syntax import is_awaited, text
-from ..facts.variables import FUNCTIONS, within
+from ..facts.variables import within
 from ..layout.loop import draw_loop
 from .boxes import box_at
 from .clues import clues
-from .lists import LOOPS
+from .limits import LEAVES, asked, find, function_around, is_capped
 from .rule import Hit
 from .slow import WEB, chain
 
@@ -24,17 +24,11 @@ RANDOM = re.compile(r"random|jitter", re.I)
 LIMITS = re.compile(r"(?<!set)(?<!clear)timeout|signal|deadline|abort|\brace\(", re.I)
 """Words in code that stops waiting for an answer."""
 
-CLOCK = re.compile(r"\bnow\(\)|Date\.now\(|performance\.now\(|hrtime|deadline|aborted|new Date\(", re.I)
-"""Words in a condition that ends something after some time, or when somebody stops it."""
-
 STOPS = re.compile(r"\b(this|ref|state)\.\w+|\.current\b", re.I)
 """What a condition reads that other code may set to stop the loop."""
 
 ASKS_A_PERSON = re.compile(r"prompt|askUser|readline|confirm", re.I)
 """Words in code that waits for a person, who may try as often as they like."""
-
-LEAVES = {"return_statement", "throw_statement", "break_statement"}
-"""What ends a loop from inside."""
 
 
 def look(seen):
@@ -53,7 +47,7 @@ def look(seen):
         first ``catch``, of the first call that it tries, and of the first that lets time pass, when there is one.
     """
     for function, number, loop in seen.loops:
-        tried = _find(loop.child_by_field_name("body"), {"try_statement"})
+        tried = find(loop.child_by_field_name("body"), {"try_statement"})
         tried = next((node for node in tried if _catch(node) is not None), None)
         if loop.type == "for_in_statement" or tried is None:
             continue
@@ -63,16 +57,16 @@ def look(seen):
         does = [(at, call) for at, call in does if not WAITS.search(chain(call)[-1])]
         if not does:
             continue
-        code, around = text(loop), text(_function_of(loop))
+        code, around = text(loop), text(function_around(loop))
         waits = next((call for _, call in inside if _lets_time_pass(call)), None)
         web = next((at for at, call in does if WEB.match(chain(call)[0])), None)
         yield Clue(
             function,
             number,
             {
-                "capped": _is_capped(loop, seen.variables),
+                "capped": is_capped(loop, seen.variables),
                 "waits": waits is not None,
-                "stopped": STOPS.search(" ".join(_asked(loop))) is not None,
+                "stopped": STOPS.search(" ".join(asked(loop))) is not None,
                 "random": RANDOM.search(around) is not None,
                 "limited": LIMITS.search(around) is not None,
                 "picky": _is_picky(_catch(tried)),
@@ -126,32 +120,6 @@ def _lets_time_pass(call):
     return WAITS.search(name) is not None or (name == "Promise" and "setTimeout" in text(call))
 
 
-def _find(node, kinds):
-    """
-    Find the nodes of some kinds in a loop's body, leaving out the loops and functions inside it.
-
-    Parameters
-    ----------
-    node : tree_sitter.Node
-        Where to look.
-    kinds : set of str
-        The kinds.
-
-    Returns
-    -------
-    list of tree_sitter.Node
-        In the order of the code.
-    """
-    found, waiting = [], [node]
-    while waiting:
-        node = waiting.pop()
-        if node.type in kinds:
-            found.append(node)
-        if node.type not in FUNCTIONS and node.type not in LOOPS:
-            waiting.extend(reversed(node.named_children))
-    return found
-
-
 def _catch(tried):
     """
     Get the ``catch`` of a ``try``.
@@ -167,143 +135,6 @@ def _catch(tried):
         None when it only has a ``finally``.
     """
     return tried.child_by_field_name("handler")
-
-
-def _function_of(node):
-    """
-    Get the code of the function that some code is in.
-
-    Parameters
-    ----------
-    node : tree_sitter.Node
-        The code.
-
-    Returns
-    -------
-    tree_sitter.Node
-        The function, or the whole file.
-    """
-    while node.parent is not None and node.type not in FUNCTIONS:
-        node = node.parent
-    return node
-
-
-def _conditions(loop):
-    """
-    List what decides whether a loop goes on.
-
-    Parameters
-    ----------
-    loop : tree_sitter.Node
-        The loop.
-
-    Returns
-    -------
-    list of tree_sitter.Node
-        Its own condition, and that of each ``if`` that leads out of it or to the next turn.
-    """
-    head = loop.child_by_field_name("condition")
-    asked = [] if head is None else [head]
-    for branch in _find(loop.child_by_field_name("body"), {"if_statement"}):
-        if _find(branch, {*LEAVES, "continue_statement"}):
-            asked.append(branch.child_by_field_name("condition"))
-    return asked
-
-
-def _asked(loop):
-    """
-    List the code of what decides whether a loop goes on.
-
-    Parameters
-    ----------
-    loop : tree_sitter.Node
-        The loop.
-
-    Returns
-    -------
-    list of str
-        The code of each condition, and of the values made in the loop that it reads.
-    """
-    made = {}
-    for line in _find(loop.child_by_field_name("body"), {"variable_declarator"}):
-        if line.child_by_field_name("value") is not None:
-            made[text(line.child_by_field_name("name"))] = text(line.child_by_field_name("value"))
-    asked = []
-    for condition in _conditions(loop):
-        asked.append(text(condition))
-        asked += [made[text(name)] for name in _find(condition, {"identifier"}) if text(name) in made]
-    return asked
-
-
-def _is_capped(loop, variables):
-    """
-    Tell whether something ends a loop after a number of turns, or after some time.
-
-    Parameters
-    ----------
-    loop : tree_sitter.Node
-        The loop.
-    variables : variables.Variables
-        The variables of the file.
-
-    Returns
-    -------
-    bool
-        Whether what decides if it goes on reads a counter or the clock.
-    """
-    if any(CLOCK.search(code) for code in _asked(loop)):
-        return True
-    names = [name for condition in _conditions(loop) for name in _find(condition, {"identifier"})]
-    return any(within(place, loop) and _counts(place) for name in names for place in _changes(name, loop, variables))
-
-
-def _changes(name, loop, variables):
-    """
-    List where a variable gets another value, also in the last part of a ``for``.
-
-    Parameters
-    ----------
-    name : tree_sitter.Node
-        A place with its name.
-    loop : tree_sitter.Node
-        The loop.
-    variables : variables.Variables
-        The variables of the file.
-
-    Returns
-    -------
-    list of tree_sitter.Node
-        Its name in each. For a value that is made in the loop, the places where what it is made of gets another value.
-    """
-    places = variables.written(name)
-    made = variables.made_within(name, loop.child_by_field_name("body"))
-    if made:  # const last = attempt === max
-        for line in _find(loop.child_by_field_name("body"), {"variable_declarator"}):
-            value = line.child_by_field_name("value")
-            if value is not None and text(line.child_by_field_name("name")) == text(name):
-                places += [place for part in _find(value, {"identifier"}) for place in variables.written(part)]
-    return places
-
-
-def _counts(place):
-    """
-    Tell whether a variable is counted up or down in a place.
-
-    Parameters
-    ----------
-    place : tree_sitter.Node
-        Its name there.
-
-    Returns
-    -------
-    bool
-        True for ``n++``, ``n -= 1`` and ``n = n + 1``.
-    """
-    parent = place.parent
-    if parent.type in ("update_expression", "augmented_assignment_expression"):
-        return True
-    grows = rf"=\s*{re.escape(text(place))}\s*[-+*]"
-    return parent.type == "assignment_expression" and re.search(grows, text(parent)) is not None
 
 
 def _is_until_done(loop, tried):
@@ -327,7 +158,7 @@ def _is_until_done(loop, tried):
     if head is None or not lines:
         return False
     works, fails = _sets(lines[-1]), _sets(_catch(tried))
-    return any(text(name) in works - fails for name in _find(head, {"identifier"}))
+    return any(text(name) in works - fails for name in find(head, {"identifier"}))
 
 
 def _sets(node):
@@ -344,7 +175,7 @@ def _sets(node):
     set of str
         The code of each place.
     """
-    return {text(place.child_by_field_name("left")) for place in _find(node, {"assignment_expression"})}
+    return {text(place.child_by_field_name("left")) for place in find(node, {"assignment_expression"})}
 
 
 def _is_same(call, loop, variables):
@@ -365,7 +196,7 @@ def _is_same(call, loop, variables):
     bool
         False when what it is given changes, as with another name for a copy each time.
     """
-    return all(variables.same_every_turn(name, loop, inside=False) for name in _find(call, {"identifier"}))
+    return all(variables.same_every_turn(name, loop, inside=False) for name in find(call, {"identifier"}))
 
 
 def _ends(catch):
@@ -402,11 +233,11 @@ def _is_picky(catch):
     """
     if _ends(catch):
         return True
-    for branch in _find(catch.child_by_field_name("body"), {"if_statement"}):
+    for branch in find(catch.child_by_field_name("body"), {"if_statement"}):
         condition, other = text(branch.child_by_field_name("condition")), branch.child_by_field_name("alternative")
-        if other is not None and _find(other, LEAVES):
+        if other is not None and find(other, LEAVES):
             return True
-        if _find(branch.child_by_field_name("consequence"), LEAVES) and re.search(r"!\s*[\w(]|!==?", condition):
+        if find(branch.child_by_field_name("consequence"), LEAVES) and re.search(r"!\s*[\w(]|!==?", condition):
             return True
     return False
 
