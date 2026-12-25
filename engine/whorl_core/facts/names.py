@@ -1,9 +1,15 @@
 """Give every function in a file a name that stays the same when code around it moves."""
 
-from .syntax import dotted, field, text, unquoted, unwrapped
+import re
+
+from .syntax import called, dotted, field, is_awaited, text, unquoted, unwrapped
 
 NAMED_BY = {"variable_declarator": "name", "public_field_definition": "name", "pair": "key", "assignment_expression": "left"}
 """Where the name is, for a function that is the value of something."""
+
+CALLS_BACK = re.compile(r"^(on|once|then|catch|finally|set(Timeout|Interval|Immediate)|request\w+)$|listen|subscribe|observe|watch", re.I)
+"""Names of what calls a function later. What it gives back stops that, as in ``const stop = on("open", () => …)``, and isn't the
+function."""
 
 
 def own_name(node):
@@ -89,16 +95,15 @@ def _handed_to(call):
     Returns
     -------
     str
-        The name of the constant that keeps the result, as in ``const save = useCallback(() => …)``. Otherwise the last
+        The name of the constant that keeps the result, as in ``const save = useCallback(() => …)``. Otherwise, the last
         name of the call, in angle brackets.
     """
-    kept = call.parent
-    if kept is not None and kept.type == "variable_declarator":
+    kept, to = call.parent, dotted(called(call)).split(".")[-1]
+    if kept is not None and kept.type == "variable_declarator" and not is_awaited(call) and not CALLS_BACK.search(to):
         name = kept.child_by_field_name("name")
         if name.type == "identifier":
             return text(name)
-    called = call.child_by_field_name("function") or call.child_by_field_name("constructor")
-    return f"<{dotted(called).split('.')[-1]}>"
+    return f"<{to}>"
 
 
 def _key(name):

@@ -3,7 +3,7 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import field, text, unwrapped
+from ..facts.syntax import field, is_awaited, text, unwrapped
 from ..facts.variables import FUNCTIONS, within
 from ..layout.loop import draw_loop
 from .boxes import box_at
@@ -38,7 +38,7 @@ def _look(seen):
         if body is None or _is_short(loop) or _stops_early(body):
             continue
         for at, call in seen.calls.get(function, ()):
-            if not body.start_byte <= call.start_byte < body.end_byte or around(call) != loop or call.parent.type != "await_expression":
+            if not body.start_byte <= call.start_byte < body.end_byte or around(call) != loop or not is_awaited(call):
                 continue
             what = outside(call)
             if what == "tells" or MANY_AT_ONCE.search(text(call)) or FILE_READS.match(chain(call)[-1]):

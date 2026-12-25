@@ -1,7 +1,7 @@
 """What the rules about loops over a list have in common."""
 
 from ..facts.modules import names_in
-from ..facts.syntax import field, text, unwrapped
+from ..facts.syntax import called, field, text, unwrapped
 from ..facts.variables import FUNCTIONS
 
 LOOPS = {"for_statement", "for_in_statement", "while_statement", "do_statement"}
@@ -101,11 +101,11 @@ def gone_over(loop):
             return nothing
         over, left = unwrapped(loop.child_by_field_name("right")), loop.child_by_field_name("left")
         if over.type == "call_expression":  # rows.entries()
-            called = unwrapped(over.child_by_field_name("function"))
+            what = unwrapped(called(over))
             given = over.child_by_field_name("arguments").named_children  # Object.entries(rows) makes a new list
-            if called.type != "member_expression" or field(called, "property") not in VIEWS or given:
+            if what.type != "member_expression" or field(what, "property") not in VIEWS or given:
                 return nothing
-            over = unwrapped(called.child_by_field_name("object"))
+            over = unwrapped(what.child_by_field_name("object"))
         return (over, _names(left), False) if over.type in ("identifier", "member_expression") else nothing
     if loop.type != "for_statement":
         return nothing

@@ -1,7 +1,7 @@
 """WH003: a loop that changes the list it goes over, so a turn is skipped or done twice."""
 
 from ..facts.seen import Clue
-from ..facts.syntax import dotted, field, text, unwrapped
+from ..facts.syntax import called, dotted, field, text, unwrapped
 from ..facts.variables import within
 from ..layout.loop import draw_loop
 from .boxes import box_at
@@ -62,10 +62,10 @@ def _changes(loop, calls, variables):
         return []
     found = []
     for number, call in calls:
-        called = unwrapped(call.child_by_field_name("function"))
-        if called is None or called.type != "member_expression" or field(called, "property") not in MOVES:
+        what = unwrapped(called(call))
+        if what is None or what.type != "member_expression" or field(what, "property") not in MOVES:
             continue
-        changed = unwrapped(called.child_by_field_name("object"))
+        changed = unwrapped(what.child_by_field_name("object"))
         if not within(call, loop) or dotted(changed) != dotted(over) or "?" in dotted(changed):
             continue
         if not variables.same(root_name(changed), root_name(over)) or _ends_after(call, loop):
@@ -74,7 +74,7 @@ def _changes(loop, calls, variables):
         body = loop.child_by_field_name("body")
         if any(within(place, body) for place in written):
             continue
-        sure = _sure(field(called, "property"), call.child_by_field_name("arguments"), counters, by_index)
+        sure = _sure(field(what, "property"), call.child_by_field_name("arguments"), counters, by_index)
         if sure is not None:
             found.append({"call": number, "sure": sure})
     return found
