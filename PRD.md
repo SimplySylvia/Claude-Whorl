@@ -180,7 +180,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH012a/b | Retry with no cap / no backoff | L1 | High | Retry edge without `max` / without sleep | 1 |
 | WH013 | State with no path to a terminal state | States | Med | Reachable state with no path to terminal | 6 |
 | WH014 | Service cycle | L0 | Med | SCC across L0 units | 2 |
-| WH015 | N+1 I/O in a loop | L3 | Med | Awaited query or fetch per item | 1 |
+| WH015 | N+1 I/O in a loop | L3 | Med | Awaited query or request that asks about the item, also through the repo's own functions. Quiet for batches, for a search that stops at the first match, and when a turn needs the last answer | 1 |
 | WH016 | Retry without jitter or timeout | L1 | Med | Retry edge missing `jitter` or `timeout` | 1 |
 | WH017 | Timer or listener with no cleanup | L3 | Med | setInterval/addEventListener with no matching clear/remove | 1 |
 | WH018 | React effect sets its own dependency | L2 | High | useEffect writes state in its deps array, no guard | 1 |
