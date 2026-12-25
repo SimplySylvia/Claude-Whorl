@@ -1,5 +1,6 @@
 """Let the tests import the engine, which is run by path and never installed, and give them a cache of their own."""
 
+import json
 import os
 import subprocess
 import sys
@@ -103,4 +104,52 @@ def git(tmp_path):
 
     run("init", "--quiet")
     run.root = root.resolve()
+    return run
+
+
+@pytest.fixture
+def ask(git, write):
+    """
+    Map a repo and ask about it.
+
+    Parameters
+    ----------
+    git, write : collections.abc.Callable
+        The repo, and what writes files in it.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Takes a tool's name and its arguments. Gives whether it failed, and the text.
+    """
+    from serving import CODE
+    from whorl_core.__main__ import main
+    from whorl_core.serve.protocol import Server
+    from whorl_core.serve.tool import Map
+    from whorl_core.serve.tools import TOOLS
+
+    write(CODE)
+    assert main(["map", str(git.root)]) == 0
+    server = Server(TOOLS, Map(git.root, print), "1.0.0")
+
+    def run(name, **given):
+        """
+        Ask one tool.
+
+        Parameters
+        ----------
+        name : str
+            The tool.
+        **given : object
+            Its arguments.
+
+        Returns
+        -------
+        tuple of (bool, str)
+            Whether it failed, and what it says.
+        """
+        call = {"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": {"name": name, "arguments": given}}
+        result = server.reply(json.dumps(call).encode())["result"]
+        return result["isError"], result["content"][0]["text"]
+
     return run

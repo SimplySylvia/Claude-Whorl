@@ -15,6 +15,7 @@ from ..own_folder import make_own_folder
 from ..rules.registry import VERSION as LOOKING
 from ..source.files import code_files, language, settings_files
 from ..source.scan import Facts
+from .words import make_tables, read_all
 from .write import add_file, remove_file, write_circles
 
 FORM = 8
@@ -117,11 +118,14 @@ def _open(place):
     except sqlite3.DatabaseError:  # no tables yet, or not a store at all
         made = None
     if made == (MADE_BY,):
+        make_tables(db)
         return db
+    kept = read_all(db)
     db.close()
     place.unlink(missing_ok=True)
     db = sqlite3.connect(place, timeout=60, isolation_level=None)
     db.executescript("BEGIN;" + (Path(__file__).parent / "tables.sql").read_text(encoding="utf-8") + "COMMIT;")
+    make_tables(db, kept)
     db.execute("INSERT INTO meta VALUES ('made_by', ?)", (MADE_BY,))
     return db
 

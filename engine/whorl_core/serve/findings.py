@@ -2,6 +2,7 @@
 
 from ..commands.report import SAID, count
 from ..rules.registry import RULES
+from ..store.words import triage_of
 from .functions import FILE, find_file
 from .tool import CantAnswer, Tool
 
@@ -45,7 +46,7 @@ def is_in(finding, file):
     return finding["at"].rpartition(":")[0] == file
 
 
-def answer(chart, file=None, rule=None, severity=None, status="open", id=None):
+def answer(chart, file=None, rule=None, severity=None, status="open", explained=None, id=None):
     """
     List findings, or say all about one.
 
@@ -57,6 +58,8 @@ def answer(chart, file=None, rule=None, severity=None, status="open", id=None):
         Only those there, of that rule, or that bad.
     status : str, optional
         ``open`` or ``dismissed``.
+    explained : bool, optional
+        Only those that Claude explained, or only the others.
     id : str, optional
         One finding.
 
@@ -66,8 +69,9 @@ def answer(chart, file=None, rule=None, severity=None, status="open", id=None):
         One line for each, the worst first.
     """
     found = chart.findings()
+    said = triage_of(chart.db)
     if id:
-        return _whole(found, id)
+        return _whole(found, id, said.get(id))
     file = find_file(chart, file) if file else None
     kept = [
         one
@@ -76,6 +80,7 @@ def answer(chart, file=None, rule=None, severity=None, status="open", id=None):
         and (not file or is_in(one, file))
         and (not rule or one["rule"] == rule)
         and (not severity or one["severity"] == severity)
+        and (explained is None or (one["id"] in said) == explained)
     ]
     kept.sort(key=lambda one: list(SAID).index(one["severity"]))
     lines = [count(len(kept), f"{status} finding") + (f" in {file}" if file else "")]
@@ -85,7 +90,7 @@ def answer(chart, file=None, rule=None, severity=None, status="open", id=None):
     return "\n".join(lines)
 
 
-def _whole(found, name):
+def _whole(found, name, said):
     """
     Say all about one finding.
 
@@ -95,6 +100,8 @@ def _whole(found, name):
         Every finding.
     name : str
         Its id.
+    said : dict or None
+        What Claude said about it before.
 
     Returns
     -------
@@ -113,6 +120,9 @@ def _whole(found, name):
     lines += ["It might be wrong:", *(f"- {limit}" for limit in limits)] if limits else []
     if one["status"] == "dismissed":
         lines.append(f"Dismissed by {one['dismiss']['by']}: {one['dismiss']['reason']}. {one['dismiss']['note']}".rstrip(". ") + ".")
+    if said:
+        lines += [f"Explained by {said['agent']}: {said['explanation']} [{', '.join(said['cites'])}]"]
+        lines += [f"Likely a false positive: {said['fp_reason']}"] if "fp_reason" in said else []
     return "\n".join(lines)
 
 
@@ -125,6 +135,7 @@ TOOL = Tool(
         "rule": {"type": "string", "pattern": r"^WH\d{3}[a-z]?$", "description": "Only those of this rule, such as WH005."},
         "severity": {"enum": list(SAID), "description": "Only those this bad."},
         "status": {"enum": ["open", "dismissed"], "description": "open unless you say otherwise."},
+        "explained": {"type": "boolean", "description": "true for only those that Claude explained, false for only the others."},
         "id": {"type": "string", "description": "One finding, such as wh-2f6c507845b3. The other arguments don't matter then."},
     },
     (),

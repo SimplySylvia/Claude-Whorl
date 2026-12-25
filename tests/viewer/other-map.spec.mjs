@@ -123,3 +123,22 @@ test('a status on the States view says what its score is made of, and opens the 
   await panel.getByRole('button', { name: 'line 4' }).click();
   await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'fn' });
 });
+
+test("Claude's explanation shows quoted code as code, and names the boxes it is based on", async ({ page }) => {
+  const map = structuredClone(TINY);
+  map.graph.sources = { 'src/poll.ts': { start_line: 1, lines: ['function poll() {', '  while (true) {', '    sleep(500)', '  }', '}'] } };
+  map.findings.rules = { WH001: { title: 'Loop that never ends', limits: ['It may be meant.'] } };
+  map.findings.findings = [{
+    id: 'wh-1', rule: 'WH001', title: 'Loop that never ends', at: 'src/poll.ts:2', loop: 'lp-a', stack: [{ graph: 'lp-a', nodes: ['lp-a#head'] }],
+    path: [{ node: 'lp-a#head', text: 'while (true): nothing leaves it' }], why: ['No way out.'], confidence: 'high', reach: 'entry', base_severity: 'med',
+    severity: 'med', status: 'open', is_new: false, marks: [{ file: 'src/poll.ts', line: 2, kind: 'cause', note: 'no way out' }],
+    triage: { agent: 'auditor', explanation: 'It waits in `sleep(500)` <b>forever</b>.', cites: ['lp-a#body'] },
+  }];
+  await openMap(page, map);
+  await page.locator('[data-f="wh-1"]').first().click();
+  const card = page.locator('.claude');
+  await expect(card.locator('code')).toHaveText('sleep(500)');
+  await expect(card).toContainText('<b>forever</b>');
+  await card.getByRole('button', { name: 'sleep(500)' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'lp-a', selNode: 'body' });
+});

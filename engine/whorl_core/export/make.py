@@ -5,6 +5,7 @@ from ..rules.run import check
 from ..rules.settings import read_settings
 from ..store.update import update
 from .graph import build_graph
+from .words import add_words
 from .write import write_map
 
 
@@ -39,6 +40,7 @@ def make_map(root, tell):
     db = update(root, tell).db
     try:
         graph, findings = build_graph(db, root), check(db, wanted, dismissed)
+        add_words(db, graph, findings)
     finally:
         db.close()
     if not graph["graphs"]:

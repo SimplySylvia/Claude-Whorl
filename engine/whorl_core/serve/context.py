@@ -1,6 +1,7 @@
 """``whorl_context``: what to know before editing a file or a function, in about 300 tokens."""
 
 from ..commands.report import count
+from ..store.words import labels_of
 from .callers import callers_of
 from .findings import is_in, line_of
 from .functions import FILE, SYMBOL, find_file, find_function, function, said_not_followed
@@ -55,8 +56,10 @@ def answer(chart, file, symbol=None):
         for one in chart.findings()
         if one["status"] == "open" and is_in(one, file) and (not span or span.first <= int(one["at"].rpartition(":")[2]) <= span.last)
     ]
+    name = labels_of(db).get(f"fn-{span.id}#fn") if span else None
     lines = [
         head,
+        *([f"Claude calls it: {name[0]}." + (f" {name[1]}" if name[1] else "")] if name else []),
         _list("Called from", [f"{caller.file}:{line}" + " in a loop" * loop for caller, line, _, loop in called], "nowhere on the map"),
         _list("Calls", [name for name, _ in calls], "nothing outside it"),
         _list("Loops", [f"{kind}" + (f" line {line}" if line else "") + f" lp-{loop}" for kind, line, loop in loops], "none"),

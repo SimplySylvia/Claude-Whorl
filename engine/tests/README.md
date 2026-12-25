@@ -12,11 +12,12 @@
 | `store/` | That an update gives the same map as starting from nothing |
 | `layout/` | What is on each picture, from the front page to a loop, and where |
 | `machines/` | What the States view lists, why, and what it leaves out |
-| `serve/` | What each of Claude's tools answers, that none can change anything, and the messages of MCP |
+| `serve/` | What each of Claude's tools answers, what they refuse to keep, and the messages of MCP |
 | `export/` | That the files hold the whole map, pass the checks, and are the same on every machine |
 | `page/` | That an open page is given what changed, and nothing else |
 | `rules/` | That each rule fires on its own bad code, and stays quiet on code that looks alike. Also that the page on what Whorl looks for has every rule, and that its examples work |
 | `test_packages.py` | Installing the packages. The tests install them once in a folder that goes away, so the first run needs the internet. |
 | `tiny_map.py` | The smallest valid map. A test breaks one thing in it and expects to be told. |
 | `looking.py` | Asks one rule what it sees in a piece of code |
+| `serving.py` | The small repo that the tests of `serve/` ask about |
 | `conftest.py` | What several test files share |

@@ -112,6 +112,8 @@ It installs today. `/whorl:map` and `/whorl:open` work, and the other commands o
 
 Once a repo has a map, Claude can ask it questions: what calls a function, what a change can reach, and which problems are near. It is told to do so
 before an edit, and the answer is always about the files as they are now.
+When you ask, it can also write down what a finding means. The page shows that beside the finding, marked as Claude's, and Whorl only keeps
+it when every box it cites and every line it quotes is really there.
 
 | You want to | Run |
 |---|---|
