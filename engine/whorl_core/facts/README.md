@@ -23,7 +23,7 @@ Nothing here knows about other files. What `load` in one file means in another i
 | `exports` | The name here of each thing, by the name others use |
 | `passed_on` | What the file exports straight from another module |
 | `notes` | The `// whorl-ignore` comments: `rules`, the ids each names, and `reason`. Their lines are apart, in `note_lines`. |
-| `clues` | What the rules saw that nothing above holds: `rule`, `function`, `loop` and `data`. Their lines are apart, in `clue_lines`. |
+| `clues` | What the rules saw that nothing above holds: `rule`, `function`, `loop`, `data`, and `names` to follow into other files. Their lines are apart, in `clue_lines`. |
 | `broken` | Whether some of the code couldn't be read. The rest still counts. |
 | `lines` | Where each function, call, loop and block is, in the same order as above |
 

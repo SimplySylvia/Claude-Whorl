@@ -42,9 +42,13 @@ class Clue(NamedTuple):
         What it saw, as plain values. No line numbers: those change when the code only moves.
     lines : list of int
         The lines it is about.
+    names : list of dict
+        What should be followed to where it leads: ``name``, a name in the function's code, with ``from`` for one that is only
+        passed on from another module. ``here``, the full name of something in this file.
     """
 
     function: str
     loop: int | None
     data: dict
     lines: list = []
+    names: list = []

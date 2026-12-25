@@ -153,3 +153,50 @@ def ask(git, write):
         return result["isError"], result["content"][0]["text"]
 
     return run
+
+
+@pytest.fixture
+def listed(git, write):
+    """
+    List the entries of some code.
+
+    Parameters
+    ----------
+    git, write : collections.abc.Callable
+        The repo, and what writes files in it.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Takes what each file holds, by path. Gives a line for each entry: the method, the path, the names of its functions, and
+        those of what runs before them.
+    """
+
+    from whorl_core.entries.find import entries
+    from whorl_core.store.update import update
+
+    def run(files):
+        """
+        Map the code and list its entries.
+
+        Parameters
+        ----------
+        files : dict of str to str
+            What each file holds, by path.
+
+        Returns
+        -------
+        list of str
+            The lines.
+        """
+        write({"package.json": "{}", **files})
+        db = update(git.root, print).db
+        names = dict(db.execute("SELECT id, name FROM nodes"))
+        lines = []
+        for entry in entries(db):
+            before = f" after {' '.join(names[node] for node in entry.before)}" if entry.before else ""
+            lines.append(f"{entry.method} {entry.path} runs {' '.join(names[node] for node in entry.runs)}{before}")
+        db.close()
+        return lines
+
+    return run

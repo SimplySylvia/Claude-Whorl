@@ -94,6 +94,7 @@ Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e
 | List the rules, or turn one off or on | `engine/whorl rules path/to/repo [--off WH004]` |
 | Say that a finding is wrong or meant to be that way | `engine/whorl dismiss <id> --reason intended` |
 | Count what's in the code, without the rules | `engine/whorl map path/to/repo` |
+| List the web routes, with the file and line of each | `engine/whorl entries path/to/repo` |
 
 Whorl keeps its map in a `.whorl` folder in that repo and changes nothing else there.
 

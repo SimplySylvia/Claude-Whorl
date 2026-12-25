@@ -77,6 +77,7 @@ CREATE TABLE clues (
   loop INTEGER,                    -- the number of the loop it is about, in that function
   data TEXT NOT NULL,              -- JSON: what it saw, in the rule's own words
   lines TEXT NOT NULL,             -- JSON: the lines it is about
+  leads TEXT NOT NULL,             -- JSON: where each name in it leads: as `leads`, `to_node`, `to_file`, `to_name` of a call
   PRIMARY KEY (rule, node, number)
 ) WITHOUT ROWID;
 CREATE INDEX clues_by_node ON clues (node);

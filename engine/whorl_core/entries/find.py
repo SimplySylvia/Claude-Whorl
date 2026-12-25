@@ -1,0 +1,161 @@
+"""List where work enters an app, from what was noted in its files."""
+
+import re
+from typing import NamedTuple
+
+from ..rules.clues import clues
+from .exports import METHODS, next_path
+from .look import NOTED_AS
+from .mounts import Mounts
+
+TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|\.(test|spec|stories)\.")
+"""Files that only run while the app is tested."""
+
+DEEPEST = 10
+"""How many variables one is followed through. Only those that go round in a circle need more."""
+
+
+class Entry(NamedTuple):
+    """
+    One place where work enters.
+
+    Attributes
+    ----------
+    kind : str
+        ``route``.
+    method : str
+        The web method. ``ANY`` when one function answers them all.
+    path : str
+        The web path, as the framework writes it.
+    file : str
+        The file that sets it up.
+    line : int
+        The line there.
+    node : str
+        The id of the function that sets it up, which is mostly the code outside every function.
+    runs : tuple of str
+        The ids of the functions that handle it. Empty when Whorl can't tell.
+    before : tuple of str
+        The ids of the functions that run before those.
+    """
+
+    kind: str
+    method: str
+    path: str
+    file: str
+    line: int
+    node: str
+    runs: tuple
+    before: tuple = ()
+
+
+def entries(db):
+    """
+    List every place where work enters the app.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    list of Entry
+        By path and method. One that is set up twice, such as a router put in two places, is there for each path.
+    """
+    noted = {}
+    for clue in clues(db, NOTED_AS):
+        if not TESTS.search(clue.file):
+            noted.setdefault(clue.data["is"], []).append(clue)
+    values = {(clue.file, clue.data["variable"]): clue.leads for clue in noted.get("value", ())}
+    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values)}
+    return sorted(found, key=lambda entry: (entry.path, entry.method, entry.file, entry.line))
+
+
+def _functions(leads, values, depth=0):
+    """
+    Follow names to the functions they run.
+
+    Parameters
+    ----------
+    leads : list of list
+        Where each name leads: the kind, the function's id, the file and the name there.
+    values : dict of tuple of (str, str) to list of list
+        Where the names lead that a variable is made of, by its file and name.
+    depth : int, optional
+        How many variables led here.
+
+    Returns
+    -------
+    tuple of str
+        Their ids, each once.
+    """
+    found = []
+    for kind, node, file, name in leads:
+        if kind == "function":
+            found.append(node)
+        elif kind == "value" and depth < DEEPEST:
+            found += _functions(values.get((file, name), ()), values, depth + 1)
+    return tuple(dict.fromkeys(found))
+
+
+def _exported(db, noted, values):
+    """
+    List the routes of Next.js.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    noted : list of rules.clues.Kept
+        The exports with a name that Next.js looks for.
+    values : dict
+        As in `_functions`.
+
+    Yields
+    ------
+    Entry
+        A route each.
+    """
+    settings = db.execute("SELECT path FROM files WHERE kind = 'settings'").fetchall()
+    packages = {path.rpartition("/")[0] for (path,) in settings if path.rpartition("/")[2] == "package.json"}
+    for clue in noted:
+        path, by_method = next_path(clue.file, packages)
+        name = clue.data["as"]
+        if path and by_method and name == "*":
+            for method, lead in zip(METHODS, clue.leads, strict=True):
+                if lead[0] in ("function", "value"):
+                    yield Entry("route", method, path, clue.file, clue.lines[0], clue.node, _functions([lead], values))
+            continue
+        if path is None or by_method == (name == "default"):
+            continue
+        method = name if by_method else clue.data.get("method", "ANY")
+        yield Entry("route", method, path, clue.file, clue.lines[0], clue.node, _functions(clue.leads, values))
+
+
+def _routed(noted, values):
+    """
+    List the routes on routers, with the paths those are put at.
+
+    Parameters
+    ----------
+    noted : dict of str to list of rules.clues.Kept
+        Everything noted, by what it is.
+    values : dict
+        As in `_functions`.
+
+    Yields
+    ------
+    Entry
+        A route each, once for each full path.
+    """
+    mounts = Mounts(noted)
+    for clue in noted.get("route", ()):
+        on, leads = mounts.split(clue)
+        if on is None:
+            continue
+        before, runs = leads[: clue.data["before"]], leads[clue.data["before"] :]
+        method = "ANY" if clue.data["method"] == "ALL" else clue.data["method"]
+        for path in mounts.paths(on, clue.data["path"]):
+            functions = _functions(runs, values), _functions(before, values)
+            yield Entry("route", method, path, clue.file, clue.lines[0], clue.node, *functions)

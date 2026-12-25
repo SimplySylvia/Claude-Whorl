@@ -11,6 +11,7 @@
 | `join/` | Where a call leads, which file an import means, and the kind of each loop |
 | `store/` | That an update gives the same map as starting from nothing |
 | `layout/` | What is on each picture, from the front page to a loop, and where |
+| `entries/` | Each way to set up a web route, and its full path |
 | `machines/` | What the States view lists, why, and what it leaves out |
 | `serve/` | What each of Claude's tools answers, what they refuse to keep, and the messages of MCP |
 | `session/` | Which findings count as new, and what the hooks say about them |

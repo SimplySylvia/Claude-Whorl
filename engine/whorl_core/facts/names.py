@@ -2,7 +2,7 @@
 
 import re
 
-from .syntax import called, dotted, field, is_awaited, text, unquoted, unwrapped
+from .syntax import called, dotted, field, given, is_awaited, text, unquoted, unwrapped
 
 NAMED_BY = {"variable_declarator": "name", "public_field_definition": "name", "pair": "key", "assignment_expression": "left"}
 """Where the name is, for a function that is the value of something."""
@@ -96,14 +96,36 @@ def _handed_to(call):
     -------
     str
         The name of the constant that keeps the result, as in ``const save = useCallback(() => …)``. Otherwise, the last
-        name of the call, in angle brackets.
+        name of the call, in angle brackets. ``const app = new Hono().get("/", () => …)`` keeps the app and not the function.
     """
-    kept, to = call.parent, dotted(called(call)).split(".")[-1]
-    if kept is not None and kept.type == "variable_declarator" and not is_awaited(call) and not CALLS_BACK.search(to):
+    kept, what = call.parent, dotted(called(call))
+    to, first = what.split(".")[-1], given(call)[0]
+    later = CALLS_BACK.search(to) or (what.startswith("?") and first.type in ("string", "template_string"))
+    if kept is not None and kept.type == "variable_declarator" and not is_awaited(call) and not later:
         name = kept.child_by_field_name("name")
         if name.type == "identifier":
             return text(name)
     return f"<{to}>"
+
+
+def made_from(value):
+    """
+    Find the one function that a value is made from, as in ``handled(async (req) => …)``.
+
+    Parameters
+    ----------
+    value : tree_sitter.Node
+        The value.
+
+    Returns
+    -------
+    tree_sitter.Node or None
+        The function. None when the value isn't a call, or is handed no function or several.
+    """
+    if value.type != "call_expression" or CALLS_BACK.search(dotted(called(value)).split(".")[-1]):
+        return None
+    handed = [part for part in given(value) if part.type in ("arrow_function", "function_expression")]
+    return handed[0] if len(handed) == 1 else None
 
 
 def _key(name):

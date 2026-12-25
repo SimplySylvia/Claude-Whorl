@@ -3,13 +3,13 @@
 from .blocks import loop_blocks
 from .classes import read_class
 from .modules import names_in, read_export, read_import
-from .names import class_name, is_key, key_name, own_name
+from .names import class_name, is_key, key_name, made_from, own_name
 from .notes import read_note
 from .seen import Seen
 from .syntax import called, dotted, is_awaited, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 9
+VERSION = 10
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -88,13 +88,15 @@ class _Reader:
         The same for each call.
     calls : dict of str to list of tuple of (int, tree_sitter.Node)
         The calls of each function, with their numbers.
+    kept : dict of int to str
+        The full name of each function that a field of a class or an object keeps the wrapped form of, by its node's id.
     """
 
     def __init__(self, root):
         self.root = root
         self.functions, self.lines, self.places = {}, {}, []
         self.imports, self.passed_on, self.exports = [], [], {}
-        self.repeats, self.classes = {}, {}
+        self.repeats, self.classes, self.kept = {}, {}, {}
         self.notes, self.note_lines = [], []
         self.loops, self.numbers, self.call_numbers, self.calls = [], {}, {}, {}
 
@@ -163,7 +165,7 @@ class _Reader:
         Returns
         -------
         clues : list of dict
-            What each saw: ``rule``, ``function``, ``loop`` and ``data``.
+            What each saw: ``rule``, ``function``, ``loop``, ``data`` and ``names``.
         lines : list of list of int
             The lines each is about.
         """
@@ -172,7 +174,7 @@ class _Reader:
         clues, lines = [], []
         for rule, look in looks.items():
             for clue in look(seen):
-                clues.append({"rule": rule, "function": clue.function, "loop": clue.loop, "data": clue.data})
+                clues.append({"rule": rule, "function": clue.function, "loop": clue.loop, "data": clue.data, "names": clue.names})
                 lines.append(list(clue.lines))
         return clues, lines
 
@@ -198,6 +200,9 @@ class _Reader:
         """
         kind = node.type
         if kind in FUNCTIONS:
+            if node.id in self.kept:
+                function = self._add(self.kept[node.id], node, loop)
+                return function, function + "/", None
             if kind.endswith("_declaration"):  # the key of an object or a class isn't a name the code around it can use
                 self.functions[function]["names"].append(own_name(node))
             name = own_name(node)
@@ -215,6 +220,8 @@ class _Reader:
             if value is not None and value.type == "object":
                 return function, f"{prefix}{key_name(node)}.", loop
             if value is not None and value.type not in FUNCTIONS:
+                if (made := made_from(value)) is not None:  # static show = handled(async (req) => …)
+                    self.kept[made.id] = prefix + key_name(node)
                 return function, prefix[:-1] + "/", loop
         elif kind == "variable_declarator":
             names = names_in(node.child_by_field_name("name"))
