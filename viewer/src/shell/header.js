@@ -102,7 +102,7 @@ function drawContext(gr) {
     via = G[S.from?.g]?.nodes.find(n => n.id === S.from.n),
     parts = [`<span>${!S.mobile && gr.lens ? layerName(gr) : ''}</span>`];
   if (gr.note) parts.push(`<span>${esc(gr.note)}</span>`);
-  if (gr.seed) parts.push(`<span>seeded from ${esc(gr.seed)}</span>`);
+  if (gr.seed) parts.push(`<span>${gr.lens === 'index' ? '' : 'seeded from '}${esc(gr.seed)}</span>`);
   if (parents.length > 1) {
     parts.push(`<span>shared by ${parents.length}:</span>`);
     for (const p of parents)

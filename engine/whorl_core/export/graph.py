@@ -6,6 +6,7 @@ from ..layout.contents import drawn_in
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
 from ..layout.places import draw_places
+from ..machines.picture import draw_machines
 from ..source.commits import is_edited, newest_commit
 
 
@@ -28,7 +29,7 @@ def build_graph(db, root):
     loops = list(_loops(db))
     functions, name = _functions(db, loops), app_name(root)
     places = draw_places(db, name, [picture["graph"]["id"].removeprefix("fn-") for picture in functions])
-    pictures = [*places, *functions, *loops]
+    pictures = [*places, *functions, *loops, *draw_machines(db, functions)]
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
     files = sorted({picture["graph"]["file"] for picture in functions})
     return {

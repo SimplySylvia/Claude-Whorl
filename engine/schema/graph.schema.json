@@ -117,7 +117,33 @@
         },
         "icon": { "type": "string" },
         "logo": { "type": "string" },
-        "same_as": { "$ref": "#/$defs/nodeId", "description": "The same code on another picture." }
+        "same_as": { "$ref": "#/$defs/nodeId", "description": "The same code on another picture." },
+        "candidate": {
+          "type": "object",
+          "description": "For a box on the States index: a value that acts as a state, and what the code does with it.",
+          "additionalProperties": false,
+          "required": ["score", "why", "at", "states", "uses"],
+          "properties": {
+            "score": { "type": "integer", "minimum": 3, "description": "5 or more is a state machine, 3 or 4 a possible one." },
+            "why": { "type": "string" },
+            "at": { "type": "string", "description": "Where it is made, as file:line." },
+            "states": { "type": "array", "items": { "type": "string" }, "description": "Its names. For flags, the flags." },
+            "uses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["at", "does"],
+                "properties": {
+                  "at": { "type": "string" },
+                  "does": { "enum": ["sets", "compares"] },
+                  "state": { "type": "string", "description": "Left out when it is set to anything else than a fixed name." },
+                  "node": { "$ref": "#/$defs/nodeId", "description": "The box that shows the line." }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "edge": {

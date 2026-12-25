@@ -6,6 +6,8 @@ import pkgutil
 import re
 from pathlib import Path
 
+from ..machines import look as states
+
 RULE_FILE = re.compile(r"wh\d{3}[a-z]?")
 """What the file of a rule is called."""
 
@@ -37,10 +39,13 @@ def _find():
 RULES = _find()
 """Every rule, by id."""
 
-LOOKS = {rule.id: rule.look for rule in RULES if rule.look}
-"""What each rule does with a file while it is read, for the rules that need it."""
+LOOKS = {**{rule.id: rule.look for rule in RULES if rule.look}, states.NOTED_AS: states.look}
+"""What each rule does with a file while it is read, for the rules that need it. The States view needs one too."""
+
+HERE = (Path(__file__).parent, Path(states.__file__).parent)
+"""The folders whose code looks at files."""
 
 VERSION = hashlib.sha256(
-    b"\0".join(file.read_bytes().replace(b"\r\n", b"\n") for file in sorted(Path(__file__).parent.glob("*.py")))
+    b"\0".join(file.read_bytes().replace(b"\r\n", b"\n") for folder in HERE for file in sorted(folder.glob("*.py")))
 ).hexdigest()[:8]
 """Changes when the code of the rules does, so that nothing an older one saw is used."""
