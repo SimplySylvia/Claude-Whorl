@@ -1,0 +1,200 @@
+"""What the rules about statuses have in common: which names a type gives, and where it is written down."""
+
+import re
+
+from ..facts.syntax import text, unquoted, unwrapped
+
+NOTHING = ("null", "undefined")
+"""What a type may allow beside its names."""
+
+FROM_CONSTANT = re.compile(
+    r"z\.(?:infer|output)<\s*typeof\s+(\w+)\s*>|\(?\s*typeof\s+(\w+)\s*\)?\s*\[\s*(?:number|keyof\s+typeof\s+\w+)\s*\]"
+)
+"""A type made from a constant: ``z.infer<typeof Status>``, or ``(typeof STATUSES)[number]``."""
+
+
+def declared(root):
+    """
+    List the types of a file that give a fixed set of names.
+
+    Parameters
+    ----------
+    root : tree_sitter.Node
+        The top of the file.
+
+    Yields
+    ------
+    tuple of (str, list of str or str, int)
+        The type's name, the names it gives, and its line. An ``enum`` and a constant object ``as const`` give names such as
+        ``Status.Paid``. A type such as ``"paid" | "open"``, a constant list ``as const`` and a ``z.enum`` give ``"paid"``, with
+        the quotes, and so does ``{ kind: "paid" } | { kind: "open" }``. For a type made from a constant, the constant's name is
+        there in place of the names.
+    """
+    for node in root.named_children:
+        if node.type == "export_statement":
+            node = node.child_by_field_name("declaration")
+        if node is None:
+            continue
+        found = []
+        if node.type == "type_alias_declaration":
+            value = node.child_by_field_name("value")
+            made = FROM_CONSTANT.fullmatch(text(value))
+            found = [(node, (made[1] or made[2]) if made else choices(value) or _tags(value))]
+        elif node.type == "enum_declaration":
+            found = [(node, _members(node))]
+        elif node.type == "lexical_declaration":
+            found = [(part, _constant(part)) for part in node.named_children if part.type == "variable_declarator"]
+        for part, gives in found:
+            if gives and (isinstance(gives, str) or len(gives) > 1):
+                yield text(part.child_by_field_name("name")), gives, part.start_point.row + 1
+
+
+def choices(stated):
+    """
+    List the texts that a type allows.
+
+    Parameters
+    ----------
+    stated : tree_sitter.Node
+        The type.
+
+    Returns
+    -------
+    list of str or None
+        Each in double quotes, in the order of the code. None when the type allows anything else, apart from nothing at all.
+    """
+    found, waiting = [], [stated]
+    while waiting:
+        node = waiting.pop()
+        if node.type in ("union_type", "parenthesized_type", "type_annotation"):
+            waiting.extend(reversed(node.named_children))
+        elif node.type == "literal_type" and node.named_children and node.named_children[0].type == "string":
+            found.append(f'"{unquoted(node.named_children[0])}"')
+        elif node.type != "comment" and text(node) not in NOTHING:
+            return None
+    return found
+
+
+def named(value):
+    """
+    Read a value as one of the names of a type.
+
+    Parameters
+    ----------
+    value : tree_sitter.Node
+        The value.
+
+    Returns
+    -------
+    str or None
+        Such as ``"paid"`` or ``Status.Paid``. None when it is something else.
+    """
+    value = unwrapped(value)
+    if value.type == "string":
+        return f'"{unquoted(value)}"'
+    if value.type == "member_expression" and value.child_by_field_name("object").type == "identifier":
+        return text(value).replace("?", "")
+    return None
+
+
+def _tags(stated):
+    """
+    List the names that tell the shapes of a type apart.
+
+    Parameters
+    ----------
+    stated : tree_sitter.Node
+        The type.
+
+    Returns
+    -------
+    list of str or None
+        Such as ``"paid"`` and ``"open"`` for ``{ kind: "paid" } | { kind: "open" }``. None when a shape is written elsewhere,
+        or when no field has a name in every shape.
+    """
+    shapes, waiting = [], [stated]
+    while waiting:
+        node = waiting.pop()
+        if node.type in ("union_type", "parenthesized_type"):
+            waiting.extend(reversed(node.named_children))
+        elif node.type == "object_type":
+            fields = [part for part in node.named_children if part.type == "property_signature"]
+            fields = [(text(part.child_by_field_name("name")), part.child_by_field_name("type")) for part in fields]
+            shapes.append({name: choices(kind) for name, kind in fields if kind is not None})
+        elif node.type != "comment":
+            return None
+    for name in shapes[0] if len(shapes) > 1 else ():
+        if all(shape.get(name) for shape in shapes):
+            return list(dict.fromkeys(state for shape in shapes for state in shape[name]))
+    return None
+
+
+def _members(node):
+    """
+    List the members of an ``enum``.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        The enum.
+
+    Returns
+    -------
+    list of str
+        Such as ``Status.Paid``.
+    """
+    parts = node.child_by_field_name("body").named_children
+    parts = [part.child_by_field_name("name") if part.type == "enum_assignment" else part for part in parts]
+    return [f"{text(node.child_by_field_name('name'))}.{text(part)}" for part in parts if part.type == "property_identifier"]
+
+
+def _constant(node):
+    """
+    List the names that a constant gives.
+
+    Parameters
+    ----------
+    node : tree_sitter.Node
+        A part of a declaration.
+
+    Returns
+    -------
+    list of str or None
+        Such as ``Status.Paid`` for ``{ Paid: "paid" } as const``, and ``"paid"`` for ``["paid"] as const`` and for
+        ``z.enum(["paid"])``. None when it is something else.
+    """
+    name, value = node.child_by_field_name("name"), node.child_by_field_name("value")
+    if value is None or name.type != "identifier":
+        return None
+    if value.type == "call_expression" and text(value.child_by_field_name("function")) == "z.enum":
+        made = value.child_by_field_name("arguments").named_children[:1]
+        return _texts(made[0]) if made else None
+    if value.type != "as_expression" or not text(value).endswith("const"):
+        return None
+    made = unwrapped(value)
+    if made.type != "object":
+        return _texts(made)
+    pairs = [part for part in made.named_children if part.type != "comment"]
+    if any(pair.type != "pair" or pair.child_by_field_name("value").type not in ("string", "number") for pair in pairs):
+        return None
+    return [f"{text(name)}.{text(pair.child_by_field_name('key'))}" for pair in pairs]
+
+
+def _texts(made):
+    """
+    List the texts of a list.
+
+    Parameters
+    ----------
+    made : tree_sitter.Node
+        A value.
+
+    Returns
+    -------
+    list of str or None
+        Each in double quotes. None when it isn't a list, or has anything else.
+    """
+    parts = [part for part in made.named_children if part.type != "comment"]
+    if made.type != "array" or any(part.type != "string" for part in parts):
+        return None
+    return [f'"{unquoted(part)}"' for part in parts]

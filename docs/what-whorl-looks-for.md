@@ -41,6 +41,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | **Statuses and flags** | | |
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
 | [WH031](#wh031) | Flags that contradict each other | High |
+| [WH036](#wh036) | Branch that forgets a status | Medium |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -433,6 +434,33 @@ export function useChat() {
 
 **Left alone:** a function that looks at the other flag anywhere, and pairs that only two places set together.
 
+<a id="wh036"></a>
+
+### WH036: Branch that forgets a status
+
+A `switch` or an `if` gives a value for three or more of a type's statuses. For the ones it leaves out, the function ends without a value, or a
+variable never gets one. Here a refunded order has no label.
+
+```ts
+type OrderStatus = 'open' | 'paid' | 'shipped' | 'refunded'
+
+export function label(status: OrderStatus) {
+  switch (status) {
+    case 'open':
+      return 'Waiting for payment'
+    case 'paid':
+      return 'Paid'
+    case 'shipped':
+      return 'On its way'
+  }
+}
+```
+
+The statuses can come from a type, an `enum`, a constant list or a `z.enum`, in any file.
+
+**Left alone:** a branch with a `default` or an `else`, one that only does things and gives no value, and one where the function mentions the
+status somewhere else.
+
 ## Code that does nothing
 
 <a id="wh004"></a>
@@ -496,7 +524,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 1, next** | A status that is misspelled or unknown, a branch that forgets one, and a status typed as plain text |
+| **Phase 1, next** | A status that is misspelled or unknown, and a status typed as plain text |
 | **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
