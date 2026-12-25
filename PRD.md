@@ -540,7 +540,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 2. `join`, with recorded dependencies: functions, calls (static, plus labelled unresolved dynamic), loops with basic blocks; loop identity records; SQLite store with `graph_rev`.
 3. `layout`: Function and Loop pictures laid out in code order. The engine gives each box a column and a row. The viewer routes the wires when a picture is first shown, because the paths depend on the screen, the text sizes and the lens.
 4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures. Rules are found by their files, and a team sets them in `.whorl/config.toml`. `docs/what-whorl-looks-for.md` describes each one for the people who use Whorl. (Steps 1 to 4 are built.)
-5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet). (WH030 and WH031 are built.)
+5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet). (WH030, WH031 and WH036 are built.)
 6. `export` to `graph.json` and `findings.json`, with a front page of folders and files; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.

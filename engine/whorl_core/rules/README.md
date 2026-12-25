@@ -19,6 +19,7 @@
 | [`promises.py`](promises.py) | Which lists are short, and which connections take one thing at a time |
 | [`retries.py`](retries.py) | What the rules about trying again have in common |
 | [`slow.py`](slow.py) | Tells which calls reach outside the program, by their names |
+| [`states.py`](states.py) | What the rules about statuses have in common: the names a type gives |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
 | [`wh002.py`](wh002.py) | A loop whose condition nothing can change |
 | [`wh003.py`](wh003.py) | A loop that changes the list it goes over |
@@ -41,6 +42,7 @@
 | [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
 | [`wh030.py`](wh030.py) | True/false flags that together say one thing |
 | [`wh031.py`](wh031.py) | A place that turns on one flag of a pair and forgets the other |
+| [`wh036.py`](wh036.py) | A branch that gives a value for most of a type's statuses, and none for the rest |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.
