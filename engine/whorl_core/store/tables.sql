@@ -6,7 +6,7 @@ CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) WITHOUT ROWID;
 CREATE TABLE files (
   path TEXT PRIMARY KEY,
   blob TEXT NOT NULL,
-  kind TEXT NOT NULL,              -- ts, tsx, or settings for package.json and tsconfig.json
+  kind TEXT NOT NULL,              -- ts, tsx, or settings for package.json, tsconfig.json, Dockerfile and such
   broken INTEGER NOT NULL          -- 1 when some of it couldn't be read
 ) WITHOUT ROWID;
 

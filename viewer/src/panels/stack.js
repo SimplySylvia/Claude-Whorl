@@ -110,6 +110,10 @@ const unique = list => [...new Set(list)];
  */
 const logoSlot = logo => (logo ? logoTag(logo) : '<span class="lgt none"></span>');
 
+/** Where the facts of a real map come from. */
+const FOUND_IN =
+  'From the settings files in the repo (package.json, Dockerfile and the like) and the packages the code calls. A service that Whorl doesn’t know, or that is called by its address alone, isn’t shown. Logos: Simple Icons (CC0); marks belong to their owners.';
+
 /** Draw the tab. */
 export function drawStack() {
   if (!G.system) {
@@ -130,7 +134,7 @@ export function drawStack() {
       : '<p class="note">Pick a box to see the stack of that part of the codebase. Below is the whole system.</p>') +
     `<p class="slab">Whole system · ${esc(G.system.title)}</p>` +
     [totals(items), versionDrift(items), categories(items), externalServices(), reposRead()].join('') +
-    '<p class="note">From the manifests and lockfiles in each repo the indexer is given (package.json, go.mod, pyproject.toml, Terraform), joined by service name; hosting comes from production service tags. Services seen only in traces show up without a repo. Logos: Simple Icons (CC0); marks belong to their owners.</p>';
+    (SAMPLE ? '<p class="note">From the manifests and lockfiles in each repo the indexer is given (package.json, go.mod, pyproject.toml, Terraform), joined by service name; hosting comes from production service tags. Services seen only in traces show up without a repo. Logos: Simple Icons (CC0); marks belong to their owners.</p>' : `<p class="note">${FOUND_IN}</p>`);
   $('pStack')
     .querySelectorAll('[data-sgo]')
     .forEach(b => (b.onclick = () => showService(b.dataset.sgo)));

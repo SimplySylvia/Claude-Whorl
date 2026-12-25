@@ -11,6 +11,7 @@ from ..layout.places import draw_places
 from ..machines.picture import draw_machines
 from ..source.commits import is_edited, newest_commit
 from ..store.drawings import keep_drawings, kept_drawings
+from ..system.draw import draw_system, put_folders_in
 
 
 def build_graph(db, root):
@@ -34,9 +35,13 @@ def build_graph(db, root):
     functions, name = _functions(db, loops, revision), app_name(root)
     drawn = [picture["graph"]["id"].removeprefix("fn-") for picture in functions]
     flows = draw_flows(db, owners(db), set(drawn))
-    ways_in, lists = draw_lists(flows)
+    system, app_lists, others = draw_system(db, root, name, flows)
+    ways_in, lists = draw_lists(others)
     places = draw_places(db, name, drawn, ways_in)
-    pictures = [*places, *lists, *(picture for _, picture in flows), *functions, *loops, *draw_machines(db, functions)]
+    if system and places:
+        [count] = db.execute("SELECT count(*) FROM files WHERE kind != 'settings'").fetchone()
+        put_folders_in(system, places, count)
+    pictures = [*([system] if system else []), *places, *app_lists, *lists, *(picture for _, picture in flows), *functions, *loops, *draw_machines(db, functions)]
     files = sorted({picture["graph"]["file"] for picture in functions})
     return {
         "schema_version": 1,
@@ -83,13 +88,16 @@ def app_name(root):
     Returns
     -------
     str
-        The name in its package.json, which is the same in every copy of the repo. Without one, the folder's name.
+        The name in its package.json, which is the same in every copy of the repo: ``acme`` for ``@acme/root``. Without one,
+        and when it is only ``root``, the folder's name.
     """
     try:
         name = json.loads((root / "package.json").read_text(encoding="utf-8")).get("name")
     except (OSError, ValueError, AttributeError):
         name = None
-    return name if name and isinstance(name, str) else root.name
+    if not name or not isinstance(name, str) or name == "root":
+        return root.name
+    return name.removeprefix("@").removesuffix("/root") if name.endswith("/root") else name
 
 
 def _functions(db, loops, revision):

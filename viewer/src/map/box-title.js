@@ -76,8 +76,11 @@ function farTitle(n, gr) {
   const capitals = (n.label.match(/[A-Z_]/g) || []).length / n.label.length,
     top = centre(n).y - BOX_H / 2;
   let size, lines;
+  // The name of a product, such as ClickHouse, stays whole.
+  const whole = ['db', 'ext', 'queue'].includes(n.kind) && /^\w+$/.test(n.label) ? [[19, 1]] : [];
   for (const [tryout, rows] of [
     [26, 1],
+    ...whole,
     [23, 2],
     [22, 2],
     [18, 3],

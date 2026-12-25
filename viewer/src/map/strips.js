@@ -339,7 +339,7 @@ function farChips(n, gr, mark) {
   if (inLoop(gr, n)) chips.push({ cl: '', t: '↻' });
   if (SMW[k] || (S.cur === 'system' && SMSYS[n.id])) chips.push({ cl: 'sm', t: '◆' });
   if (inside != null) chips.push({ cl: '', t: `▸${inside}` });
-  if (tech) chips.push({ cl: 'tech', t: tech.s[0].split(' · ')[0].replace(/ \d.*$/, '') });
+  if (tech?.s.length) chips.push({ cl: 'tech', t: tech.s[0].split(' · ')[0].replace(/ \d.*$/, '') });
   else if (!chips.length) chips.push({ cl: 'kind', t: kindBadge(n, gr) });
   return chips;
 }

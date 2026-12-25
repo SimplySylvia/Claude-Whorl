@@ -73,8 +73,11 @@ const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', s
 const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
 /** The tables' name for the kinds of wire that differ. */
 const EDGE_KIND = { http_call: 'http', async_call: 'async' };
-/** What a picture of flows is called where the layers are named after folders and files. */
-const NAMES = { flow: 'Flow', 'flows-index': 'Flows' };
+/** What a picture is called when that isn't its layer's name, which comes from the picture at the top of the map. */
+const NAMES = {
+  system: { folder: 'Folder', file: 'File', 'flows-index': 'Flows' },
+  folder: { flow: 'Flow', 'flows-index': 'Flows' },
+};
 /** The lens each kind of picture is. The others are part of the logic map. */
 const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
 
@@ -125,7 +128,7 @@ export function load(graph, findings) {
  *     `G`.
  */
 function pictures(graph) {
-  const G = {}, names = graph.graphs[0]?.kind === 'system' ? {} : NAMES, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
+  const G = {}, names = NAMES[graph.graphs[0]?.kind] ?? NAMES.folder, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
   for (const g of graph.graphs) {
     const m = machines[g.id];
     G[g.id] = tidy({

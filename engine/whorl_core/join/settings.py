@@ -30,7 +30,7 @@ class Settings:
     """
 
     def __init__(self, texts):
-        self._read = {path: _parse(text) for path, text in sorted(texts.items())}
+        self._read = {path: parse_settings(text) for path, text in sorted(texts.items())}
         self.packages, self.aliases = {}, {}
         for path, said in self._read.items():
             if posixpath.basename(path) == "package.json" and isinstance(said.get("name"), str):
@@ -137,7 +137,7 @@ def split_package(spec):
     return "/".join(parts[:size]), "/".join(parts[size:])
 
 
-def _parse(text):
+def parse_settings(text):
     """
     Read JSON that may have comments and trailing commas, as these files do.
 

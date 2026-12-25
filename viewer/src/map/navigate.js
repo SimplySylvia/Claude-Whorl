@@ -107,15 +107,17 @@ export function setGraph(id, o = {}) {
  * ----------
  * nid : string
  *     Id of a box on the current picture. A box with nothing inside does nothing.
+ * into : string, optional
+ *     Id of the picture to go to, when the box opens more than one. By default the first.
  *
  * Notes
  * -----
  * The camera dives into the box while the rest fades, and a veil in the box's colour covers the change.
  */
-export function enter(nid) {
+export function enter(nid, into) {
   const n = graphOf(S.cur).nodes.find(m => m.id === nid);
   if (!n || !kids(n).length || busy) return;
-  const target = kids(n)[0];
+  const target = into ?? kids(n)[0];
   const go = () => setGraph(target, { how: 'in', trail: [...S.trail, target], from: { g: S.cur, n: nid } });
   if (reducedMotion) {
     go();

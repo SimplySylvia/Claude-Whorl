@@ -84,7 +84,7 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 | L2 Function | A function or handler, each loop inside drawn as a ring | Calls (static, plus labelled unresolved dynamic calls) | Recursion, call cycles, loop rings |
 | L3 Loop | Basic blocks of one loop; everything else collapsed to enter and exit | Branch, back-edge, early exit, throw | for, while, retry and pagination loops |
 
-**Folders and files are a second way in.** Until Phase 2 draws System, a repo's map starts with its folders at L0 and its files at L1, which every repo has. Three boxes above the folders lead to the flows: web routes by their path, queue workers and timed jobs. A wire between two of them counts the calls. Every function is reached this way. Once System exists, the map starts there, and the folders stay one click away.
+**Folders and files are a second way in.** The map starts with System, and each app there opens its lists of flows (web routes by their path, queue workers, timed jobs) and its folder. One more box leads to all folders at L0 and their files at L1, so every function is reached. A wire between two of them counts the calls. A repo with no app in it, such as a library, starts with its folders. Flows that no app reaches have their lists there.
 
 **Platform sits above L0.** It is stored as `platform`, so L0 to L3 keep their numbers in the schema and the rules. A service that can't be matched to a resource stays on the map with "where does this run?".
 
@@ -563,7 +563,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 1. Entry-point detectors. First the ones that 13 open-source repos use most: web routes of Next.js, Express, Hono and NestJS; queue workers of Bull, BullMQ, NestJS, Inngest and Trigger.dev; timed jobs. Built, in `engine/whorl_core/entries/`; `whorl entries` lists them.
 2. Flow builder: one flow per entry point, notable steps only, roll-ups, multi-parent breadcrumbs. Built, in `engine/whorl_core/flows/`. At most eight steps, five to a row. The steps there is no room for are counted. Calls that stay inside the app aren't, and neither is what runs only when something fails.
 3. `layout.json` for System and Flow: fixed places, free spot beside neighbours for a new box.
-4. System builder: deployable units from package and deploy manifests, externals from SDK imports, repos as System-layer modules, tech stack from lockfiles.
+4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles and calls from one app to another are still to come.
 5. Async edges on constant topics and keys; event-loop detection.
 6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data.
 7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code.

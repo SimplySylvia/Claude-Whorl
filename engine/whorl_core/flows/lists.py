@@ -15,7 +15,7 @@ MORE = ("flow", "with the same start")
 """What a box says that leads to the rest of a long list."""
 
 
-def draw_lists(flows):
+def draw_lists(flows, app=None):
     """
     Draw the lists.
 
@@ -23,11 +23,13 @@ def draw_lists(flows):
     ----------
     flows : list of tuple of (entries.find.Entry, dict)
         Every entry and its picture.
+    app : tuple of (str, str), optional
+        For the lists of one of several apps: how their ids start, and the app's name.
 
     Returns
     -------
     ways_in : list of layout.sheets.Thing
-        A box for each list, to put on the front page.
+        A box for each list, to put on the front page or on the app's.
     pictures : list of dict
         The lists.
     """
@@ -36,6 +38,8 @@ def draw_lists(flows):
         mine = [(entry, picture) for entry, picture in flows if entry.kind == kind]
         if not mine:
             continue
+        if app:
+            name, title = f"{app[0]}-{name}", f"{title} · {app[1]}" if app[1] else title
         box = {"kind": "flow", "label": title, "sub": counted(len(mine), word), "opens": [name]}
         ways_in.append(Thing(f"\0{name}", 0, box))
         if kind == "route":

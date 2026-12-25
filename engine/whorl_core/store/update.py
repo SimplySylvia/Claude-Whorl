@@ -13,12 +13,12 @@ from ..join.recursion import circles
 from ..join.settings import Settings
 from ..own_folder import make_own_folder
 from ..rules.registry import VERSION as LOOKING
-from ..source.files import language, map_files
+from ..source.files import SETTINGS, language, map_files
 from ..source.scan import Facts
 from .words import make_tables, read_all
 from .write import add_file, remove_file, write_circles
 
-FORM = 10
+FORM = 11
 """Raise this when the tables change."""
 
 MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}.{layout.VERSION}"
@@ -78,7 +78,7 @@ def update(root, tell, place=None):
         named = db.execute("SELECT 1 FROM meta WHERE key = 'graph_rev'").fetchone()
         if not changed and named:  # a new store gets its name even when there is no code
             return Update(db, 0, 0)
-        paths = Settings({path: _text(root / path) for path in settings})
+        paths = Settings({path: _text(root / path) for path in settings if SETTINGS.fullmatch(path.rpartition("/")[2])})
         same = db.execute("SELECT value FROM meta WHERE key = 'settings'").fetchone() == (paths.digest(),)
         stale = _stale(db, changed) & code.keys() if same else set(code)
         for path in changed | stale:

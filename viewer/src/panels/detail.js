@@ -2,7 +2,7 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { F, G, MARKS, RULES } from '../data/index.js';
+import { F, G, MARKS, RULES, SAMPLE } from '../data/index.js';
 import { logoTag } from '../map/icons.js';
 import { severityIcon } from '../map/severity.js';
 import {
@@ -15,7 +15,7 @@ import {
   status,
   visible,
 } from '../model/findings.js';
-import { graphOf, graphsUnder, kids, layerName, parentsOf } from '../model/graph.js';
+import { graphOf, graphsUnder, kids, layerName, openings, parentsOf } from '../model/graph.js';
 import { LANGUAGES, LANGUAGE_LOGOS, logoFor, techOf } from '../model/tech.js';
 import { boxFacts } from './box-detail.js';
 import { runtimeEvidence } from './runtime.js';
@@ -271,7 +271,9 @@ function boxDetail(n) {
   return `<h2>${esc(n.label)}</h2><p class="meta">${esc(S.cur)}#${esc(n.id)}${n.sub ? ' · ' + esc(n.sub) : ''}${n.lines ? ' · lines ' + n.lines.join(', ') : ''}${n.mod ? ' · ' + esc(n.mod) : ''}</p>
    <p>${d.length ? `In ${d.length} finding${d.length > 1 ? 's' : ''} at this layer: ` + d.map(x => `<button class="cite" data-f="${x.id}">${esc(x.title)}</button>`).join(', ') + '.' : 'No finding at this layer.'}${r ? ` Beneath it: ${r.high} high, ${r.med} medium.` : ''}</p>
    ${techCard(n)}${ps.length > 1 ? `<p class="note">Its flow is shared by ${ps.length} systems.</p>` : ''}${boxFacts(S.cur, n)}
-   <div class="acts">${kids(n).length ? `<button class="go" data-enter="${esc(n.id)}">Open ${esc(G[kids(n)[0]].title)}</button>` : ''}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
+   <div class="acts">${openings(n)
+     .map(id => `<button class="go" data-enter="${esc(n.id)}" data-into="${esc(id)}">Open ${esc(G[id].title)}</button>`)
+     .join('')}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
 }
 
 /**
@@ -291,7 +293,7 @@ function techCard(n) {
   const t = techOf(S.cur, n);
   if (!t) return '';
   const L = LANGUAGES[t.l];
-  return `<div class="techs"><h3>Tech stack</h3><p class="meta">${LANGUAGE_LOGOS[t.l] ? logoTag(LANGUAGE_LOGOS[t.l]) : `<span class="ldot" style="background:${L[1]}"></span>`}${esc(L[0])} · ${esc(t.rt)}</p><ul class="tlist">${t.s.map(x => `<li>${logoFor(x) ? logoTag(logoFor(x)) : '<span class="lgt none"></span>'}${esc(x)}</li>`).join('')}</ul><p class="note">From the lockfiles and manifests the indexer reads (package.json, go.mod, pyproject.toml) and, for runtime and hosting, from Datadog service tags. <button class="linkb" data-itab="stack">Whole stack, across repos →</button></p></div>`;
+  return `<div class="techs"><h3>Tech stack</h3><p class="meta">${LANGUAGE_LOGOS[t.l] ? logoTag(LANGUAGE_LOGOS[t.l]) : `<span class="ldot" style="background:${L[1]}"></span>`}${esc(L[0])} · ${esc(t.rt)}</p><ul class="tlist">${t.s.map(x => `<li>${logoFor(x) ? logoTag(logoFor(x)) : '<span class="lgt none"></span>'}${esc(x)}</li>`).join('')}</ul><p class="note">${SAMPLE ? 'From the lockfiles and manifests the indexer reads (package.json, go.mod, pyproject.toml) and, for runtime and hosting, from Datadog service tags.' : 'From the settings files in the repo and the packages the code calls.'} <button class="linkb" data-itab="stack">Whole stack, across repos →</button></p></div>`;
 }
 
 /**

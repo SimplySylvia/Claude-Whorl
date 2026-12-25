@@ -120,8 +120,8 @@ function drawContext(gr) {
       );
     if (shown.length < parents.length) parts.push(`<span>and ${parents.length - shown.length} more</span>`);
   }
-  if (via?.flows?.length > 1 && gr.layer === 1) {
-    parts.push(`<span>flows from ${esc(via.label)}:</span>`);
+  if (via?.flows?.length > 1) {
+    parts.push(`<span>${gr.name ? '' : 'flows '}from ${esc(via.label)}:</span>`);
     for (const id of via.flows)
       parts.push(`<button data-sib="${id}" aria-pressed="${id === S.cur}">${esc(G[id].title)}</button>`);
   }

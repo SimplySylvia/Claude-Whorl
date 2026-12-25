@@ -67,8 +67,8 @@ path/to/Claude-Whorl/engine/whorl open
 ```
 
 The first command connects the code into a map, runs [its rules](docs/what-whorl-looks-for.md) on it and saves both in `.whorl/`, which git ignores. The second opens
-the map in your browser. It starts with your folders and files, and a wire means that one calls the other. Double-click a box to go in,
-down to a function, a loop and its code.
+the map in your browser. It starts with your apps and what they use, such as databases, queues and outside services.
+A wire means that one calls the other. Double-click a box to go in, down to a function, a loop and its code.
 
 Keep the page open while you work, with this running in another terminal:
 
@@ -275,6 +275,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] `/whorl:map`
 - [x] `/whorl:audit`
 - [x] Each web route, queue worker and timed job as a flow, from the request to the reply
+- [x] The whole system first: your apps, and the databases, queues and services they use
 
 | Phase | What works at the end |
 |---|---|
