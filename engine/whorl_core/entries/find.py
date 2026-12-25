@@ -7,8 +7,9 @@ from ..rules.clues import clues
 from .exports import METHODS, next_path
 from .look import NOTED_AS
 from .mounts import Mounts
+from .nest import Apps
 
-TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|\.(test|spec|stories)\.")
+TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|\.(test|spec|stories|fixture)\.")
 """Files that only run while the app is tested."""
 
 DEEPEST = 10
@@ -68,7 +69,7 @@ def entries(db):
         if not TESTS.search(clue.file):
             noted.setdefault(clue.data["is"], []).append(clue)
     values = {(clue.file, clue.data["variable"]): clue.leads for clue in noted.get("value", ())}
-    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values)}
+    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values), *_answered(noted)}
     return sorted(found, key=lambda entry: (entry.path, entry.method, entry.file, entry.line))
 
 
@@ -159,3 +160,23 @@ def _routed(noted, values):
         for path in mounts.paths(on, clue.data["path"]):
             functions = _functions(runs, values), _functions(before, values)
             yield Entry("route", method, path, clue.file, clue.lines[0], clue.node, *functions)
+
+
+def _answered(noted):
+    """
+    List the routes of NestJS.
+
+    Parameters
+    ----------
+    noted : dict of str to list of rules.clues.Kept
+        Everything noted, by what it is.
+
+    Yields
+    ------
+    Entry
+        A route each, once for each full path.
+    """
+    apps = Apps(noted.get("app", ()))
+    for clue in noted.get("action", ()):
+        for path in apps.paths(clue):
+            yield Entry("route", clue.data["method"], path, clue.file, clue.lines[0], clue.node, (clue.node,))

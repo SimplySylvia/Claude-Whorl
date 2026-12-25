@@ -1,5 +1,7 @@
 """Work out which router is put on which, and so the full path of a route."""
 
+from .paths import joined
+
 DEEPEST = 10
 """How many routers may be put on one another. Only those that go round in a circle need more."""
 
@@ -108,29 +110,12 @@ class Mounts:
         list of str
             The paths, sorted. One, unless the router is put in several places.
         """
-        path = _joined(self.bases.get(router, ""), path)
+        path = joined(self.bases.get(router, ""), path)
         if router in seen or len(seen) > DEEPEST:
             return []
         found = {
             whole
             for on, start in self.above.get(router, ())
-            for whole in self.paths(on, _joined(start, path), (*seen, router))
+            for whole in self.paths(on, joined(start, path), (*seen, router))
         }
         return sorted(found) or [path]
-
-
-def _joined(start, path):
-    """
-    Put a path behind another.
-
-    Parameters
-    ----------
-    start, path : str
-        The two.
-
-    Returns
-    -------
-    str
-        The whole, with one ``/`` between the parts and none at the end.
-    """
-    return "/" + "/".join(part.strip("/") for part in (start, path) if part.strip("/"))
