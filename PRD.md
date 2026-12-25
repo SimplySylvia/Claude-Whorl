@@ -162,7 +162,7 @@ Runtime data comes from the official Datadog MCP server (core, APM and DBM tools
 
 ## Rules catalog
 
-The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog (LM012a is now WH012a), so every older doc maps one to one. WH026, WH028 and WH029 are unused and stay reserved. Syntax rules are ast-grep YAML with a must-fire and a must-not-fire fixture each; graph rules (cycles, roll-ups, cross-service, state) are Python. Any edge inferred from a dynamic string caps confidence at Low. Each rule ships a fixed "why this might be wrong" list that the viewer shows.
+The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog (LM012a is now WH012a), so every older doc maps one to one. WH026, WH028 and WH029 are unused and stay reserved. Every rule so far is Python, with a must-fire and a must-not-fire fixture; ast-grep YAML stays open for a rule that syntax alone can settle. Any edge inferred from a dynamic string caps confidence at Low. Each rule ships a fixed "why this might be wrong" list that the viewer shows.
 
 | ID | Rule | Layer | Base | Detection | Phase |
 | --- | --- | --- | --- | --- | --- |
@@ -207,9 +207,9 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH040 | Racing writers with no compare-and-set | States | High | Written from 2+ entry kinds and at least one write is not compare-and-set | 6 |
 | WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
 
-A team turns a rule off, sets its severity or keeps it out of some folders in `.whorl/config.toml`. `whorl rules` lists every rule and how it is set, and `whorl rules --off WH004` changes one. A rule is one file in `rules/`, found by its name.
+A team turns a rule off, sets its severity or keeps it out of some folders in `.whorl/config.toml`. `whorl rules` lists every rule and how it is set, and `whorl rules --off WH004` changes one. A rule is one file in `rules/`, found by its name. When it needs something the map doesn't hold, the same file says what to look for in the code.
 
-Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstream"`. A suppression with no reason does nothing, and `whorl check` says so. `whorl dismiss <id> --reason …` keeps a dismissal in `.whorl/dismissed.json` instead, with who said it. Both come under Dismissed on the map. A dismissed finding comes back when the code of its loop changes. A comment stays as long as it is there.
+Inline suppressions need a reason: `// whorl-ignore WH005: reason="cached upstream"`. A suppression with no reason does nothing, and `whorl check` says so. `whorl dismiss <id> --reason …` keeps a dismissal in `.whorl/dismissed.json` instead, with who said it. Both come under Dismissed on the map. A dismissed finding comes back when the code it is about changes. A comment stays as long as it is there.
 
 ## Architecture
 

@@ -1,8 +1,7 @@
 """Where a loop changes the list it goes over."""
 
 import pytest
-
-from whorl_core.facts import extract
+from looking import saw
 
 
 def sure(body, head="for (const a of b)"):
@@ -21,8 +20,8 @@ def sure(body, head="for (const a of b)"):
     list of bool
         One for each change.
     """
-    functions = extract(f"function f(b) {{ {head} {{ {body} }} }}".encode(), "ts")["functions"]
-    return [change["sure"] for change in functions["f"]["loops"][0]["changes"]]
+    seen = saw("WH003", f"function f(b) {{ {head} {{ {body} }} }}")
+    return [change["sure"] for clue in seen for change in clue["changes"]]
 
 
 @pytest.mark.parametrize(

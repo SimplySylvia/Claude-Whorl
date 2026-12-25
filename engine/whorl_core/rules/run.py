@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from collections import Counter
 
 from ..layout.function import draw_function
 from .dismissed import REASONS
@@ -31,12 +32,13 @@ def check(db, wanted=None, dismissed=None):
     wanted = choices({}) if wanted is None else wanted
     rules = [rule for rule in RULES if wanted[rule.id].on]
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
-    findings = [
-        _finding(db, rule, hit, wanted[rule.id].base)
-        for rule in rules
-        for hit in rule.hits(db)
-        if wanted[rule.id].covers(hit.picture["graph"]["file"])
-    ]
+    findings, times = [], Counter()
+    for rule in rules:
+        for hit in rule.hits(db):
+            if wanted[rule.id].covers(hit.picture["graph"]["file"]):
+                words = _fingerprint(db, rule.id, hit)
+                times[words] += 1
+                findings.append(_finding(db, rule, hit, wanted[rule.id].base, _id(words, times[words])))
     for finding in findings:
         said = _said(db, finding, dismissed or {})
         if said is not None:
@@ -92,12 +94,12 @@ def _said(db, finding, dismissed):
     -------
     dict or None
         ``reason``, ``note`` and ``by``, as findings.json holds them. None when nobody said anything. A note in the code
-        counts when it is on the line of a cause or the loop's first line, or right above one of them.
+        counts when it is on the line of a cause or the first line of the loop or function, or right above one of them.
     """
     if finding["id"] in dismissed:
         said = dismissed[finding["id"]]
         return {"reason": REASONS[said["reason"]], "note": said["note"], "by": said["by"]}
-    [first] = db.execute("SELECT first_line FROM loops WHERE id = ?", (finding["loop"].removeprefix("lp-"),)).fetchone()
+    first, _ = _code(db, finding["stack"][-1]["graph"])
     lines = {first, *(mark["line"] for mark in finding["marks"] if mark["kind"] == "cause")}
     file = finding["marks"][0]["file"]
     notes = db.execute("SELECT first_line, last_line, rules, reason FROM notes WHERE file = ? ORDER BY first_line", (file,))
@@ -107,7 +109,7 @@ def _said(db, finding, dismissed):
     return None
 
 
-def _finding(db, rule, hit, base):
+def _finding(db, rule, hit, base, name):
     """
     Write down one hit.
 
@@ -121,6 +123,8 @@ def _finding(db, rule, hit, base):
         Where it fires.
     base : str
         How bad the team finds it, before it is weighed.
+    name : str
+        The finding's id.
 
     Returns
     -------
@@ -129,13 +133,14 @@ def _finding(db, rule, hit, base):
     """
     file, reach = hit.picture["graph"]["file"], reach_of(hit.picture["graph"]["file"])
     cause = next(mark for mark in hit.marks if mark["kind"] == "cause")
+    here = hit.picture["graph"]["id"]
     return {
-        "id": _fingerprint(db, rule.id, hit.loop),
+        "id": name,
         "rule": rule.id,
         "title": rule.title,
         "at": f"{file}:{cause['line']}",
-        "loop": hit.picture["graph"]["id"],
-        "stack": _stack(db, hit.picture),
+        **({"loop": here} if here.startswith("lp-") else {}),
+        "stack": _stack(db, hit),
         "path": [{"node": node, "text": text} for node, text in hit.path],
         "why": hit.why,
         "confidence": hit.confidence,
@@ -148,9 +153,32 @@ def _finding(db, rule, hit, base):
     }
 
 
-def _fingerprint(db, rule, loop):
+def _code(db, picture):
     """
-    Make the id a finding keeps while its code stays the same.
+    Look up the code that a picture shows.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    picture : str
+        The picture's id.
+
+    Returns
+    -------
+    first_line : int
+        Where it starts.
+    hash : str
+        Changes when the code does, not when it moves.
+    """
+    kind, _, name = picture.partition("-")
+    table = {"lp": "loops", "fn": "nodes"}[kind]
+    return db.execute(f"SELECT first_line, hash FROM {table} WHERE id = ?", (name,)).fetchone()
+
+
+def _fingerprint(db, rule, hit):
+    """
+    Say what a finding is about, in words that stay the same while its code does.
 
     Parameters
     ----------
@@ -158,37 +186,60 @@ def _fingerprint(db, rule, loop):
         The store.
     rule : str
         The rule's id.
-    loop : str
-        The loop's id.
+    hit : rule.Hit
+        Where it fires.
+
+    Returns
+    -------
+    tuple of str
+        The rule, the picture without its layer, and a hash of the code. Moving the code doesn't change them.
+    """
+    picture = hit.picture["graph"]["id"]
+    return rule, picture.removeprefix("lp-"), hit.code or _code(db, picture)[1]
+
+
+def _id(words, time):
+    """
+    Make the id of a finding.
+
+    Parameters
+    ----------
+    words : tuple of str
+        As `_fingerprint` gives them.
+    time : int
+        How many findings have had these words so far, this one included. The same code can be in a function twice.
 
     Returns
     -------
     str
-        ``wh-`` and 12 hexadecimal digits. Moving the code doesn't change it. Changing the loop does.
+        ``wh-`` and 12 hexadecimal digits.
     """
-    [code] = db.execute("SELECT hash FROM loops WHERE id = ?", (loop,)).fetchone()
-    return "wh-" + hashlib.sha256("\0".join((rule, loop, code)).encode("utf-8", "surrogateescape")).hexdigest()[:12]
+    words = (*words, str(time)) if time > 1 else words
+    return "wh-" + hashlib.sha256("\0".join(words).encode("utf-8", "surrogateescape")).hexdigest()[:12]
 
 
-def _stack(db, picture):
+def _stack(db, hit):
     """
-    List the boxes that a finding about a loop lights on each picture.
+    List the boxes that a finding lights on each picture.
 
     Parameters
     ----------
     db : sqlite3.Connection
         The store.
-    picture : dict
-        The loop's picture.
+    hit : rule.Hit
+        Where it fires.
 
     Returns
     -------
     list of dict
-        The box of the loop on its function's picture, then the boxes on its own.
+        For a loop, its box on its function's picture and then the boxes on its own. For a function, the boxes of the path.
     """
-    loop, home = picture["graph"]["id"], picture["graph"]["code_of"]
+    here = hit.picture["graph"]["id"]
+    if here.startswith("fn-"):
+        return [{"graph": here, "nodes": list(dict.fromkeys(node for node, _ in hit.path))}]
+    home = hit.picture["graph"]["code_of"]
     function = draw_function(db, home.removeprefix("fn-"))
-    links = {loop, f"{loop}#head"}
+    links = {here, f"{here}#head"}
     lit = [box["id"] for box in function["nodes"] if links & {*box.get("opens", ()), box.get("same_as")}]
     above = [{"graph": home, "nodes": lit}] if lit else []
-    return [*above, {"graph": loop, "nodes": picture["loop"]["witnesses"]["L3"]}]
+    return [*above, {"graph": here, "nodes": hit.picture["loop"]["witnesses"]["L3"]}]

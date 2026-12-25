@@ -7,6 +7,7 @@ from pathlib import Path
 
 from ..facts import VERSION
 from ..packages import data_folder
+from ..rules.registry import VERSION as LOOKING
 
 
 def _place(blob, language):
@@ -25,7 +26,7 @@ def _place(blob, language):
     pathlib.Path
         The file.
     """
-    return data_folder() / "facts" / f"v{VERSION}" / blob[:2] / f"{blob[2:]}.{language}.json"
+    return data_folder() / "facts" / f"v{VERSION}.{LOOKING}" / blob[:2] / f"{blob[2:]}.{language}.json"
 
 
 def recall(blob, language):

@@ -12,14 +12,15 @@ from ..join.modules import Modules
 from ..join.recursion import circles
 from ..join.settings import Settings
 from ..own_folder import make_own_folder
+from ..rules.registry import VERSION as LOOKING
 from ..source.files import code_files, language, settings_files
 from ..source.scan import Facts
 from .write import add_file, remove_file, write_circles
 
-FORM = 7
+FORM = 8
 """Raise this when the tables change."""
 
-MADE_BY = f"{FORM}.{reading.VERSION}.{join.VERSION}"
+MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}"
 """What made a store. One made by anything else is thrown away, since the same code would give another map."""
 
 

@@ -23,6 +23,7 @@ def remove_file(db, path):
     """
     db.execute("DELETE FROM calls WHERE caller IN (SELECT id FROM nodes WHERE file = ?)", (path,))
     db.execute("DELETE FROM loops WHERE node IN (SELECT id FROM nodes WHERE file = ?)", (path,))
+    db.execute("DELETE FROM clues WHERE node IN (SELECT id FROM nodes WHERE file = ?)", (path,))
     db.execute("DELETE FROM nodes WHERE file = ?", (path,))
     db.execute("DELETE FROM files WHERE path = ?", (path,))
     db.execute("DELETE FROM notes WHERE file = ?", (path,))
@@ -31,7 +32,7 @@ def remove_file(db, path):
 
 def add_file(db, path, facts, leads):
     """
-    Put a file's functions, calls, loops and notes in the map.
+    Put a file's functions, calls, loops, notes and clues in the map.
 
     Parameters
     ----------
@@ -60,13 +61,18 @@ def add_file(db, path, facts, leads):
             blocks = [{**block, "lines": at} for block, at in zip(loop["blocks"], lines["blocks"][number])]
             kind, waits = kind_of(function, number, inner), int(is_async(function, number))
             dead = [{**code, "lines": at} for code, at in zip(loop["dead"], lines["dead"][number], strict=True)]
-            said = _json(loop["fixed"]), _json(loop["changes"]), _json(dead), *lines["loops"][number], _json(blocks)
+            said = _json(dead), *lines["loops"][number], _json(blocks)
             loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, loop["hash"], *said, "[]"))
     notes = [(path, *at, _json(note["rules"]), note["reason"]) for note, at in zip(facts["notes"], facts["note_lines"], strict=True)]
+    clues = [
+        (clue["rule"], node_id(path, clue["function"]), number, clue["loop"], _json(clue["data"]), _json(at))
+        for number, (clue, at) in enumerate(zip(facts["clues"], facts["clue_lines"], strict=True))
+    ]
+    db.executemany("INSERT INTO clues VALUES (?, ?, ?, ?, ?, ?)", clues)
     db.executemany("INSERT INTO notes VALUES (?, ?, ?, ?, ?)", notes)
     db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
 
 
 def _around(functions, name):
@@ -137,8 +143,8 @@ def write_circles(db, find):
     rows = []
     for circle in find(calls):
         any_waits = int(not waits.isdisjoint(circle))
-        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "", "[]", "[]", "[]", None, None, "[]", _json(circle)))
-    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
+        rows.append((circle_id(circle), "recursion", circle[0], None, None, None, any_waits, "", "[]", None, None, "[]", _json(circle)))
+    db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", rows)
 
 
 def _json(value):
@@ -147,7 +153,7 @@ def _json(value):
 
     Parameters
     ----------
-    value : list
+    value : list or dict
         The value.
 
     Returns

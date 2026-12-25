@@ -58,7 +58,7 @@ def run(args):
     except (NotARepo, BadSettings, BadDismissal, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)
         return 1
-    print(f"Dismissed: {finding['title']}, {finding['at']}. It comes back if the code of that loop changes.")
+    print(f"Dismissed: {finding['title']}, {finding['at']}. It comes back if that code changes.")
     print(f"Kept in {PLACE}. Commit it, so it is dismissed for the whole team.")
     return 0
 

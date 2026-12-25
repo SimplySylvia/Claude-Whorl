@@ -58,7 +58,7 @@ def _hit(db, loop, dead):
         marks.append({"line": first, "end_line": last, "kind": "effect", "step": len(path), "note": "never runs"})
         ends = "Every way through the code before it leaves" if after else f"The condition is always the same: {code['why']}"
         why.append(f"{ends} (L{shut}), so this never runs: {code['text']} (L{first}).")
-    return Hit(loop, picture, path, why, marks)
+    return Hit(picture, path, why, marks)
 
 
 RULE = Rule(

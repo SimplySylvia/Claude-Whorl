@@ -10,10 +10,8 @@ class Hit(NamedTuple):
 
     Attributes
     ----------
-    loop : str
-        The id of the loop it is about.
     picture : dict
-        The loop's picture, from `layout.loop.draw_loop`.
+        The picture of the loop or the function it is about, from `layout.loop.draw_loop` or `layout.function.draw_function`.
     path : list of tuple of (str, str)
         The boxes that show the problem, in order, each with what happens there.
     why : list of str
@@ -22,14 +20,17 @@ class Hit(NamedTuple):
         The lines to mark in the code, as findings.json holds them without ``file``. At least one is a ``cause``.
     confidence : str
         ``low``, ``med`` or ``high``.
+    code : str
+        A hash of the code it is about, for a hit on a small part of a function. The finding is then the same one until that
+        part changes. By default, it is until the loop or the function does.
     """
 
-    loop: str
     picture: dict
     path: list
     why: list
     marks: list
     confidence: str = "high"
+    code: str = ""
 
 
 class Rule(NamedTuple):
@@ -50,6 +51,9 @@ class Rule(NamedTuple):
         Takes the store and gives each `Hit`, always in the same order.
     on : bool
         Whether it runs in a repo that says nothing about it.
+    look : collections.abc.Callable or None
+        For a rule that has to know something the map doesn't hold. It gets each file as `facts.seen.Seen` while it is read, and
+        yields a `facts.seen.Clue` for what it sees. ``hits`` gets them back from `clues.clues`.
     """
 
     id: str
@@ -58,3 +62,4 @@ class Rule(NamedTuple):
     limits: tuple
     hits: Callable
     on: bool = True
+    look: Callable | None = None

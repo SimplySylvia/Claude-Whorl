@@ -87,7 +87,7 @@ def test_a_dismissed_finding_stays_away_until_its_loop_changes(whorl, write, git
     write({"a.ts": LOOP.replace("last()", "another()")})
     said = whorl("check")[1]
     assert "1 finding from" in said
-    assert "Dismissed before by Ada as Intended (a worker), and the loop's code has changed since." in said
+    assert "Dismissed before by Ada as Intended (a worker), and its code has changed since." in said
 
 
 def test_a_dismissal_can_be_taken_back(whorl, write):

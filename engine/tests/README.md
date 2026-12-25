@@ -14,4 +14,5 @@
 | `rules/` | That each rule fires on its own bad code, and stays quiet on code that looks alike |
 | `test_packages.py` | Installing the packages. The tests install them once in a folder that goes away, so the first run needs the internet. |
 | `tiny_map.py` | The smallest valid map. A test breaks one thing in it and expects to be told. |
+| `looking.py` | Asks one rule what it sees in a piece of code |
 | `conftest.py` | What several test files share |
