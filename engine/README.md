@@ -9,7 +9,7 @@ packages in `requirements.txt`, which it installs in a folder of its own the fir
 | [`whorl_core/`](whorl_core/) | The package |
 | [`requirements.txt`](requirements.txt) | The packages, with the hash of every file that may be installed |
 | [`schema/`](schema/) | The format of `graph.json` and `findings.json` |
-| [`rules/`](rules/) | Code that each rule must and must not fire on |
+| [`rules/`](rules/) | Code that each rule must and must not fire on. [What Whorl looks for](../docs/what-whorl-looks-for.md) describes each rule. |
 | [`tests/`](tests/) | Its tests |
 
 ```bash

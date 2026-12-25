@@ -1,0 +1,434 @@
+# What Whorl looks for
+
+Whorl checks TypeScript code with fixed rules, with no model involved. This page lists every rule that works today: what it finds, a short example,
+and what it leaves alone. The [last part](#coming-later) lists what comes next.
+
+To see what the rules find in a repo, from a clone of this one:
+
+```bash
+engine/whorl check path/to/repo     # list the problems, with file and line
+engine/whorl rules path/to/repo     # list the rules and how each is set
+```
+
+A finding shows the way to the problem step by step, the lines that cause it, and why it might be wrong. It never says what to write instead.
+
+**Levels** are High, Medium, Low and Info. A finding is one level lower in a test file, and one lower when the rule isn't sure.
+
+| Rule | What it finds | Level |
+| --- | --- | --- |
+| **Loops that don't end, or do too much** | | |
+| [WH001](#wh001) | Loop with no reachable exit | High |
+| [WH002](#wh002) | Loop condition never changes | High |
+| [WH003](#wh003) | List changed while looping over it | Medium |
+| [WH006](#wh006) | Nested loop over the same list | Low |
+| [WH008](#wh008) | Recursion with no base case | High |
+| **Slow or careless requests** | | |
+| [WH005](#wh005) | Slow call repeated in a loop when once would do | Medium |
+| [WH015](#wh015) | One query or request per item in a loop | Medium |
+| [WH021](#wh021) | Pagination that trusts the answer to end it | Low |
+| [WH022a](#wh022a) | Work in a loop that nothing waits for | High |
+| [WH022b](#wh022b) | Questions that wait for each other without need | Info, off by default |
+| [WH022c](#wh022c) | As many requests at once as a list is long | Medium |
+| [WH023](#wh023) | Polling that can overlap or never end | Medium |
+| **Trying again after a failure** | | |
+| [WH007](#wh007) | Swallowed error in a retry loop | High |
+| [WH012a](#wh012a) | Retry with no limit | High |
+| [WH012b](#wh012b) | Retry with no wait | Medium |
+| [WH016](#wh016) | Retry with no time limit, or the same wait for everybody | Medium |
+| **React effects** | | |
+| [WH017](#wh017) | Timer or listener with no cleanup | Medium |
+| [WH018](#wh018) | Effect that sets what makes it run again | High |
+| **Code that does nothing** | | |
+| [WH004](#wh004) | Code that can never run | Low |
+| [WH009](#wh009) | Function that nothing uses | Low |
+
+## Loops that don't end, or do too much
+
+<a id="wh001"></a>
+
+### WH001: Loop with no reachable exit
+
+Nothing in the loop can leave it: no `break`, `return` or error that gets out. It runs until something outside stops the program.
+
+```ts
+export async function work(queue) {
+  while (true) {
+    const job = await queue.pull()
+    if (job) await handle(job)
+  }
+}
+```
+
+**Left alone:** generators, where the code that reads from them decides when to stop, and loops that end the program.
+
+<a id="wh002"></a>
+
+### WH002: Loop condition never changes
+
+The condition reads something that stays the same while the loop runs. The loop never starts, or never ends.
+
+```ts
+export function savesAll(limit: number) {
+  let i = 0
+  while (i < limit) {
+    save(i)
+  }
+}
+```
+
+**Left alone:** conditions that a callback, another function or another name for the same thing could change.
+
+<a id="wh003"></a>
+
+### WH003: List changed while looping over it
+
+Taking an item out moves the rest up, so the loop skips the next one or does one twice.
+
+```ts
+export function dropOld(rows: Row[]) {
+  for (let i = 0; i < rows.length; i++) {
+    if (rows[i].old) rows.splice(i, 1)
+  }
+}
+```
+
+**Left alone:** loops that go backwards, step back after taking one out, go over a copy, or stop right after the change.
+
+<a id="wh006"></a>
+
+### WH006: Nested loop over the same list
+
+For each item, the loop goes through the whole list again. Twice the items take four times as long.
+
+```ts
+export function findParents(rows) {
+  for (const row of rows) {
+    row.parent = rows.find((other) => other.id === row.parentId)
+  }
+}
+```
+
+**Left alone:** loops that compare each pair once, and short lists written out in the code.
+
+<a id="wh008"></a>
+
+### WH008: Recursion with no base case
+
+Every way through the function calls it again, so it never comes back. This also works for functions that call each other in a circle.
+
+```ts
+export function depth(tree) {
+  return 1 + depth(tree.parent)
+}
+```
+
+**Left alone:** functions with one way through that doesn't call again.
+
+## Slow or careless requests
+
+<a id="wh005"></a>
+
+### WH005: Slow call repeated in a loop when once would do
+
+Each turn sends the same query, request or file read, and nothing in the loop can change the answer. Whorl also follows the call through the repo's
+own functions.
+
+```ts
+export async function addTeam(rows, teamId) {
+  for (const row of rows) {
+    const team = await prisma.team.findUnique({ where: { id: teamId } })
+    row.team = team.name
+  }
+}
+```
+
+**Left alone:** calls that look again after a change, take the next batch, or ask for something kept in memory.
+
+<a id="wh015"></a>
+
+### WH015: One query or request per item in a loop
+
+A list of 200 orders sends 200 queries, one after the other. This is often called an N+1 query.
+
+```ts
+export async function addOwners(orders) {
+  for (const order of orders) {
+    order.owner = await prisma.user.findUnique({ where: { id: order.userId } })
+  }
+}
+```
+
+**Left alone:** batches, searches that stop at the first match, and loops where a turn needs the answer of the last one.
+
+<a id="wh021"></a>
+
+### WH021: Pagination that trusts the answer to end it
+
+The next page comes from the last answer. If a service names the same page twice, the loop goes round for ever.
+
+```ts
+export async function everything() {
+  const all = []
+  let cursor
+  do {
+    const page = await list({ cursor })
+    all.push(...page.items)
+    cursor = page.nextCursor
+  } while (cursor)
+  return all
+}
+```
+
+**Left alone:** loops that compare the new page with the last one, count pages or look at the clock. It is Low because most services do name a new page.
+
+<a id="wh022a"></a>
+
+### WH022a: Work in a loop that nothing waits for
+
+The function goes on before the work is done, and an error in it is lost. `forEach` with an `async` function does this too.
+
+```ts
+export async function removeAll(paths) {
+  paths.forEach(async (path) => {
+    await files.remove(path)
+  })
+}
+```
+
+**Left alone:** work marked with `void`, with a `.catch(…)`, or in a function that catches its own errors.
+
+<a id="wh022b"></a>
+
+### WH022b: Questions that wait for each other without need
+
+Two questions to a database or server wait in line, though the second doesn't use the first answer. It is off by default, because the order is often
+on purpose. `engine/whorl rules --on WH022b` turns it on.
+
+```ts
+export async function page(id) {
+  const user = await prisma.user.findFirst({ where: { id } })
+  const teams = await prisma.team.findMany({ where: { owner: id } })
+  return { user, teams }
+}
+```
+
+**Left alone:** a question that uses the answer before it, or that comes after a check of it.
+
+<a id="wh022c"></a>
+
+### WH022c: As many requests at once as a list is long
+
+`Promise.all` starts every request at the same moment. A list of 5,000 sends 5,000. It is Low for a database, whose own pool makes the rest wait.
+
+```ts
+export async function check(urls) {
+  return Promise.all(urls.map((url) => fetch(url)))
+}
+```
+
+**Left alone:** lists written out in the code, lists cut into parts, and requests that go through a limiter.
+
+<a id="wh023"></a>
+
+### WH023: Polling that can overlap or never end
+
+A timer asks again before the last answer is back, or a loop asks and waits with nothing that makes it give up.
+
+```ts
+export function watch(id, show) {
+  return setInterval(async () => {
+    show(await load(id))
+  }, 2000)
+}
+```
+
+**Left alone:** timers that check whether the last turn is done or run every 30 seconds or less often, and loops that count or look at the clock.
+
+## Trying again after a failure
+
+<a id="wh007"></a>
+
+### WH007: Swallowed error in a retry loop
+
+The loop tries again after a failure and never says that anything failed, not even after the last try.
+
+```ts
+export async function saveRow(row) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      await store.save(row)
+      return
+    } catch {}
+  }
+}
+```
+
+**Left alone:** loops that log or keep the error, and code after the loop that throws or gives back whether it worked.
+
+<a id="wh012a"></a>
+
+### WH012a: Retry with no limit
+
+If the failure doesn't go away, the loop tries for ever.
+
+```ts
+export async function start() {
+  while (true) {
+    try {
+      return await connect()
+    } catch (error) {
+      log(error)
+      await sleep(1000)
+    }
+  }
+}
+```
+
+**Left alone:** loops that count their tries, look at the clock, or can be stopped from outside.
+
+<a id="wh012b"></a>
+
+### WH012b: Retry with no wait
+
+The next try starts right after the failure, when the service is most likely still down.
+
+```ts
+export async function record(id) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await charge(id)
+    } catch (error) {
+      log(error)
+    }
+  }
+}
+```
+
+**Left alone:** loops that try something else each time, such as another name, or go on after one kind of error only.
+
+<a id="wh016"></a>
+
+### WH016: Retry with no time limit, or the same wait for everybody
+
+A request with no time limit can hang, and then the retry never starts. That is Medium. When every client waits equally long, they all come back at the
+same moment. That is Low.
+
+```ts
+export async function load(url) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      return await fetch(url)
+    } catch (error) {
+      log(error)
+      await sleep(100 + Math.random() * 100)
+    }
+  }
+}
+```
+
+**Left alone:** requests with a time limit or a signal that stops them, and waits with something random in them.
+
+## React effects
+
+<a id="wh017"></a>
+
+### WH017: Timer or listener with no cleanup
+
+The effect starts a timer or a listener and gives back nothing that stops it. Each time the effect runs, one more is added.
+
+```ts
+export function Keys({ onKey }) {
+  useEffect(() => {
+    document.addEventListener("keydown", onKey)
+  }, [onKey])
+}
+```
+
+**Left alone:** timers and listeners outside React effects, since they often last as long as the program.
+
+<a id="wh018"></a>
+
+### WH018: Effect that sets what makes it run again
+
+The effect sets a value that it also waits for, to something new each time. It runs again and again.
+
+```ts
+export function Items() {
+  const [items, setItems] = useState([])
+  useEffect(() => {
+    setItems(items.filter(Boolean))
+  }, [items])
+  return items
+}
+```
+
+**Left alone:** effects that set the value only under a condition, or always to the same thing.
+
+## Code that does nothing
+
+<a id="wh004"></a>
+
+### WH004: Code that can never run
+
+Code in a loop that comes after a `return`, `break`, `continue` or `throw`, or behind a condition that is always the same. For now, Whorl looks for this in
+loops only.
+
+```ts
+export function countNew(rows) {
+  let skipped = 0
+  for (const row of rows) {
+    if (row.old) {
+      continue
+      skipped++
+    }
+    save(row)
+  }
+  return skipped
+}
+```
+
+**Left alone:** functions declared below a `return`, and cases that only say "this can't happen".
+
+<a id="wh009"></a>
+
+### WH009: Function that nothing uses
+
+A function that isn't exported, or a private method, whose name is nowhere else in its file.
+
+```ts
+function total(rows) {
+  return rows.length
+}
+
+export const size = 3
+```
+
+**Left alone:** exported functions, since a framework or another package may call them.
+
+## Change a rule, or correct a finding
+
+- **Turn a rule off or on:** `engine/whorl rules --off WH004`. The setting goes in `.whorl/config.toml`, which your team commits. You can also change a
+  rule's level there, or keep it out of some folders.
+- **Say that a finding is wrong or meant:** `engine/whorl dismiss <id> --reason intended`, or a comment in the code:
+  `// whorl-ignore WH001: reason="ends with the worker"`. It comes back when that code changes.
+
+The details are in [the rules' README](../engine/whorl_core/rules/README.md).
+
+## What it can't see yet
+
+- **TypeScript only** (`.ts` and `.tsx`). Plain JavaScript and Python files aren't read yet.
+- **Whorl goes by names, not types.** It knows `prisma.user.findUnique` asks a database because of how it's written. A method on a value whose type
+  isn't clear from its name can be missed.
+- **It reads the code and doesn't run it.** It can't know how long a list gets or how fast a service answers.
+
+## Coming later
+
+These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalog) says how each will work.
+
+| When | What it will look for |
+| --- | --- |
+| **Phase 1, next** | Several true/false flags that should be one status, flags that contradict each other, a status that is misspelled or unknown, a branch that forgets one, and a status typed as plain text |
+| **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
+| **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
+| **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
+| **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |

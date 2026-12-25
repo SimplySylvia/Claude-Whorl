@@ -155,8 +155,8 @@ test('every code folder has a README that names each of its files', () => {
   assert.deepEqual(missing, []);
 });
 
-test('every link in a README leads to a file', () => {
-  const readmes = ['engine', 'viewer/src', 'tests', 'fixtures'].flatMap(walk).filter(f => f.endsWith('README.md')).concat('viewer/README.md');
+test('every link in a README or a page of the docs leads to a file', () => {
+  const readmes = ['engine', 'viewer/src', 'tests', 'fixtures'].flatMap(walk).filter(f => f.endsWith('README.md')).concat('viewer/README.md', 'README.md', 'docs/what-whorl-looks-for.md');
   const broken = readmes.flatMap(file => [...fs.readFileSync(root + file, 'utf8').matchAll(/\]\((?!https?:)([^)#]+)/g)]
     .filter(([, to]) => !fs.existsSync(path.join(root, path.dirname(file), to))).map(([, to]) => `${file}: ${to}`));
   assert.deepEqual(broken, []);

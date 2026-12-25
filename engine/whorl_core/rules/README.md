@@ -48,7 +48,8 @@ the cause. It also carries the reasons it might be wrong.
 of the rule, the loop or function, and its code. A rule about a small part of a function can say so, and then only that part counts.
 
 **To add a rule,** write `wh###.py` here with a `RULE`, and put `fire.ts` and `nofire.ts` in
-[`../../rules/fixtures/WH###/`](../../rules/). Nothing else lists the rules, so there is nothing else to change.
+[`../../rules/fixtures/WH###/`](../../rules/). The checker finds it by its name. Then describe it for the people who use Whorl, in
+[What Whorl looks for](../../../docs/what-whorl-looks-for.md), with an example. A test fails until the page has it.
 
 **A rule can look at the code itself** when the map doesn't hold what it needs. It gives its `RULE` a `look`, which gets every file once,
 taken apart into functions, loops, calls and variables, and yields a `Clue` for what it sees. `clues(db, "WH###")` gives them back when
