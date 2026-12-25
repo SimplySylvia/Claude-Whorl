@@ -75,6 +75,68 @@ def choices(stated):
     return found
 
 
+def parts(stated):
+    """
+    Take a type apart into texts and names of other types.
+
+    Parameters
+    ----------
+    stated : tree_sitter.Node
+        The type.
+
+    Returns
+    -------
+    list of str or None
+        Such as ``Status`` and ``"paid"`` for ``Status | "paid" | null``, and ``string`` for any text. None when it has anything
+        else.
+    """
+    found, waiting = [], [stated]
+    while waiting:
+        node = waiting.pop()
+        if node.type in ("union_type", "parenthesized_type", "type_annotation"):
+            waiting.extend(reversed(node.named_children))
+        elif node.type == "type_identifier" or text(node) == "string":
+            found.append(text(node))
+        elif text(node) not in NOTHING and node.type != "comment":
+            inside = choices(node)
+            if not inside:
+                return None
+            found += inside
+    return found
+
+
+def shapes(root):
+    """
+    List what the types of a file say about the fields that hold texts or names.
+
+    Parameters
+    ----------
+    root : tree_sitter.Node
+        The top of the file.
+
+    Yields
+    ------
+    tuple of (str, dict of str to list of str)
+        The name of a type or a class, and its fields, each with its type as `parts` gives it.
+    """
+    for node in root.named_children:
+        if node.type == "export_statement":
+            node = node.child_by_field_name("declaration") or node
+        if node.type not in ("interface_declaration", "type_alias_declaration", "class_declaration"):
+            continue
+        body = node.child_by_field_name("body") or node.child_by_field_name("value")
+        if body.type not in ("interface_body", "object_type", "class_body"):
+            continue
+        fields = {}
+        for field in body.named_children:
+            kind = field.child_by_field_name("type") if field.type in ("property_signature", "public_field_definition") else None
+            found = None if kind is None else parts(kind)
+            if found:
+                fields[text(field.child_by_field_name("name"))] = found
+        if fields:
+            yield text(node.child_by_field_name("name")), fields
+
+
 def named(value):
     """
     Read a value as one of the names of a type.
