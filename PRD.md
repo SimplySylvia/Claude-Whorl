@@ -552,7 +552,7 @@ Gate:
 
 - [x] First findings under 60 s on a 50k-line open-source TypeScript repo (4.9 s on Ghostfolio, 127,000 lines, with nothing read before)
 - [x] Every Phase 1 rule has passing must-fire and must-not-fire fixtures and under 20% false positives on 3 real repos (tried on 13; a few rules, WH007 among them, found next to nothing there, so their share says little)
-- [ ] Replay test on 2 real repos: at least 200 commits forwards, backwards and at random, every `graph.json` and `findings.json` byte-identical to one built from nothing, on macOS and Linux
+- [x] Replay test on 2 real repos: at least 200 commits forwards, backwards and at random, every `graph.json` and `findings.json` byte-identical to one built from nothing, on macOS and Linux (Ghostfolio and Umami, 200 commits each: none of 1,200 updates differs on either system)
 - [x] With the page open, a normal commit shows within 2 s and no unchanged box moves (16 updates on Ghostfolio and Umami: 1.7 s in the middle, 2.1 s at most, on Linux)
 - [x] An Auditor write that cites an unknown id or misquotes code is rejected (test)
 
