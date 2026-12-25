@@ -10,6 +10,7 @@
 | [`scan.py`](scan.py) | `whorl scan [folder]`: read a repo's code and count what is in it |
 | [`facts.py`](facts.py) | `whorl facts <file>`: print what is read in one file |
 | [`export.py`](export.py) | `whorl export`: write the map and its findings to `graph.json` and `findings.json` |
+| [`watch.py`](watch.py) | `whorl watch [folder]`: update the open page after each commit. `--once` looks once, for the hook |
 | [`validate.py`](validate.py) | `whorl validate <folder>`: check a map before anything draws it |
 | [`report.py`](report.py) | Not a command: the wording that several share |
 

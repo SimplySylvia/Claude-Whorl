@@ -6,6 +6,7 @@ from ..layout.contents import drawn_in
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
 from ..layout.places import draw_places
+from ..source.commits import is_edited, newest_commit
 
 
 def build_graph(db, root):
@@ -33,7 +34,7 @@ def build_graph(db, root):
     return {
         "schema_version": 1,
         "graph_rev": revision,
-        "app": {"name": name},
+        "app": {"name": name, **_commit(root)},
         "graphs": [picture["graph"] for picture in pictures],
         "nodes": [box for picture in pictures for box in picture["nodes"]],
         "edges": [wire for picture in pictures for wire in picture["edges"]],
@@ -41,6 +42,26 @@ def build_graph(db, root):
         "machines": [],
         "sources": {file: {"start_line": 1, "lines": _lines(root / file)} for file in files},
     }
+
+
+def _commit(root):
+    """
+    Say which commit a map is of.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    dict
+        ``commit``, and ``edited`` when the files on disk aren't the ones in it. Empty when nothing was ever committed.
+    """
+    commit = newest_commit(root)
+    if not commit:
+        return {}
+    return {"commit": commit, "edited": True} if is_edited(root) else {"commit": commit}
 
 
 def app_name(root):

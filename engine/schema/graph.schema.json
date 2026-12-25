@@ -15,7 +15,8 @@
       "required": ["name"],
       "properties": {
         "name": { "type": "string", "minLength": 1 },
-        "commit": { "type": "string" },
+        "commit": { "type": "string", "description": "The commit it is of, by its full hash." },
+        "edited": { "type": "boolean", "description": "Whether changes that weren't committed yet are on it too." },
         "branch": { "type": "string" },
         "base": { "type": "string", "description": "The branch this one is compared with." }
       }

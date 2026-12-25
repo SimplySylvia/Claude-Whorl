@@ -3,6 +3,7 @@
 | File | What it does |
 | --- | --- |
 | [`files.py`](files.py) | Asks git which files there are, and what each holds now |
+| [`commits.py`](commits.py) | Asks git which commit the repo is at, what it says and which files it changed |
 | [`cache.py`](cache.py) | Keeps the facts of each file by what it holds |
 | [`scan.py`](scan.py) | Gets the facts of files, from the cache or the code, and reads each content only once |
 

@@ -7,6 +7,8 @@ from ..mapfile.find import find
 from ..mapfile.load import load
 from ..page import browser
 from ..page.write import write_view
+from ..source.commits import describe
+from ..source.files import NotARepo
 from . import report
 
 SAMPLE = Path(__file__).resolve().parents[3] / "fixtures" / "shopfront"
@@ -64,7 +66,7 @@ def run(args):
             return 1
         at = matches[0]
 
-    page = write_view(folder, graph, findings, at).resolve()
+    page = write_view(folder, graph, findings, at, _commit(folder, graph)).resolve()
     if args.sample:
         print("Whorl's sample app, Shopfront.")
     elif not has_map:
@@ -73,6 +75,28 @@ def run(args):
     print(f"{'Opened' if opened else 'Open this in a browser:'} {page}")
     print(f"  {report.summary(graph, findings)}{f', starting at {at}' if at else ''}")
     return 0
+
+
+def _commit(folder, graph):
+    """
+    Describe the commit a map is of.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        The ``.whorl`` folder.
+    graph : dict
+        The parsed graph.json.
+
+    Returns
+    -------
+    dict or None
+        As `source.commits.describe` gives it, or None when the map names no commit or git doesn't have it.
+    """
+    try:
+        return describe(folder.resolve().parent, graph["app"]["commit"]) if "commit" in graph["app"] else None
+    except NotARepo:
+        return None
 
 
 def _report_unclear(target, matches):

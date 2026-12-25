@@ -12,10 +12,11 @@ from .commands import open as open_command
 from .commands import rules as rules_command
 from .commands import scan as scan_command
 from .commands import validate as validate_command
+from .commands import watch as watch_command
 
 COMMANDS = (
-    map_command, check_command, dismiss_command, rules_command, export_command, open_command, scan_command, facts_command,
-    validate_command,
+    map_command, check_command, dismiss_command, rules_command, export_command, open_command, watch_command, scan_command,
+    facts_command, validate_command,
 )
 
 

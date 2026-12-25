@@ -2,14 +2,11 @@
 
 import sqlite3
 
-from ..export.graph import build_graph
-from ..export.write import write_map
+from ..export.make import NothingToMap, make_map
 from ..packages import PackagesMissing
-from ..rules.dismissed import BadDismissal, read_dismissed
-from ..rules.run import check
-from ..rules.settings import BadSettings, read_settings
+from ..rules.dismissed import BadDismissal
+from ..rules.settings import BadSettings
 from ..source.files import NotARepo, repo_root
-from ..store.update import update
 from .report import SAID, count, summary, tell
 
 MOST_FINDINGS = 5
@@ -46,15 +43,8 @@ def run(args):
     """
     try:
         root = repo_root(args.folder)
-        wanted, dismissed = read_settings(root), read_dismissed(root)
-        db = update(root, tell).db
-        graph, findings = build_graph(db, root), check(db, wanted, dismissed)
-        db.close()
-        if not graph["graphs"]:
-            tell("there is no TypeScript code here to map")
-            return 1
-        write_map(root / ".whorl", graph, findings)
-    except (NotARepo, BadSettings, BadDismissal, PackagesMissing, OSError, sqlite3.Error) as e:
+        graph, findings = make_map(root, tell)
+    except (NotARepo, NothingToMap, BadSettings, BadDismissal, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)
         return 1
     print(summary(graph, findings))
