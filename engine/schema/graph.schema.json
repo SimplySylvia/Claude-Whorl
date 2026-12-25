@@ -59,6 +59,7 @@
         "file": { "type": "string", "description": "The file it shows. For a picture of a folder, that folder, with a / at the end." },
         "note": { "type": "string", "description": "What isn't drawn, as people read it: 3 weaker links not drawn." },
         "start_line": { "$ref": "#/$defs/line" },
+        "end_line": { "$ref": "#/$defs/line", "description": "The last line of its code. Absent: to the end of the excerpt." },
         "code_of": { "$ref": "#/$defs/graphId", "description": "The function graph whose code this loop is part of." },
         "regions": { "type": "array", "items": { "$ref": "#/$defs/region" } }
       }

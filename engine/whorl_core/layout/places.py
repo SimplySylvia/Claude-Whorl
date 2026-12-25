@@ -43,8 +43,9 @@ def draw_places(db, app, functions):
             across[one, other] += count
     quiet = [path for (path,) in db.execute("SELECT path FROM files WHERE kind != 'settings' ORDER BY path") if path not in files]
     pictures = draw_folders(app, {path: len(found) for path, found in files.items()}, quiet, across)
+    titles = {box["file"]: box["label"] for picture in pictures for box in picture["nodes"] if box["kind"] == "file" and "file" in box}
     for path in sorted(files):
-        pictures += _draw_file(path, files[path], rows, within.get(path, {}))
+        pictures += _draw_file(path, titles[path], files[path], rows, within.get(path, {}))
     return pictures
 
 
@@ -74,7 +75,7 @@ def _calls(db):
     return found
 
 
-def _draw_file(path, functions, rows, links):
+def _draw_file(path, title, functions, rows, links):
     """
     Draw the functions of a file.
 
@@ -82,6 +83,8 @@ def _draw_file(path, functions, rows, links):
     ----------
     path : str
         The file.
+    title : str
+        What the box that opens it says.
     functions : list of tuple
         The ones that have a picture, in code order.
     rows : dict of str to tuple
@@ -102,6 +105,5 @@ def _draw_file(path, functions, rows, links):
         elif rows[around][2] != "<file>":
             box["sub"] += f" · made in {function_label(path, rows[around][2])}"
         things.append(Thing(node, 0, {**box, "opens": [f"fn-{node}"], "file": path, "module": module_of(path)}))
-    title = path.rpartition("/")[2]
     graph = {"id": f"file-{place_id(path)}", "title": title, "layer": "L1", "kind": "file", "file": path, "start_line": 1}
     return draw_sheets(graph, things, links)

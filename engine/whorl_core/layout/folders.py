@@ -274,7 +274,7 @@ def _thing(around, path, files):
     """
     if _is_folder(path):
         found = [count for file, count in files.items() if file.startswith(path)]
-        rank, kind, sub = 0, "folder", f"{_count(len(found), 'file')} · {_count(sum(found), 'function')}"
+        rank, kind, sub = 0, "folder", f"{_count(len(found), 'file')} · {_count(sum(found), 'fn')}"
     else:
         rank, kind, sub = 1, "file", _count(files[path], "function")
     opens = [_picture_id(path)]
