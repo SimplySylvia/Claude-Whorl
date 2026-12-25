@@ -4,20 +4,13 @@ import re
 
 from ..facts.seen import Clue
 from ..facts.syntax import text, unwrapped
-from ..facts.variables import FUNCTIONS
 from .boxes import call_box, function_picture
 from .clues import clues
 from .rule import Hit, Rule
-from .states import declared, named, parts, shapes
-
-COMPARES = {"===", "!==", "==", "!="}
-"""Ways to look at a value."""
+from .states import TEXT, declared, kind_of, named, nearest, shapes, uses
 
 TYPES = {"type_alias_declaration", "interface_declaration", "class_declaration", "enum_declaration"}
 """Code that gives a type a name."""
-
-TEXT = ["string"]
-"""What `states.parts` gives for a value that can be any text."""
 
 
 def _look(seen):
@@ -42,71 +35,17 @@ def _look(seen):
             gives.setdefault(text(node.child_by_field_name("name")), (None, node.start_point.row + 1))
     for name, (names, line) in gives.items():
         yield Clue("<file>", None, {"type": name, "gives": names}, [line])
-    for name, fields in shapes(seen.root):
-        yield Clue("<file>", None, {"shape": name, "fields": fields})
+    for name, fields, line in shapes(seen.root):
+        yield Clue("<file>", None, {"shape": name, "fields": fields}, [line])
     for function, node in seen.functions:
-        for value, given, sets in _uses(node):
+        for value, given, sets in uses(node):
             state, value = named(given), unwrapped(value)
             if state is None or not state.startswith('"'):
                 continue
-            kind, field = _kind(value, seen.variables)
+            kind, field = kind_of(value, seen.variables)
             if kind:
                 data = {"of": kind, "field": field, "on": text(value), "state": state, "sets": sets}
                 yield Clue(function, None, data, [given.start_point.row + 1])
-
-
-def _uses(function):
-    """
-    Find what a function compares a value with, or gives to it.
-
-    Parameters
-    ----------
-    function : tree_sitter.Node
-        The function.
-
-    Yields
-    ------
-    tuple of (tree_sitter.Node, tree_sitter.Node, bool)
-        The value, what it is compared with or given, and whether the code gives it.
-    """
-    waiting = [function]
-    while waiting:
-        node = waiting.pop()
-        if node.type == "binary_expression" and text(node.child_by_field_name("operator")) in COMPARES:
-            yield node.child_by_field_name("left"), node.child_by_field_name("right"), False
-        elif node.type == "assignment_expression":
-            yield node.child_by_field_name("left"), node.child_by_field_name("right"), True
-        elif node.type == "switch_case":
-            yield node.parent.parent.child_by_field_name("value"), node.child_by_field_name("value"), False
-        if node == function or node.type not in FUNCTIONS:
-            waiting.extend(reversed(node.named_children))
-
-
-def _kind(value, variables):
-    """
-    Find what the code says about the type of a value.
-
-    Parameters
-    ----------
-    value : tree_sitter.Node
-        A name, or one with a field, such as ``order.status``.
-    variables : facts.variables.Variables
-        The variables of the file.
-
-    Returns
-    -------
-    list of str or None
-        The type, as `states.parts` gives it. None when the code doesn't say, or the value is something else.
-    str or None
-        The field of that type.
-    """
-    owner = value.child_by_field_name("object") if value.type == "member_expression" else value
-    if owner.type != "identifier":
-        return None, None
-    kind, field = variables.stated(owner)
-    if kind is None or (field and owner != value):
-        return None, None
-    return parts(kind), field if owner == value else text(value.child_by_field_name("property"))
 
 
 def _hits(db):
@@ -135,7 +74,7 @@ def _hits(db):
             continue
         of, field, state = clue.data["of"], clue.data["field"], clue.data["state"]
         if field:
-            places = _nearest(shaped.get(of[0], ()), clue.file) if len(of) == 1 else ()
+            places = nearest(shaped.get(of[0], ()), clue.file) if len(of) == 1 else ()
             fields = places[0][1] if len(places) == 1 else {}
             owner, of = f"{of[0]}.{field}", fields.get(field)
             if of == TEXT:
@@ -149,25 +88,6 @@ def _hits(db):
             if all(clue.data["sets"] for uses in states.values() for clue in uses):  # A message, which nothing looks at
                 continue
             yield from _twice(db, owner, states)
-
-
-def _nearest(places, file):
-    """
-    Choose the places that a name in a file stands for.
-
-    Parameters
-    ----------
-    places : sequence of tuple
-        All places with the name. Each starts with its file.
-    file : str
-        The file that uses it.
-
-    Returns
-    -------
-    sequence of tuple
-        The ones in the file itself, or all when it has none.
-    """
-    return [place for place in places if place[0] == file] or places
 
 
 def _names(of, file, types):
@@ -193,10 +113,10 @@ def _names(of, file, types):
         if part.startswith('"'):
             names.append(part)
             continue
-        found = _nearest(types.get(part, ()), file)
+        found = nearest(types.get(part, ()), file)
         gives = found[0][1] if len(found) == 1 else None
         if isinstance(gives, str):  # type Status = (typeof STATUSES)[number]
-            constants = _nearest(types.get(gives, ()), found[0][0])
+            constants = nearest(types.get(gives, ()), found[0][0])
             gives = constants[0][1] if len(constants) == 1 else None
         if not isinstance(gives, list) or not gives[0].startswith('"'):
             return None
