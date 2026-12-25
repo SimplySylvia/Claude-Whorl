@@ -11,6 +11,7 @@
 | [`store/`](store/) | Keeps the result in `.whorl/graph.db` and brings it up to date |
 | [`layout/`](layout/) | Draws functions and loops as boxes and wires, each box with its column and row |
 | [`rules/`](rules/) | Looks for problems on the map, and says where and why |
+| [`export/`](export/) | Writes the whole map to `graph.json` and `findings.json` |
 | `own_folder.py` | Makes the `.whorl` folder in a person's repo |
 | [`mapfile/`](mapfile/) | Reads a map, checks it, and finds things in it |
 | [`page/`](page/) | Writes the page a person looks at, and opens it |

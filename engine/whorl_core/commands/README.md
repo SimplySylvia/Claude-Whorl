@@ -9,6 +9,7 @@
 | [`rules.py`](rules.py) | `whorl rules [folder]`: list the rules and how the repo sets them. `--off WH004` and `--on WH004` change one. It counts the false positives of each |
 | [`scan.py`](scan.py) | `whorl scan [folder]`: read a repo's code and count what is in it |
 | [`facts.py`](facts.py) | `whorl facts <file>`: print what is read in one file |
+| [`export.py`](export.py) | `whorl export`: write the map and its findings to `graph.json` and `findings.json` |
 | [`validate.py`](validate.py) | `whorl validate <folder>`: check a map before anything draws it |
 | [`report.py`](report.py) | Not a command: the wording that several share |
 
