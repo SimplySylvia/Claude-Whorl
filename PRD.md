@@ -333,7 +333,7 @@ standard for doc comments.
 
 | Command | Does |
 | --- | --- |
-| `/whorl:map` | Index the repo, run rules, print first findings, write the viewer |
+| `/whorl:map` | Index the repo, run rules, print the first findings, open the viewer |
 | `/whorl:audit [filter]` | Run the Auditor on open findings: false-positive triage and one-paragraph explanations |
 | `/whorl:open [node or finding] [--at commit]` | Open the viewer at a node, finding or layer, now or at an earlier commit |
 | `/whorl:pr-diagram [PR]` | Draw the changed part of a branch or an open PR and put it in the description; Claude also starts it by itself |
@@ -546,7 +546,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
 9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)
 10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit.
-11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each, including one that asks for a fix and expects the issue explained and handed over instead.
+11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each (`map` and `open` are built, without their evals), including one that asks for a fix and expects the issue explained and handed over instead.
 
 Gate:
 

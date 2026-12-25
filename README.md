@@ -25,7 +25,7 @@ production.
 
 > [!NOTE]
 > Whorl is being built. Today it draws the folders, files, functions and loops of a TypeScript repo and marks the problems it finds, from the
-> command line ([try it](#map-your-own-code)). `/whorl:open` opens the map of a sample shop. The rest of this page describes the first release, then what comes after it. The pictures are
+> command line ([try it](#map-your-own-code)). In Claude Code, `/whorl:map` does the same. The rest of this page describes the first release, then what comes after it. The pictures are
 > design mockups of the sample shop, with every planned phase finished.
 
 <p align="center">
@@ -98,11 +98,12 @@ and `jq`. This repo is both the plugin and its marketplace:
 /plugin install whorl@whorl
 ```
 
-It installs today. `/whorl:open` opens the sample shop, and the other commands only reply that they aren't built yet.
+It installs today. `/whorl:map` and `/whorl:open` work, and the other commands only reply that they aren't built yet. In a repo with no map,
+`/whorl:open` shows the sample shop.
 
 | You want to | Run |
 |---|---|
-| Map this repo | `/whorl:map` |
+| Map this repo and open the map | `/whorl:map` |
 | Open the map, at a box, a finding or an earlier commit | `/whorl:open [node or finding] [--at commit]` |
 | Have Claude explain the findings and flag likely false alarms | `/whorl:audit [filter]` |
 | Lay production numbers over the map | `/whorl:ingest [datadog, otel or postgres]` |
@@ -256,7 +257,8 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] Your own code on the map, with its findings
 - [ ] Claude can ask the map questions, and Whorl checks each edit Claude makes
 - [ ] The open map follows each commit
-- [ ] `/whorl:map` and `/whorl:audit`
+- [x] `/whorl:map`
+- [ ] `/whorl:audit`
 
 | Phase | What works at the end |
 |---|---|
