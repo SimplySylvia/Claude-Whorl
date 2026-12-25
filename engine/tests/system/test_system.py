@@ -191,6 +191,7 @@ def test_an_nx_repo_says_which_are_apps(mapped):
         "package.json": package("money", ["@nestjs/core", "@angular/core"], start="node main.js"),
         "apps/api/project.json": node, "apps/api/src/main.ts": "export function run() { return 1 }\n",
         "apps/client/project.json": node.replace('"node"', '"@angular/build"'), "apps/client/src/main.ts": "export function draw() { return 1 }\n",
+        "apps/client-e2e/project.json": node, "apps/client-e2e/src/a.ts": "export function b() { return 1 }\n",
         "libs/ui/project.json": '{"projectType": "library"}', "libs/ui/src/a.ts": "export function a() { return 1 }\n",
     })  # fmt: skip
     found = boxes(graph)
