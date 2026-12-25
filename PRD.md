@@ -172,7 +172,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH004 | Dead branch | L3 | Low | Constant condition, or code after return/throw | 1 |
 | WH005 | Loop-invariant expensive call | L3 | Med | A query, request or file read, also through the repo's own functions; nothing in it changes between turns, and nothing in the loop changes the answer | 1 |
 | WH006 | Nested loop over the same collection | L3 | Low | Python: the same list by name and scope, gone through from the start inside its own loop. Quiet when each pair is compared once | 1 |
-| WH007 | Swallowed error in a retry loop | L3 | High | catch with no rethrow, log or counter | 1 |
+| WH007 | Swallowed error in a retry loop | L3 | High | A loop that tries again, a catch that leaves no trace, and nothing after the loop that throws, decides, calls or gives something back | 1 |
 | WH008 | Recursion with no base case | L2 | High | Every path reaches the self-call | 1 |
 | WH009 | Unreachable function | L2 | Low | No inbound edge, not an entry or export | 1 |
 | WH010 | Import cycle | Modules lens | Med | SCC in the module graph | 2 |
