@@ -31,7 +31,7 @@ def remove_file(db, path):
     db.execute("DELETE FROM depends WHERE file = ?", (path,))
 
 
-def add_file(db, path, facts, leads):
+def add_file(db, path, facts, leads, clue_leads):
     """
     Put a file's functions, calls, loops, notes and clues in the map.
 
@@ -45,6 +45,8 @@ def add_file(db, path, facts, leads):
         Its facts.
     leads : dict of str to list of join.calls.Lead
         Where each call leads.
+    clue_leads : list of list of join.calls.Lead
+        Where each clue's names lead.
     """
     nodes, calls, loops = [], [], []
     for name, function in facts["functions"].items():
@@ -66,14 +68,32 @@ def add_file(db, path, facts, leads):
             loops.append((loop_id, kind, node, number, loop["in"], loop["kind"], waits, loop["hash"], *said, "[]"))
     notes = [(path, *at, _json(note["rules"]), note["reason"]) for note, at in zip(facts["notes"], facts["note_lines"], strict=True)]
     clues = [
-        (clue["rule"], node_id(path, clue["function"]), number, clue["loop"], _json(clue["data"]), _json(at))
-        for number, (clue, at) in enumerate(zip(facts["clues"], facts["clue_lines"], strict=True))
+        (clue["rule"], node_id(path, clue["function"]), number, clue["loop"], _json(clue["data"]), _json(at), _leads(found))
+        for number, (clue, at, found) in enumerate(zip(facts["clues"], facts["clue_lines"], clue_leads, strict=True))
     ]
-    db.executemany("INSERT INTO clues VALUES (?, ?, ?, ?, ?, ?)", clues)
+    db.executemany("INSERT INTO clues VALUES (?, ?, ?, ?, ?, ?, ?)", clues)
     db.executemany("INSERT INTO notes VALUES (?, ?, ?, ?, ?)", notes)
     db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
     db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+
+
+def _leads(found):
+    """
+    Write where a clue's names lead.
+
+    Parameters
+    ----------
+    found : list of join.calls.Lead
+        One for each name.
+
+    Returns
+    -------
+    str
+        The JSON.
+    """
+    rows = [(lead.kind, node_id(lead.file, lead.name) if lead.kind == "function" else None, lead.file, lead.name) for lead in found]
+    return _json(rows)
 
 
 def _around(functions, name):

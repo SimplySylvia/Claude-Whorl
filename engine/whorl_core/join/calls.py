@@ -69,6 +69,8 @@ class Calls:
         -------
         leads : dict of str to list of Lead
             Where each call leads, by function, in the order the facts have them.
+        clues : list of list of Lead
+            Where the names in each clue lead, in the same way.
         looked : set of str
             Every path these answers rest on. When one of them changes, appears or goes, they must be worked out again.
         """
@@ -77,7 +79,34 @@ class Calls:
             name: [self._call(path, name, call["to"].split(".")) for call in function["calls"]]
             for name, function in self._facts(path)["functions"].items()
         }
-        return found, self.looked
+        clues = [[self._named(path, clue["function"], name) for name in clue["names"]] for clue in self._facts(path)["clues"]]
+        return found, clues, self.looked
+
+    def _named(self, path, function, name):
+        """
+        Follow a name that isn't called where it stands.
+
+        Parameters
+        ----------
+        path : str
+            The file it is in.
+        function : str
+            The function it is in.
+        name : dict
+            As `facts.seen.Clue` says.
+
+        Returns
+        -------
+        Lead
+            Where it leads.
+        """
+        if "from" in name:
+            found = self._exported(path, name["from"], name["name"], 0)
+            return found if isinstance(found, Lead) else self._member(*found, [])
+        if "name" in name:
+            return self._call(path, function, name["name"].split("."))
+        full = name["here"]
+        return Lead("function" if full in self._facts(path)["functions"] else "value", path, full)
 
     def _facts(self, path):
         """

@@ -560,7 +560,7 @@ Gate:
 
 Goal: the System and Flow layers on real repos, with async edges and the Modules lens.
 
-1. Entry-point detectors for Express, Next.js route handlers and BullMQ workers (Guess: pick by the first test repos).
+1. Entry-point detectors. First the ones that 13 open-source repos use most: Next.js routes, Express and Hono (built, in `engine/whorl_core/entries/`; `whorl entries` lists them). Then NestJS routes, Bull and BullMQ workers, and timed jobs.
 2. Flow builder: one flow per entry point, notable steps only, roll-ups, multi-parent breadcrumbs.
 3. `layout.json` for System and Flow: fixed places, free spot beside neighbours for a new box.
 4. System builder: deployable units from package and deploy manifests, externals from SDK imports, repos as System-layer modules, tech stack from lockfiles.

@@ -18,7 +18,7 @@ from ..source.scan import Facts
 from .words import make_tables, read_all
 from .write import add_file, remove_file, write_circles
 
-FORM = 9
+FORM = 10
 """Raise this when the tables change."""
 
 MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}.{layout.VERSION}"
@@ -86,10 +86,10 @@ def update(root, tell, place=None):
         facts.read(sorted(stale))
         calls = Calls(facts, Modules(code, paths))
         for path in sorted(stale):
-            leads, looked = calls.follow(path)
+            leads, clue_leads, looked = calls.follow(path)
             db.executemany("INSERT INTO depends VALUES (?, ?)", [(path, other) for other in looked])
             db.execute("INSERT INTO files VALUES (?, ?, ?, ?)", (path, code[path], language(path), int(facts[path]["broken"])))
-            add_file(db, path, facts[path], leads)
+            add_file(db, path, facts[path], leads, clue_leads)
         kept = [(path, blob, "settings", 0) for path, blob in settings.items()]
         db.executemany("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?)", kept)
         write_circles(db, circles)

@@ -4,6 +4,7 @@
 | --- | --- |
 | [`open.py`](open.py) | `whorl open [target]`: write the page and open it in the browser |
 | [`map.py`](map.py) | `whorl map [folder]`: connect a repo's code into a map, or bring the map up to date |
+| [`entries.py`](entries.py) | `whorl entries [folder]`: list where work enters the app, such as its web routes |
 | [`check.py`](check.py) | `whorl check [folder]`: bring the map up to date and say which problems there are on it. `--all` shows the dismissed ones too |
 | [`dismiss.py`](dismiss.py) | `whorl dismiss <id> --reason …`: say that a finding is wrong or meant. `whorl restore <id>` takes it back |
 | [`rules.py`](rules.py) | `whorl rules [folder]`: list the rules and how the repo sets them. `--off WH004` and `--on WH004` change one. It counts the false positives of each |

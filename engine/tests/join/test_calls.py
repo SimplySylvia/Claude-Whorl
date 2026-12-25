@@ -26,7 +26,7 @@ def leads(files, function="<file>"):
     """
     facts = {path: extract(code.encode(), "ts") for path, code in files.items() if path.endswith(".ts")}
     settings = Settings({path: text for path, text in files.items() if path.endswith(".json")})
-    found, _ = Calls(facts, Modules(facts.keys(), settings)).follow("a.ts")
+    found, _, _ = Calls(facts, Modules(facts.keys(), settings)).follow("a.ts")
     return [" ".join(filter(None, lead[:3])) for lead in found[function]]
 
 
