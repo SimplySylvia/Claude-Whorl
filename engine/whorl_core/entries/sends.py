@@ -143,7 +143,9 @@ def _queue(node):
     node = unwrapped(node)
     if node.type == "identifier":
         made = local(node)
-        return _made(made) if made is not None else (None, text(node))
+        if made is None or (unwrapped(made).type == "call_expression" and dotted(called(unwrapped(made))).lower().endswith("task")):
+            return None, text(node)  # a task of Trigger.dev is known by its variable, also in its own file
+        return _made(made)
     if node.type == "member_expression" and node.child_by_field_name("object").type == "this":
         return _field(node)
     return _made(node)
