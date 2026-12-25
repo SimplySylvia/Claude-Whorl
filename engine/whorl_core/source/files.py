@@ -34,7 +34,7 @@ def repo_root(folder):
     pathlib.Path
         The repo's own folder.
     """
-    return Path(_git(folder, "rev-parse", "--show-toplevel").rstrip("\n"))
+    return Path(ask_git(folder, "rev-parse", "--show-toplevel").rstrip("\n"))
 
 
 def code_files(root):
@@ -106,7 +106,7 @@ def _hashed(root, wanted):
     for path in changed:
         hashes.pop(path, None)
     if there:
-        hashes.update(zip(there, _git(root, "hash-object", "--stdin-paths", stdin="\n".join(there)).split()))
+        hashes.update(zip(there, ask_git(root, "hash-object", "--stdin-paths", stdin="\n".join(there)).split()))
     return dict(sorted(hashes.items()))
 
 
@@ -164,7 +164,7 @@ def _listed(root, *command):
     list of str
         The entries.
     """
-    return [entry for entry in _git(root, *command).split("\0") if entry]
+    return [entry for entry in ask_git(root, *command).split("\0") if entry]
 
 
 def who(root):
@@ -182,12 +182,12 @@ def who(root):
         The name, or ``someone`` when git has none.
     """
     try:
-        return _git(root, "config", "user.name").strip() or "someone"
+        return ask_git(root, "config", "user.name").strip() or "someone"
     except NotARepo:
         return "someone"
 
 
-def _git(folder, *command, stdin=None):
+def ask_git(folder, *command, stdin=None):
     """
     Run git.
 

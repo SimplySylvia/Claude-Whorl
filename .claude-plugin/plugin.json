@@ -30,7 +30,7 @@
     "auto_refresh": {
       "type": "boolean",
       "title": "Keep the map fresh",
-      "description": "Re-check each edited file after Write or Edit and report new High or Medium findings.",
+      "description": "Update the open map after each commit Claude makes. Later, also re-check each edited file and report new High or Medium findings.",
       "default": true
     },
     "agent_depth": {

@@ -6,12 +6,13 @@
 | --- | --- |
 | `commands/` | Each command, run as a person would run it |
 | `mapfile/` | The checks, and finding things by name |
-| `source/` | Which files are read, and reading only what changed |
+| `source/` | Which files are read, reading only what changed, and what git says of a commit |
 | `facts/` | What is read in a file, one piece of code at a time |
 | `join/` | Where a call leads, which file an import means, and the kind of each loop |
 | `store/` | That an update gives the same map as starting from nothing |
 | `layout/` | What is on each picture, from the front page to a loop, and where |
 | `export/` | That the files hold the whole map, pass the checks, and are the same on every machine |
+| `page/` | That an open page is given what changed, and nothing else |
 | `rules/` | That each rule fires on its own bad code, and stays quiet on code that looks alike. Also that the page on what Whorl looks for has every rule, and that its examples work |
 | `test_packages.py` | Installing the packages. The tests install them once in a folder that goes away, so the first run needs the internet. |
 | `tiny_map.py` | The smallest valid map. A test breaks one thing in it and expects to be told. |
