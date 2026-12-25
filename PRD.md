@@ -323,7 +323,7 @@ standard for doc comments.
 | --- | --- | --- |
 | `whorl` CLI | `map`, `check --delta`, `watch`, `history`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
 | Graph store | `.whorl/graph.db`, re-indexed by file hash; exports `graph.json` and `findings.json` for the viewer | SQLite |
-| MCP server | `whorl serve` over stdio, declared in `.mcp.json` | MCP Python SDK |
+| MCP server | `whorl serve` over stdio, declared in `.mcp.json` | stdlib only: the MCP SDK needs about 30 packages (`engine/whorl_core/serve/README.md`) |
 | Viewer | Static single-file HTML, no server needed. It reads the map from `data.js` beside it, which carries `graph.json` and `findings.json`, because a page opened from disk may not fetch files | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
 | Hooks | Keep the map fresh, report deltas, check agent citations, save agent reports | bash + jq, like Quorum |
 | Agent | Auditor (triage, explain) | Claude Code subagent |
@@ -542,7 +542,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 4. Rules engine: ast-grep runner, fixtures harness, severity formula, fingerprints, code marks. Rules WH001–WH009, WH012a/b, WH015–WH018, WH021–WH023, one rule per PR with its fixtures. Rules are found by their files, and a team sets them in `.whorl/config.toml`. `docs/what-whorl-looks-for.md` describes each one for the people who use Whorl. (Steps 1 to 4 are built.)
 5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet). (All built. The list is in `engine/whorl_core/machines/`, and its README says what is left out.)
 6. `export` to `graph.json` and `findings.json`, with a front page of folders and files; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
-7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes.
+7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes. (The read tools are built.)
 8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
 9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)
 10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit. (Built, for commits. Boxes of a folder or a file keep their places for as long as the page is open; `layout.json` comes with the System picture. A repo of about 1,000 files takes 2 s, and one of 2,500 takes 6 s.)
