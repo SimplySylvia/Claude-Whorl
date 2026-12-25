@@ -62,9 +62,9 @@ def _is_async(function):
     Returns
     -------
     bool
-        Whether it is.
+        Whether it is. The code outside all functions isn't, also in a file so broken that an ``async`` stands loose in it.
     """
-    return any(child.type == "async" for child in function.children)
+    return function.type in FUNCTIONS and any(child.type == "async" for child in function.children)
 
 
 def _catches(function):
