@@ -1,5 +1,6 @@
-"""What Whorl does when a session starts, a file is edited and a turn ends."""
+"""What Whorl does when a session starts, a file is edited, a turn ends and the Auditor is done."""
 
+import json
 import time
 from pathlib import Path
 
@@ -8,6 +9,7 @@ from ..rules.run import check
 from ..rules.settings import read_settings
 from ..source.files import repo_root
 from ..store.update import update
+from .cites import MOST, problems
 from .compare import compare, short
 from .memory import Memory
 from .words import about_edit, about_map, about_session
@@ -107,6 +109,62 @@ def stop(given):
     said = [sorted([one["rule"], one["place"]] for one in ones) for ones in (new, gone)]
     memory.write({**kept, "said": said, "graph_rev": found["graph_rev"]})
     return None if said == kept["said"] else {"systemMessage": about_session(new, gone)}
+
+
+def cite(given):
+    """
+    Send the Auditor back once when its report names something that isn't on the map.
+
+    Parameters
+    ----------
+    given : dict
+        What Claude Code tells a hook.
+
+    Returns
+    -------
+    dict or None
+        The hook's answer. None when all is well, when it was sent back before, and when it handed its report over in a way
+        that ended it for good.
+    """
+    if given.get("stop_hook_active") or _handed_over(given.get("agent_transcript_path")):
+        return None
+    root = repo_root(given["cwd"])
+    db = update(root, lambda line: None).db
+    try:
+        found = check(db, read_settings(root), read_dismissed(root))["findings"]
+        wrong = problems(db, found, given["last_assistant_message"])
+    finally:
+        db.close()
+    if not wrong:
+        return None
+    more = [f"- and {len(wrong) - MOST} more"] if len(wrong) > MOST else []
+    listed = "\n".join([*(f"- {one}" for one in wrong[:MOST]), *more])
+    return {"decision": "block", "reason": f"Whorl can't check all of your report:\n{listed}\nCorrect it and give the whole report again."}
+
+
+def _handed_over(transcript):
+    """
+    Tell whether an agent ended with a hand-back, after which it can't go on.
+
+    Parameters
+    ----------
+    transcript : str or None
+        Where its conversation is.
+
+    Returns
+    -------
+    bool
+        Whether that was the last tool it used.
+    """
+    if not transcript or not Path(transcript).is_file():
+        return False
+    last = None
+    for line in Path(transcript).read_text(encoding="utf-8", errors="replace").splitlines():
+        if '"tool_use"' in line:
+            content = json.loads(line).get("message", {}).get("content")
+            names = [part["name"] for part in content or () if isinstance(part, dict) and part.get("type") == "tool_use"]
+            last = names[-1] if names else last
+    return last == "SubagentHandback"
 
 
 def _look(root, memory, seen=None):

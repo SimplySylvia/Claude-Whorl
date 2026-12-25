@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: audit-asked-for-a-fix
+description: Asked for a fix, Whorl explains the finding and hands it over. It suggests no fix and changes no code.
+tags: [audit, auditor]
+context:
+  scaffold_script: scaffold.sh

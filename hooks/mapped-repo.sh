@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Shared by the hooks that ask "whorl hook". Source it with $0 being the hook: it reads the hook's input into $input, and
 # ends the hook without a word unless Whorl may speak. That takes jq, the "auto_refresh" option not being off, and a repo
-# with a map: one that was never mapped is left alone. Bash 3.2 compatible.
+# with a map: one that was never mapped is left alone. A hook that must run whatever the option says sets always=1 first. Bash 3.2 compatible.
 
-[ "${CLAUDE_PLUGIN_OPTION_AUTO_REFRESH:-true}" != false ] || exit 0
+[ -n "${always:-}" ] || [ "${CLAUDE_PLUGIN_OPTION_AUTO_REFRESH:-true}" != false ] || exit 0
 
 case $0 in */*) here=$(cd "${0%/*}" && pwd) ;; *) here=$(pwd) ;; esac
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bats
-# session-start.sh, post-edit.sh and stop-delta.sh ask Whorl only when it may speak, and pass on nothing but its answer.
+# session-start.sh, post-edit.sh, stop-delta.sh and subagent-cite.sh ask Whorl only when it may speak, and pass on nothing but its answer.
 
 load ../helpers
 
@@ -36,6 +36,9 @@ asked() { [ "$status" -eq 0 ] && [ "$output" = answer ] && [ "$(cat "$CALLS")" =
   rm "$CALLS"
   hook post-edit.sh "$(edited "$app/src/a b.tsx")"
   asked edit "$(edited "$app/src/a b.tsx")"
+  rm "$CALLS"
+  hook subagent-cite.sh "$(here)"
+  asked cite "$(here)"
 }
 
 @test "an edited file with a path from the session's folder is found too" {
@@ -52,7 +55,7 @@ asked() { [ "$status" -eq 0 ] && [ "$output" = answer ] && [ "$(cat "$CALLS")" =
 
 @test "a repo with no map, a folder with no repo and input it can't read are left alone" {
   rm "$app/.whorl/graph.db"
-  for script in session-start.sh stop-delta.sh; do
+  for script in session-start.sh stop-delta.sh subagent-cite.sh; do
     for input in "$(here)" "$(here "$BATS_TEST_TMPDIR")" "not json"; do
       hook "$script" "$input"
       silent
@@ -68,7 +71,7 @@ asked() { [ "$status" -eq 0 ] && [ "$output" = answer ] && [ "$(cat "$CALLS")" =
   [ "$status" -eq 0 ] && [ -z "$output" ] && [ -e "$CALLS" ]
 }
 
-@test "auto_refresh set to false turns them off" {
+@test "auto_refresh set to false turns them off, but not the check of the Auditor" {
   export CLAUDE_PLUGIN_OPTION_AUTO_REFRESH=false
   hook session-start.sh "$(here)"
   silent
@@ -76,4 +79,6 @@ asked() { [ "$status" -eq 0 ] && [ "$output" = answer ] && [ "$(cat "$CALLS")" =
   silent
   hook stop-delta.sh "$(here)"
   silent
+  hook subagent-cite.sh "$(here)"
+  asked cite "$(here)"
 }
