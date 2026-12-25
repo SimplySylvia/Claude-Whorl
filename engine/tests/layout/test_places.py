@@ -72,7 +72,7 @@ def test_the_front_page_has_the_folders_and_files_and_counts_the_calls_between_t
     })
     front, boxes, wires = drawn["shop"]
     assert (front["layer"], front["kind"]) == ("L0", "folder")
-    assert {label: box["sub"] for label, box in boxes.items()} == {"lib/": "2 files · 2 functions", "start.ts": "1 function"}
+    assert {label: box["sub"] for label, box in boxes.items()} == {"lib/": "2 files · 2 fns", "start.ts": "1 function"}
     assert wires == ["start.ts > lib/: 2"]
     lib, boxes, wires = drawn["lib/"]
     assert lib["file"] == "lib/"
@@ -103,6 +103,7 @@ def test_a_folder_with_one_thing_in_it_is_skipped(places):
     })
     assert [title for title, (graph, *_) in drawn.items() if graph["kind"] == "folder"] == ["my app", "api/"]
     assert list(drawn["my app"][1]) == ["api/", "login/page.tsx"]
+    assert "login/page.tsx" in drawn  # the file's own picture has the name its box has
     assert list(drawn["api/"][1]) == ["auth.ts", "carts/route.ts", "orders/route.ts"]
 
 

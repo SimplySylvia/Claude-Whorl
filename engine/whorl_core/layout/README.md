@@ -22,7 +22,7 @@ leave the loop or start the next turn go to the right.
 
 **A folder or a file** has a box for each thing in it, and a wire where one calls another. The wires carry how many calls that is.
 A folder with one thing in it is skipped. On the front page, a folder that holds only folders, such as `packages/`, is opened up.
-A picture shows its strongest wires, two for each box. Its `note` says how many are left out, and how many files have no functions.
+A picture shows its strongest wires, three for every two boxes. Its `note` says how many are left out, and how many files have no functions.
 Boxes past the fortieth are behind one that says "22 more".
 
 **What is left out** is always counted. Calls to what the language itself offers get no box, and the function's box says how many

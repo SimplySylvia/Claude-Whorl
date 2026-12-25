@@ -9,7 +9,7 @@ from .words import Ids
 MOST_BOXES = 40
 """How many boxes one picture holds. About as many as a person can take in at once (PRD.md)."""
 
-MOST_WIRES = 2
+MOST_WIRES = 1.5
 """How many wires a picture holds for each of its boxes. With more, no single one can be followed."""
 
 
@@ -146,7 +146,7 @@ def _draw(graph, shown, rest, more, links, notes):
         if start in stands_for and end in stands_for and stands_for[start] != stands_for[end]:
             between[stands_for[start], stands_for[end]] += count
     things = [*shown, more] if more else shown
-    wires = _strongest(between, MOST_WIRES * len(things))
+    wires = _strongest(between, int(MOST_WIRES * len(things)))
     ids, names = Ids(graph["id"]), {}
     for thing in things:
         names[thing.key] = ids.new(thing.box["label"])

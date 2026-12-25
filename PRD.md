@@ -364,7 +364,7 @@ standard for doc comments.
 
 `engine/schema/graph.schema.json` and `findings.schema.json` are the exact form; `whorl validate` checks both files, and that every id in them leads somewhere. This is the outline:
 
-- **Graph**: one picture. `id`, `title`, `layer`, `kind` (platform, system, flow, folder, file, function, loop, states, states-index, data), `seed?`, `file?`, `note?` (what isn't drawn), `start_line?`, `code_of?`, `regions[]`. A box's id is `<graph id>#<id in that graph>`.
+- **Graph**: one picture. `id`, `title`, `layer`, `kind` (platform, system, flow, folder, file, function, loop, states, states-index, data), `seed?`, `file?`, `note?` (what isn't drawn), `start_line?`, `end_line?`, `code_of?`, `regions[]`. A box's id is `<graph id>#<id in that graph>`.
 - **Node**: `id` (its last part is a stable hash of kind + qualified name), `kind` (folder, file, resource, service, external, queue, db, table, flow, step, function, block, loop-head, state), `label`, `llm_label?`, `llm_summary?`, `file`, `lines`, `opens[]` (the graphs one layer down; a graph's parents are the boxes that open it), `pos {x,y}`, `tags` (entry, exit, emit, effect, io, timer, wait, possible), `module`, `repo`, `tech[]`.
 - **Edge**: `from`, `to`, `kind` (next, call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, effect, transition), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
 - **Loop**: `id`, `kind`, `witnesses {L0..L3}`, `exits[]`, `async` (sync, async, mixed), `implemented_by`, `realizes`.
