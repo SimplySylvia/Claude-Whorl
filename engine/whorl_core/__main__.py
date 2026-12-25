@@ -7,6 +7,7 @@ from .commands import check as check_command
 from .commands import dismiss as dismiss_command
 from .commands import export as export_command
 from .commands import facts as facts_command
+from .commands import hook as hook_command
 from .commands import map as map_command
 from .commands import open as open_command
 from .commands import rules as rules_command
@@ -17,7 +18,7 @@ from .commands import watch as watch_command
 
 COMMANDS = (
     map_command, check_command, dismiss_command, rules_command, export_command, open_command, watch_command, scan_command,
-    serve_command, facts_command, validate_command,
+    serve_command, hook_command, facts_command, validate_command,
 )
 
 

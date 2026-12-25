@@ -239,7 +239,7 @@ Scripts own the facts, agents own the words. A deterministic engine (`whorl`) sc
 ```mermaid
 flowchart TD
   repo[Your repo<br/>TypeScript first, Python later<br/>Terraform and similar files] --> engine
-  hooks[Hooks<br/>re-check each edited file] -- "check --delta" --> engine
+  hooks[Hooks<br/>re-check each edited file] -- "whorl hook" --> engine
   rt[Runtime sources<br/>Datadog MCP, OTel, Postgres] --> ingest
   engine[whorl engine<br/>scan, parse, graph, layout, rules, state machines] --> db
   ingest[whorl ingest<br/>aggregates only] --> db
@@ -279,7 +279,7 @@ whorl/
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
 │   ├── whorl_core/            # the package, one folder per job:
-│   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open; watch; later cite, draw, serve, ingest
+│   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open, watch, serve, hook; later cite, draw, ingest
 │   │   ├── source/            #   listing the repo's files and commits with git, and keeping their facts
 │   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
@@ -288,6 +288,7 @@ whorl/
 │   │   ├── rules/             #   what each rule looks for, how serious a finding is, and the id it keeps
 │   │   ├── export/            #   making the whole map, as graph.json and findings.json
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
+│   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
 │   │   └── …                  #   platform, state and history join them, phase by phase
 │   ├── requirements.txt       # the pinned packages, with their hashes
@@ -321,7 +322,7 @@ standard for doc comments.
 
 | Component | What it does | Built with |
 | --- | --- | --- |
-| `whorl` CLI | `map`, `check --delta`, `watch`, `history`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
+| `whorl` CLI | `map`, `check`, `hook`, `watch`, `history`, `serve`, `cite`, `draw`, `ingest`, `excerpt`, `export --mermaid`, `open` | Python 3.11+, tree-sitter, ast-grep, stdlib sqlite3 |
 | Graph store | `.whorl/graph.db`, re-indexed by file hash; exports `graph.json` and `findings.json` for the viewer | SQLite |
 | MCP server | `whorl serve` over stdio, declared in `.mcp.json` | stdlib only: the MCP SDK needs about 30 packages (`engine/whorl_core/serve/README.md`) |
 | Viewer | Static single-file HTML, no server needed. It reads the map from `data.js` beside it, which carries `graph.json` and `findings.json`, because a page opened from disk may not fetch files | Vanilla JS + SVG, ported from the prototype, styled with the design system's tokens and component CSS |
@@ -353,10 +354,10 @@ standard for doc comments.
 
 | Event | Script | Behaviour |
 | --- | --- | --- |
-| SessionStart | `session-start.sh` | One line of context, such as "Whorl: map 12 files stale, 3 High open" |
-| PostToolUse `Write\|Edit` | `post-edit.sh` | `whorl check --delta --files <path>`; silent unless a new High or Medium appears, then states it with file and line; slow graph rules run async |
+| SessionStart | `session-start.sh` | One line of context: there is a map, and how many High and Medium findings its last look had. It recalls this and doesn't look again, because the first message waits for it. A second run in the background remembers which findings the session starts with |
+| PostToolUse `Write\|Edit` | `post-edit.sh` | Brings the map up to date and runs all the rules; silent unless the edited file has a new High or Medium, then states it to Claude with file, line and why it might be wrong. Skipped on a repo where the rules take over 2 s |
 | PostToolUse `Bash` | `post-commit.sh` | When the repo's current commit has changed, updates the map in the background; says nothing |
-| Stop | `stop-delta.sh` | Session delta ("1 new High in sync.ts:7, 1 no longer matches"), shown to the person; never blocks |
+| Stop | `stop-delta.sh` | What is new and what is gone since the session started, shown to the person when that changed; never blocks |
 | SubagentStop `^whorl:auditor$` | `subagent-cite.sh` | Runs `whorl cite`; blocks the Auditor once if the final text has uncited claims |
 | SubagentStop | `save-report.sh` | Saves an agent's report to the `Report file:` path, as in Quorum |
 
@@ -463,7 +464,7 @@ The prototype's inspection scripts become Playwright tests that run on the Shopf
 | Measure | Target |
 | --- | --- |
 | First findings on about 50k lines of TypeScript | Under 60 s, printed before flow naming finishes |
-| `whorl check --delta` for one edited file (PostToolUse) | Under 1.5 s for syntax rules; graph rules async |
+| The check after one edited file (PostToolUse) | Under 1.5 s with all rules, or it waits for the end of the turn |
 | A normal commit, from commit to the open page | Under 2 s |
 | Step to another commit on the timeline | Under 0.3 s once history is filled in |
 | Re-index after a 10-file change | Under 5 s, by file hash |
@@ -543,7 +544,7 @@ Goal: `/whorl:map` on a real TypeScript repo shows the Function and Loop layers 
 5. State rules that need only the syntax tree: WH030, WH031, WH034, WH036, WH037, plus candidate scoring for the States index (read-only, no lens yet). (All built. The list is in `engine/whorl_core/machines/`, and its README says what is left out.)
 6. `export` to `graph.json` and `findings.json`, with a front page of folders and files; viewer shows real Function and Loop layers, Findings and Code tabs with marks. The prototype's "Fix with Claude" button becomes "Copy for Quorum".
 7. `whorl serve` MCP with the read tools and `post_triage`, `post_label`; JSON Schema and id checks on writes. (Built. `post_label` takes functions and loops until there are flows, and the page draws its names from Phase 2 on.)
-8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report.
+8. Hooks: SessionStart, PostToolUse delta check, Stop delta, SubagentStop citation check, save-report. (The first three are built. The two for agents come with the Auditor, step 11.)
 9. Inline suppressions with reasons, and dismissals with a reason. (Built during step 4.)
 10. Live page: the viewer re-reads the newest map from disk; `post-commit.sh` and `whorl watch`; what changed is lit. (Built, for commits. Boxes of a folder or a file keep their places for as long as the page is open; `layout.json` comes with the System picture. A repo of about 1,000 files takes 2 s, and one of 2,500 takes 6 s.)
 11. Auditor agent, skills `map`, `audit`, `open`, `explore`, `whorl-laws`; evals for each (`map` and `open` are built, without their evals), including one that asks for a fix and expects the issue explained and handed over instead.

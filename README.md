@@ -269,7 +269,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] Turn rules on or off for a team, and dismiss a finding with a reason
 - [x] Rules about statuses and flags
 - [x] Your own code on the map, with its findings
-- [ ] Claude can ask the map questions, and Whorl checks each edit Claude makes
+- [x] Claude can ask the map questions, and Whorl checks each edit Claude makes
 - [x] The open map follows each commit
 - [x] `/whorl:map`
 - [ ] `/whorl:audit`
