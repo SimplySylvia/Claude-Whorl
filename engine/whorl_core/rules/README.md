@@ -30,6 +30,7 @@
 | [`wh015.py`](wh015.py) | One query or request for each item of a list |
 | [`wh016.py`](wh016.py) | A retry with no time limit on its request, or with the same waits for everybody |
 | [`wh017.py`](wh017.py) | A React effect that starts a timer or a listener and never takes it away |
+| [`wh018.py`](wh018.py) | A React effect that sets what makes it run again |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.
