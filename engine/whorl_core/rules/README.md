@@ -14,6 +14,7 @@
 | [`turns.py`](turns.py) | What the rules about loops that never end have in common |
 | [`lists.py`](lists.py) | What the rules about loops over a list have in common |
 | [`effects.py`](effects.py) | What the rules about React effects have in common |
+| [`flags.py`](flags.py) | What the rules about true/false flags have in common |
 | [`limits.py`](limits.py) | What decides whether a loop goes on, and whether something ends it |
 | [`promises.py`](promises.py) | Which lists are short, and which connections take one thing at a time |
 | [`retries.py`](retries.py) | What the rules about trying again have in common |
@@ -38,6 +39,7 @@
 | [`wh022b.py`](wh022b.py) | Questions asked one after the other though none needs the one before; off by default |
 | [`wh022c.py`](wh022c.py) | One request for each item of a list, all at the same moment |
 | [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
+| [`wh030.py`](wh030.py) | True/false flags that together say one thing |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.

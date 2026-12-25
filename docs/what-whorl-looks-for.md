@@ -38,6 +38,8 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | **React effects** | | |
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
+| **Statuses and flags** | | |
+| [WH030](#wh030) | True/false flags that act as one status | Medium |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -364,6 +366,38 @@ export function Items() {
 
 **Left alone:** effects that set the value only under a condition, or always to the same thing.
 
+## Statuses and flags
+
+<a id="wh030"></a>
+
+### WH030: True/false flags that act as one status
+
+Two or more flags of a React component or a class that are set together, where one goes on as the other goes off. With three flags or more, one
+condition that reads them all is enough. Each new flag doubles the combinations, and most of them mean nothing.
+
+```ts
+export function usePeople() {
+  const [loading, setLoading] = useState(false)
+  const [failed, setFailed] = useState(false)
+  async function refresh() {
+    setFailed(false)
+    setLoading(true)
+    const people = await load("people")
+    setLoading(false)
+    if (!people) stop()
+  }
+  function stop() {
+    setFailed(true)
+    setLoading(false)
+  }
+  return { loading, failed, refresh }
+}
+```
+
+It is one level lower when the flags are only read together, or when no code swaps one for the other.
+
+**Left alone:** two flags that can both be on, flags that are always reset to the same values, and flags in a store or a reducer.
+
 ## Code that does nothing
 
 <a id="wh004"></a>
@@ -427,7 +461,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 1, next** | Several true/false flags that should be one status, flags that contradict each other, a status that is misspelled or unknown, a branch that forgets one, and a status typed as plain text |
+| **Phase 1, next** | Flags that contradict each other, a status that is misspelled or unknown, a branch that forgets one, and a status typed as plain text |
 | **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
