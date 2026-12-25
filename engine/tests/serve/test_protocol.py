@@ -11,6 +11,7 @@ from whorl_core.serve.tool import Map
 from whorl_core.serve.tools import TOOLS
 
 WHORL = Path(__file__).resolve().parents[2] / "whorl"
+WRITERS = ["post_triage", "post_label"]
 NOW = {"_meta": {VERSION_IN: WITHOUT_START}}
 
 
@@ -69,11 +70,11 @@ def test_a_client_that_never_starts_is_answered_too(say):
     assert wrong["code"] == -32022 and WITHOUT_START in wrong["data"]["supported"]
 
 
-def test_every_tool_says_what_it_takes_and_only_reads(say):
+def test_every_tool_says_what_it_takes_and_whether_it_writes(say):
     tools = say("tools/list")["result"]["tools"]
-    assert [tool["name"] for tool in tools] == ["whorl_context", "callers", "impact", "path", "findings", "excerpt", "query"]
+    assert [tool["name"] for tool in tools] == ["whorl_context", "callers", "impact", "path", "findings", "excerpt", "query", *WRITERS]
     for tool in tools:
-        assert tool["annotations"]["readOnlyHint"] is True
+        assert tool["annotations"]["readOnlyHint"] is (tool["name"] not in WRITERS)
         assert set(tool["inputSchema"]["required"]) <= set(tool["inputSchema"]["properties"])
 
 

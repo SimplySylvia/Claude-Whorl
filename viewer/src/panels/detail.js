@@ -37,8 +37,23 @@ import { findingExcerpts } from './source.js';
 function citeButton(c) {
   const gr = G[c[0]],
     n = gr.nodes.find(m => m.id === c[1]);
-  return `<button class="cite" data-go="${c[0]}:${c[1]}">${esc(c[0])}#${esc(c[1])}</button><span class="sr"> (${esc(n ? n.label : '')})</span>`;
+  return `<button class="cite" data-go="${esc(c[0])}:${esc(c[1])}" title="${esc(c[0])}#${esc(c[1])}">${esc(n ? n.label : c[1])}</button>`;
 }
+
+/**
+ * Write a sentence of Claude's, with what it quotes from the code set as code.
+ *
+ * Parameters
+ * ----------
+ * text : string
+ *     The sentence. A quote is between backticks.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
+const withCode = text => esc(text).replace(/`([^`]+)`/g, '<code>$1</code>');
 
 /** Draw the details of what is chosen: a finding, else a box, else the picture. */
 export function drawDetail() {
@@ -168,7 +183,7 @@ function factCard(f) {
  *     HTML.
  */
 function claudeCard(c) {
-  return `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill ver-ok">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${esc(c.fp)}</p>` : ''}<p>${esc(c.text)}</p><p class="note">Cites ${c.cites.map(citeButton).join(', ')}</p></div>`;
+  return `<div class="claude"><div class="lab"><b>Claude</b><span>${esc(c.who)}</span><span class="pill ver-ok">verified: ${c.cites.length} citation${c.cites.length > 1 ? 's' : ''} resolve</span><span>may be wrong</span></div>${c.fp ? `<p><b>Likely false positive?</b> ${withCode(c.fp)}</p>` : ''}<p>${withCode(c.text)}</p><p class="note">Based on ${c.cites.map(citeButton).join(', ')}</p></div>`;
 }
 
 /**
@@ -232,7 +247,7 @@ function askClaude(qa) {
  */
 function answer(a) {
   return a
-    ? `<div class="claude" style="margin:6px 0"><div class="lab"><b>Claude</b><span>main session · answers cite the graph</span></div><p>${esc(a[1])}</p><p class="note">Cites ${a[2].map(citeButton).join(', ')}</p></div>`
+    ? `<div class="claude" style="margin:6px 0"><div class="lab"><b>Claude</b><span>main session · answers cite the graph</span></div><p>${esc(a[1])}</p><p class="note">Based on ${a[2].map(citeButton).join(', ')}</p></div>`
     : `<p class="note">In the plugin this goes to your Claude Code session. Copy the prompt below and paste it there.</p>`;
 }
 

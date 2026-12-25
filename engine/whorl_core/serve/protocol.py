@@ -210,11 +210,11 @@ class Server:
         """
         meta = params.get("_meta")
         kept = {"ttlMs": 3_600_000, "cacheScope": "public"} if isinstance(meta, dict) and VERSION_IN in meta else {}
-        reads = {"readOnlyHint": True, "openWorldHint": False}
-        tools = [
-            {"name": tool.name, "description": tool.about, "inputSchema": tool.schema(), "annotations": reads}
-            for tool in self.tools.values()
-        ]
+        tools = []
+        for tool in self.tools.values():
+            hints = {"readOnlyHint": not tool.writes, "openWorldHint": False}
+            hints |= {"destructiveHint": False, "idempotentHint": True} if tool.writes else {}
+            tools.append({"name": tool.name, "description": tool.about, "inputSchema": tool.schema(), "annotations": hints})
         return {"tools": tools, **kept}
 
     def _call(self, params):

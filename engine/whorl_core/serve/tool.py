@@ -31,6 +31,8 @@ class Tool(NamedTuple):
         The arguments that must be there.
     answer : collections.abc.Callable
         Takes a `Map` and the arguments, and gives the answer as text.
+    writes : bool
+        Whether it keeps something. Only Claude's own words are ever written.
     """
 
     name: str
@@ -38,6 +40,7 @@ class Tool(NamedTuple):
     takes: dict
     needs: tuple
     answer: Callable
+    writes: bool = False
 
     def schema(self):
         """

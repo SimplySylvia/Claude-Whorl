@@ -1,6 +1,6 @@
 """The tools, in the order Claude sees them."""
 
-from . import callers, context, excerpt, findings, impact, path, query
+from . import callers, context, excerpt, findings, impact, path, post_label, post_triage, query
 
-TOOLS = tuple(module.TOOL for module in (context, callers, impact, path, findings, excerpt, query))
-"""Every tool. All of them only read."""
+TOOLS = tuple(module.TOOL for module in (context, callers, impact, path, findings, excerpt, query, post_triage, post_label))
+"""Every tool. The last two keep Claude's own words, and the others only read."""

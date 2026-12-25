@@ -13,9 +13,16 @@
 | [`findings.py`](findings.py) | `findings`: the problems on the map, and all about one |
 | [`excerpt.py`](excerpt.py) | `excerpt`: lines of code exactly as they are on disk |
 | [`query.py`](query.py) | `query`: any question the others don't answer, in SQL |
+| [`post_triage.py`](post_triage.py) | `post_triage`: explain a finding, and say whether it is likely wrong |
+| [`post_label.py`](post_label.py) | `post_label`: give a function or a loop a name that a person would use |
+| [`claims.py`](claims.py) | Checks what those two are given against the map and the code |
 
-Claude Code starts `whorl serve` with every session, as `.mcp.json` says. **It only reads.** Before each answer the map is brought up to
+Claude Code starts `whorl serve` with every session, as `.mcp.json` says. Before each answer the map is brought up to
 date with the files on disk, so an answer after an edit is about the edited code. In a repo that has no map yet, a tool says so and makes nothing.
+
+**Scripts own the facts and Claude owns its words.** The two `post_` tools write in tables of their own, `triage` and `labels`, and no tool
+changes a fact, dismisses a finding or touches the code. What they are given is refused when it cites a box that isn't on the map,
+when it cites none of the finding's own, or when code between backticks isn't exactly in the files it cites.
 
 **Ids.** `fn-…` is a function's picture and `lp-…` a loop's, the same ids that `graph.json` has. A box is `fn-…#name`.
 
