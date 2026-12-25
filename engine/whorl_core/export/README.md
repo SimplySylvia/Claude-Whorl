@@ -1,0 +1,14 @@
+# export: the map as files
+
+| File | What it does |
+| --- | --- |
+| [`graph.py`](graph.py) | Draws every function and loop, and puts them in the form `graph.json` has, with the code they are drawn from |
+| [`write.py`](write.py) | Writes `graph.json` and `findings.json` in the repo's `.whorl` folder |
+
+`build_graph(db, root)` reads `.whorl/graph.db` and the code. `whorl validate` checks what comes out.
+
+**The same code gives the same files,** byte for byte, however the store was brought up to date. So nothing here writes a date, a branch
+or a full path. The app's name comes from `package.json`, because a folder can have another name in each copy of the repo.
+
+**Every link leads somewhere.** A function that is only handed to a call, such as the one in `rows.map(…)`, is drawn inside the function
+around it. It has a picture of its own only when something links to it.

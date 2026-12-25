@@ -1,0 +1,164 @@
+"""Put every function, loop and line of code of a map into one graph.json."""
+
+import json
+
+from ..layout.contents import drawn_in
+from ..layout.function import draw_function
+from ..layout.loop import draw_loop
+
+
+def build_graph(db, root):
+    """
+    Draw the whole map.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    dict
+        What graph.json holds. The same files always give the same map, in the same order.
+    """
+    loops = list(_loops(db))
+    pictures = [*_functions(db, loops), *loops]
+    [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
+    files = sorted({picture["graph"]["file"] for picture in pictures})
+    return {
+        "schema_version": 1,
+        "graph_rev": revision,
+        "app": {"name": app_name(root)},
+        "graphs": [picture["graph"] for picture in pictures],
+        "nodes": [box for picture in pictures for box in picture["nodes"]],
+        "edges": [wire for picture in pictures for wire in picture["edges"]],
+        "loops": [picture["loop"] for picture in pictures if "loop" in picture],
+        "machines": [],
+        "sources": {file: {"start_line": 1, "lines": _lines(root / file)} for file in files},
+    }
+
+
+def app_name(root):
+    """
+    Name the app a repo holds.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    str
+        The name in its package.json, which is the same in every copy of the repo. Without one, the folder's name.
+    """
+    try:
+        name = json.loads((root / "package.json").read_text(encoding="utf-8")).get("name")
+    except (OSError, ValueError, AttributeError):
+        name = None
+    return name if name and isinstance(name, str) else root.name
+
+
+def _functions(db, loops):
+    """
+    Draw every function that has a picture of its own, or that something on another picture leads to.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    loops : list of dict
+        The pictures of the loops.
+
+    Returns
+    -------
+    list of dict
+        The pictures, by file and then by line. The code outside every function has one only when something is in it. A function
+        that is only handed to a call is drawn inside the one around it. It has its own picture too when it didn't fit there.
+    """
+    nodes = db.execute("SELECT id, name FROM nodes ORDER BY file, first_line, name, id").fetchall()
+    drawn = {node: draw_function(db, node) for node, _ in nodes if drawn_in(db, node) == node}
+    drawn = {node: picture for node, picture in drawn.items() if not _is_empty_file(picture)}
+    waiting = [*loops, *drawn.values()]
+    while waiting:
+        for node in _leads_to(waiting.pop()):
+            if node not in drawn:
+                drawn[node] = draw_function(db, node)
+                waiting.append(drawn[node])
+    return [drawn[node] for node, _ in nodes if node in drawn]
+
+
+def _is_empty_file(picture):
+    """
+    Tell whether a picture is of a file with no code outside its functions.
+
+    Parameters
+    ----------
+    picture : dict
+        A function's picture.
+
+    Returns
+    -------
+    bool
+        Whether it is.
+    """
+    return len(picture["nodes"]) == 1 and picture["graph"]["title"] == picture["graph"]["file"].rpartition("/")[2]
+
+
+def _leads_to(picture):
+    """
+    List the functions that a picture has a link to.
+
+    Parameters
+    ----------
+    picture : dict
+        A picture.
+
+    Yields
+    ------
+    str
+        A function's id.
+    """
+    links = [box["same_as"] for box in picture["nodes"] if "same_as" in box]
+    for link in [picture["graph"].get("code_of", ""), *links]:
+        if link.startswith("fn-"):
+            yield link.removeprefix("fn-").partition("#")[0]
+
+
+def _loops(db):
+    """
+    Draw every loop.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Yields
+    ------
+    dict
+        A picture, by file and then by line. Functions that call each other in a circle count as a loop.
+    """
+    loops = "SELECT l.id FROM loops l JOIN nodes n ON n.id = l.node ORDER BY n.file, coalesce(l.first_line, n.first_line), l.id"
+    for (loop,) in db.execute(loops).fetchall():
+        yield draw_loop(db, loop)
+
+
+def _lines(path):
+    """
+    Read the lines of a file.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The file.
+
+    Returns
+    -------
+    list of str
+        Its lines with no line ends, so that they are the same on Windows.
+    """
+    text = path.read_text(encoding="utf-8", errors="replace", newline="")
+    return [line.removesuffix("\r") for line in text.split("\n")]
