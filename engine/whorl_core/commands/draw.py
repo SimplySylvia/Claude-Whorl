@@ -26,7 +26,8 @@ def add_command(commands):
     parser.add_argument(
         "target",
         nargs="?",
-        help="a function, a file and line such as pay.ts:4, a path such as 'POST /pay', system or platform (default: list what changed)",
+        help="a function, a file and line such as pay.ts:4, a path such as 'POST /pay', a status such as "
+        "Order.status, system or platform (default: list what changed)",
     )
     parser.add_argument("--compare", required=True, metavar="REF", help="the branch that this one goes into, such as main")
     parser.add_argument("--png", nargs="?", const="", metavar="FILE", help="write the picture (default: into .whorl/diagrams/)")

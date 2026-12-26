@@ -11,11 +11,11 @@ from .words import findings_in
 ALIKE = 0.6
 """How much two labels must look like each other, from 0 to 1, to be the same step with a change in it."""
 
-DRAWN = ("function", "loop", "flow", "system", "platform")
+DRAWN = ("function", "loop", "flow", "states", "system", "platform")
 """The kinds of pictures that this compares."""
 
-WHOLE = ("flow", "system", "platform")
-"""Those that need no half for before when something only came: a path, who talks to whom, and what runs where."""
+WHOLE = ("flow", "states", "system", "platform")
+"""Those that need no half for before when something only came: a path, the states of something, who talks to whom, what runs where."""
 
 FEW = 3
 """How many settings of a part are told when it changes."""
@@ -137,7 +137,7 @@ def pair(maps, id):
         The two pictures and what differs. ``before`` is None when it is new.
     """
     after = maps.after.pictures[id]
-    before = maps.before.pictures.get(maps.moved.get(id, id)) or _loop_before(maps, after)
+    before = maps.before.pictures.get(maps.moved.get(id, id)) or _loop_before(maps, after) or _states_before(maps, after)
     old, new = _boxes(before), _boxes(after)
     now = _new_names(maps)
     known = {name: {**box, "label": now(box["label"])} for name, box in old.items()}  # another name for the same is no change
@@ -219,6 +219,35 @@ def _loop_before(maps, picture):
     left_old, left_new = [id for id in old if id not in taken], [id for id in new if maps.moved.get(id, id) not in old]
     at = left_new.index(picture["graph"]["id"]) if picture["graph"]["id"] in left_new else len(left_old)
     return maps.before.pictures[left_old[at]] if at < len(left_old) else None
+
+
+def _states_before(maps, picture):
+    """
+    Find what a state machine was when its id changed, since that holds the first file that sets the state.
+
+    Parameters
+    ----------
+    maps : maps.Maps
+        The two maps.
+    picture : dict
+        The machine's picture in the newer map.
+
+    Returns
+    -------
+    dict or None
+        The one with the same name in the older map, when there is just one in each that has no counterpart. None for anything else.
+    """
+    if picture["graph"]["kind"] != "states":
+        return None
+    old, new = (
+        [
+            one
+            for id, one in mine.pictures.items()
+            if one["graph"]["kind"] == "states" and one["graph"]["title"] == picture["graph"]["title"] and id not in other.pictures
+        ]
+        for mine, other in ((maps.before, maps.after), (maps.after, maps.before))
+    )
+    return old[0] if len(old) == len(new) == 1 else None
 
 
 def _loops_of(taken, owner):
@@ -374,7 +403,7 @@ def _looks(taken, picture, box, now=str):
         Its words, and in a loop its code without the spaces around each line. A way out has no code of its own. Code that only
         moved to other lines looks the same.
     """
-    if picture["graph"]["kind"] == "system":  # its second line counts routes and jobs
+    if picture["graph"]["kind"] in ("states", "system"):  # their second line follows from the wires, or counts routes and jobs
         return (box["label"],)
     if picture["graph"]["kind"] == "platform":
         return box["label"], _facts(box)

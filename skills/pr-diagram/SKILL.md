@@ -1,6 +1,6 @@
 ---
 name: pr-diagram
-description: Draw the part of a change that is hard to follow in a diff, as a PNG for the pull request description. Use while writing or updating a PR description when the change touches a loop, a request's path, how services connect, or deploy files such as Terraform.
+description: Draw the part of a change that is hard to follow in a diff, as a PNG for the pull request description. Use while writing or updating a PR description when the change touches a loop, a request's path, what a status can change to, how services connect, or deploy files such as Terraform.
 argument-hint: "[PR]"
 ---
 

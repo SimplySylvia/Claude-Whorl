@@ -5,7 +5,7 @@ from .words import findings_in
 LONG = 3
 """How many steps make a new path worth one. A shorter one is a sentence."""
 
-ORDER = ("loop", "flow", "system", "platform", "function")
+ORDER = ("loop", "flow", "states", "system", "platform", "function")
 """The kinds of pictures, the one that says most for its size first."""
 
 
@@ -30,6 +30,10 @@ def why(both, maps):
         return "a part comes or goes" if came or any("fate" in (step.before or {}) for step in both.steps.values()) else ""
     if both.kind == "system":
         return "who talks to whom changes"
+    if both.kind == "states":
+        if not both.before:
+            return "it is a new set of states" if len(both.wires) > LONG else ""
+        return "a status changes in another way" if set(both.wires.values()) != {"same"} else ""
     if both.kind == "flow":
         steps = [step for step in came if not _is_exit(step)]
         if not both.before:

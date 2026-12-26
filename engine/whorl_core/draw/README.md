@@ -19,11 +19,11 @@
 **No model draws or places anything.** Everything comes from the two maps, so the same two commits give the same file, byte for byte.
 What isn't committed yet isn't in it.
 
-**Two halves, or one.** A function or a loop has a half for before and one for after. A path, who talks to whom and what runs where have
+**Two halves, or one.** A function or a loop has a half for before and one for after. A path, the states of something, who talks to whom and what runs where have
 only the second when things came and nothing went or changed. So has anything that is new altogether.
 
 **Few changes are worth a picture.** They are: a loop that ends in another way, a problem that Whorl finds or no longer finds, other steps
-on a path, who talks to whom, and a part of the platform that comes or goes. A renamed function is none, and a box that only leads to it is
+on a path, a status that changes in another way, who talks to whom, and a part of the platform that comes or goes. A renamed function is none, and a box that only leads to it is
 the same.
 
 **What would be lost comes first.** Every run says which databases, buckets and queues the change would delete or replace, as
