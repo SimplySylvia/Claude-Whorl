@@ -10,7 +10,7 @@
 
 import { cycles } from '../model/graph.js';
 import { candidates, selfLoop } from './candidates.js';
-import { routeCost } from './cost.js';
+import { routeCost, surroundings } from './cost.js';
 import { tidyPath } from './geometry.js';
 import { loopHull } from './hulls.js';
 import { placeLabels } from './labels.js';
@@ -93,12 +93,13 @@ function loopBorders(gr) {
  */
 function bestRoute(gr, A, B, others, borders) {
   if (A === B) return selfLoop(A);
+  const around = surroundings(gr, A, B, others, borders);
   let best = null,
     least = Infinity;
   for (const candidate of candidates(gr._lay, A, B)) {
     const pts = tidyPath(candidate);
     if (pts.length < 2) continue;
-    const cost = routeCost(gr, A, B, pts, others, borders, least);
+    const cost = routeCost(pts, around, least);
     if (cost < least) {
       least = cost;
       best = pts;

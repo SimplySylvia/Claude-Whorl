@@ -25,6 +25,7 @@
 | [`follow.spec.mjs`](follow.spec.mjs) | An open page catches up with new commits, and stays where it was. |
 | [`past.test.mjs`](past.test.mjs) | One step back gives the map of the commit before, and what the marks of the timeline say. |
 | [`walk-code.test.mjs`](walk-code.test.mjs) | A request walked through its flow from the code alone, and on into the job it hands out. |
+| [`cost.test.mjs`](cost.test.mjs) | What a path of a wire costs: crossing, sharing its way, and going through a box. |
 | [`timeline.spec.mjs`](timeline.spec.mjs) | Going back to old commits and coming back, with no box out of place. |
 | [`no-source.spec.mjs`](no-source.spec.mjs) | The map without production data: every picture opens, and nothing on it looks measured. |
 | [`other-map.spec.mjs`](other-map.spec.mjs) | The viewer works on a map that isn't the sample. |
