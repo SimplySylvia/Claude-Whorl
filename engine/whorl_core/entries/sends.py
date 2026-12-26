@@ -75,13 +75,13 @@ def _job(last, handed):
         elsewhere, the list.
     """
     if last == "addBulk":
-        names = {text(name): name for made in _objects(handed[:1]) if (name := pairs(made).get("name")) is not None}
+        names = {text(name): name for made in objects(handed[:1]) if (name := pairs(made).get("name")) is not None}
         return next(iter(names.values())) if len(names) == 1 else handed[0] if handed else None
     first = unwrapped(handed[0]) if handed else None
     return None if first is None or first.type == "object" else first
 
 
-def _objects(nodes):
+def objects(nodes):
     """
     List the objects in what a call is given, also those in a list and those that ``items.map((item) => ({ … }))`` makes.
 
@@ -99,11 +99,11 @@ def _objects(nodes):
         if node.type == "object":
             yield node
         elif node.type == "array":
-            yield from _objects([part for part in node.named_children if part.type != "comment"])
+            yield from objects([part for part in node.named_children if part.type != "comment"])
         elif node.type == "call_expression" and dotted(called(node)).endswith(".map") and given(node):
             made = given(node)[0].child_by_field_name("body")
             if made is not None:
-                yield from _objects([made] if made.type != "statement_block" else [])
+                yield from objects([made] if made.type != "statement_block" else [])
 
 
 def _events(handed):
@@ -120,7 +120,7 @@ def _events(handed):
     list of tree_sitter.Node
         Where each stands.
     """
-    names = [pairs(made).get("name") for made in _objects(handed)]
+    names = [pairs(made).get("name") for made in objects(handed)]
     return [name for name in names if name is not None]
 
 
