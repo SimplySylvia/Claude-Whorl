@@ -53,6 +53,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH035](#wh035) | Status that is asked for and never set | Low |
 | [WH036](#wh036) | Branch that forgets a status | Medium |
 | [WH037](#wh037) | Status that can be any text | Low |
+| [WH039](#wh039) | Status that is set without its time | Low |
 | [WH040](#wh040) | Job that overwrites what a request has set | High |
 | **Where the app runs** | | |
 | [WH042](#wh042) | Job queue on a store that removes keys when full | Medium |
@@ -769,6 +770,28 @@ export function mayStop(job: Job) {
 **Left alone:** a field whose name doesn't say that it holds a status, a kind or a mode, one that only one function looks at, and one that the
 code also sets to something other than a fixed text.
 
+<a id="wh039"></a>
+
+### WH039: Status that is set without its time
+
+One place sets a status together with the time it happened, and another place sets only the status. The row then says that something happened
+and not when, or it still has the time of an earlier round. Here a contract that the office signs has no `signedAt`.
+
+```ts
+export async function sign(id) {
+  await prisma.contract.update({ where: { id }, data: { status: 'SIGNED', signedAt: new Date() } })
+}
+
+export async function signForOffice(id) {
+  await prisma.contract.update({ where: { id }, data: { status: 'SIGNED' } })
+}
+```
+
+A status and a time belong together when they have the same name: `SIGNED` and `signedAt`, or `archived` and `archived_at`.
+
+**Left alone:** a call that names the time anywhere, one where some fields come from elsewhere (`...input`), a time that the database fills in, and
+tests and seed files.
+
 <a id="wh040"></a>
 
 ### WH040: Job that overwrites what a request has set
@@ -1010,4 +1033,4 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 6** | A status nothing can leave, and many requests that rebuild the same cached answer at once |
+| **Phase 6** | Many requests that rebuild the same cached answer at once |

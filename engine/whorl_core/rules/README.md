@@ -60,6 +60,7 @@
 | [`wh035.py`](wh035.py) | A status in the database that the code asks for and nothing sets |
 | [`wh036.py`](wh036.py) | A branch that gives a value for most of a type's statuses, and none for the rest |
 | [`wh037.py`](wh037.py) | A status whose type is only a text |
+| [`wh039.py`](wh039.py) | A status that is set without the time that goes with it |
 | [`wh040.py`](wh040.py) | A job that overwrites the status that a request has set in the meantime |
 | [`wh042.py`](wh042.py) | A job queue in a Redis that removes keys when it is full |
 | [`wh043.py`](wh043.py) | A worker or a timer on a part that has no CPU between requests |
