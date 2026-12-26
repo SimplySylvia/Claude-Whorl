@@ -83,7 +83,8 @@ To look back, press `L` on the page for the timeline. Whorl maps the last 300 co
 by one. `engine/whorl history` does it at once, and `commits = 0` under `[history]` in `.whorl/config.toml` turns it off.
 
 Pick a commit and the whole map is as it was then, with every box that still exists where it is today. `,` and `.` step from
-commit to commit, and "Back to now" returns to today's map.
+commit to commit, and "Back to now" returns to today's map. "What changed since then" lights everything that is different today, and Shift-click
+on a mark compares any two commits.
 
 `engine/whorl check path/to/repo` lists the problems in the terminal instead:
 

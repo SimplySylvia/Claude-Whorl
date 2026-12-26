@@ -36,7 +36,7 @@ export function readScene() {
   if (S.diff) F.filter(x => x.isNew && isOpen(x)).forEach(x => boxesIn(x, S.cur)?.forEach(n => fresh.add(n)));
   S._hide = hidden;
   S._bl = S.diff ? new Set(BLAST[S.cur] || []) : new Set();
-  const stop = S.lit ? (S.past ?? { stop: S.stops[0] }).stop : null;
+  const stop = S.lit ? (S.since ?? S.past ?? { stop: S.stops[0] }).stop : null;
   return {
     gr,
     picked,

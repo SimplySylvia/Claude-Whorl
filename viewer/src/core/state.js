@@ -109,6 +109,9 @@
  * past : Object|null
  *     The old commit the page shows, or null: `at`, its place in `marks`, `id`, its hash, `stop`, what it changed, in the form that
  *     `stops` has, and `isKnown`, whether that is known.
+ * since : Object|null
+ *     The older commit that the one on the page is compared with, or null: `id`, `at` and `stop` as in `past`, `files`, how many differ, and
+ *     `then` and `now`, how many functions and findings the two have. `past` has those last two as well, for its commit and today.
  * address : Array<string>
  *     What the page's address named when it was opened, from `readAddress`.
  * tl : boolean

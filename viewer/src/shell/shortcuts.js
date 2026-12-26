@@ -27,6 +27,7 @@ export function showShortcuts() {
     ['1 2 3 4', 'Views: Logic, Runtime, Data, States'],
     ['L', 'Timeline'],
     [', .', 'Older or newer commit'],
+    ['Shift-click a commit', 'Compare it with the one you see'],
     ['P', 'Play through (Space pauses, ← → step)'],
     ['[ ]', 'Previous or next finding'],
     [MODK + '\\', 'Hide the interface'],

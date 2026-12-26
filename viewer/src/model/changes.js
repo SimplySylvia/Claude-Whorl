@@ -28,6 +28,8 @@ export const wireKey = e => `${e.f}>${e.t}>${e.k ?? ''}`;
  *     The same tables after.
  * files : Set<string>
  *     The files of code that differ.
+ * before : function(string): string
+ *     Gives the id that a picture had on the map before, when its file or function had another name there.
  *
  * Returns
  * -------
@@ -39,25 +41,25 @@ export const wireKey = e => `${e.f}>${e.t}>${e.k ?? ''}`;
  * Notes
  * -----
  * Code that only moved up or down a file hasn't changed. A box that leads to something new or changed counts as changed, all
- * the way up to the front page.
+ * the way up to the front page. A function that only has another place isn't listed.
  */
-export function compare(was, now, files) {
+export function compare(was, now, files, before = id => id) {
   const boxes = {},
     wires = {},
-    functions = compareFunctions(was.G, now.G, files),
+    functions = compareFunctions(was.G, now.G, files, before),
     parents = openersOf(now.G);
   const mark = (gid, nid, how) => {
     const on = (boxes[gid] ??= new Map());
     if (on.get(nid) !== 'new') on.set(nid, how);
   };
   for (const [gid, gr] of Object.entries(now.G)) {
-    const old = was.G[gid];
+    const old = was.G[before(gid)];
     if (!old || old === gr) continue;
-    const before = new Map(old.nodes.map(n => [n.id, n])),
+    const boxesOf = new Map(old.nodes.map(n => [n.id, n])),
       joined = new Set(old.edges.map(wireKey));
     for (const n of gr.nodes) {
-      if (!before.has(n.id)) mark(gid, n.id, 'new');
-      else if (gr.layer >= 2 && looks(was.CODE, old, before.get(n.id)) !== looks(now.CODE, gr, n)) mark(gid, n.id, 'changed');
+      if (!boxesOf.has(n.id)) mark(gid, n.id, 'new');
+      else if (gr.layer >= 2 && looks(was.CODE, old, boxesOf.get(n.id)) !== looks(now.CODE, gr, n)) mark(gid, n.id, 'changed');
     }
     const added = gr.edges.map(wireKey).filter(key => !joined.has(key));
     if (added.length) wires[gid] = new Set(added);
@@ -67,15 +69,15 @@ export function compare(was, now, files) {
     if (seen.has(gid)) return;
     seen.add(gid);
     for (const p of parents[gid] ?? []) {
-      mark(p.g, p.n, was.G[p.g] ? 'changed' : 'new');
+      mark(p.g, p.n, was.G[before(p.g)] ? 'changed' : 'new');
       markAbove(p.g);
     }
   };
   [...functions.new, ...functions.changed].forEach(markAbove);
-  const before = openersOf(was.G);
-  for (const f of functions.gone) for (const p of before[f.id] ?? []) if (now.G[p.g]) markAbove(p.g);
+  const above = openersOf(was.G);
+  for (const f of functions.gone) for (const p of above[f.id] ?? []) if (now.G[p.g]) markAbove(p.g);
   for (const [gid, gr] of Object.entries(now.G)) if (gr.layer === 3 && boxes[gid]) markAbove(gid);
-  return { boxes, wires, functions, findings: compareFindings(was.F, now.F) };
+  return { boxes, wires, functions, findings: compareFindings(was.F, now.F, before) };
 }
 
 /**
@@ -83,26 +85,29 @@ export function compare(was, now, files) {
  *
  * Parameters
  * ----------
- * before : Object
+ * older : Object
  *     The pictures before.
- * after : Object
+ * newer : Object
  *     The pictures after.
  * files : Set<string>
  *     The files.
+ * before : function(string): string
+ *     As in `compare`.
  *
  * Returns
  * -------
  * Object
  *     `new` and `changed`, by id, and `gone`, each the old picture with its `id`.
  */
-function compareFunctions(before, after, files) {
-  const was = ownCode(before, files),
-    now = ownCode(after, files),
-    ids = [...now.keys()];
+function compareFunctions(older, newer, files, before) {
+  const was = ownCode(older, files),
+    now = ownCode(newer, files),
+    ids = [...now.keys()],
+    still = new Set(ids.map(before));
   return {
-    new: ids.filter(id => !was.has(id)),
-    changed: ids.filter(id => was.has(id) && was.get(id) !== now.get(id)),
-    gone: [...was.keys()].filter(id => !now.has(id)).map(id => ({ ...before[id], id })),
+    new: ids.filter(id => !was.has(before(id))),
+    changed: ids.filter(id => was.has(before(id)) && was.get(before(id)) !== now.get(id)),
+    gone: [...was.keys()].filter(id => !still.has(id)).map(id => ({ ...older[id], id })),
   };
 }
 
@@ -184,19 +189,30 @@ function looks(CODE, gr, n) {
  *
  * Parameters
  * ----------
- * before : Array<Object>
+ * older : Array<Object>
  *     The findings before.
- * after : Array<Object>
+ * newer : Array<Object>
  *     The findings after.
+ * before : function(string): string
+ *     As in `compare`. A finding in a function that has another place is still the same one.
  *
  * Returns
  * -------
  * Object
  *     `new`, the ids of those that weren't open before, and `gone`, those that were and no longer are.
  */
-function compareFindings(before, after) {
+function compareFindings(older, newer, before) {
   const open = list => new Map(list.filter(f => f.status === 'open').map(f => [f.id, f])),
-    was = open(before),
-    now = open(after);
-  return { new: [...now.keys()].filter(id => !was.has(id)), gone: [...was.values()].filter(f => !now.has(f.id)) };
+    was = open(older),
+    now = open(newer),
+    gone = new Map([...was].filter(([id]) => !now.has(id))),
+    added = [];
+  for (const f of now.values()) {
+    if (was.has(f.id)) continue;
+    const places = (f.stack ?? []).map(([id]) => id).filter(id => before(id) !== id).map(before),
+      same = [...gone.values()].find(old => old.rule === f.rule && (old.stack ?? []).some(([id]) => places.includes(id)));
+    if (same) gone.delete(same.id);
+    else added.push(f.id);
+  }
+  return { new: added, gone: [...gone.values()] };
 }

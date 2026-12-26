@@ -29,10 +29,12 @@
 .tlk.later>i{opacity:.45}
 .tlk.on{background:var(--bg-accent);box-shadow:inset 0 0 0 1px var(--border-accent)}
 .tlk.on .k1{background:var(--fill-accent);opacity:1}
+.tlk.base{box-shadow:inset 0 0 0 1px var(--border-accent)}
+.tlk.between{background:var(--surface-3)}
 .tlk small{position:absolute;top:58px;left:0;white-space:nowrap;font:500 12px/16px var(--font-mono);color:var(--text-secondary);pointer-events:none}
 .tline.empty .tls,.tline.empty .tlb>.hb,.tline.empty .tlkey{display:none}
 .app:not(.m) #vsegc{width:100%}
 .pastn{margin:0 auto;padding:8px 16px;font:600 14px/20px var(--font-sans);white-space:nowrap;color:var(--text-warning);background:var(--bg-warning);border:1px solid var(--border-warning);border-radius:var(--radius-full);box-shadow:var(--shadow-float)}
-.app.past #vsegc .cap{display:none}
+#vsegc:has(.pastn) .cap{display:none}
 .app.past .board::after{content:"";position:absolute;inset:0;border:2px solid var(--fill-warning);pointer-events:none}
 @container (max-width:860px){.tline .tlkey{visibility:hidden;flex:1 0 0;width:0;overflow:hidden}}

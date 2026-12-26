@@ -229,20 +229,21 @@ function showPressed() {
   $('pcap').hidden = !phone;
 }
 
-/** Keep the toolbar clear of the header, and drop its words when there is little room. */
+/** What the toolbar gives up when there is too little room, one after the other: words, width, and tools that have a key as well. */
+const LESS = ['tight', 'snug', 'few', 'fewer'];
+
+/** Keep the toolbar clear of the header and the inspector. */
 function fitToolbar() {
   const bar = $('tbar');
   bar.style.left = '';
-  bar.classList.remove('tight');
+  bar.classList.remove(...LESS);
   if (S.mobile || S.bare) return;
   const page = app.getBoundingClientRect(),
-    rect = bar.getBoundingClientRect(),
     // From layout values, not from a rect: the header may still be gliding.
     headerEnd = outlineWidth() + 12 + $('nav').querySelector('.bar').offsetWidth,
     room = page.width - inspectorSpace() - headerEnd - 20;
-  // Beside a wide inspector the tools keep their icons and drop their words.
-  bar.classList.toggle('tight', rect.width > room);
-  if (rect.left - page.left < headerEnd + 8) bar.style.left = `${headerEnd + 8 + bar.offsetWidth / 2}px`;
+  for (const less of LESS) if (bar.offsetWidth > room) bar.classList.add(less);
+  if (bar.getBoundingClientRect().left - page.left < headerEnd + 8) bar.style.left = `${headerEnd + 8 + bar.offsetWidth / 2}px`;
 }
 
 /** Set the state this folder keeps in `S`, and measure the phone's own parts. */

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { changedFiles, shareParts, stepBack, unpack, withVerdicts } from '../../viewer/src/data/past.js';
-import { follow, markDays, markHeight, markText, marksOf } from '../../viewer/src/model/timeline.js';
+import { follow, largest, markDays, markHeight, markText, marksOf, namesBefore } from '../../viewer/src/model/timeline.js';
 
 /** Two pictures and two files. */
 const NOW = {
@@ -82,4 +82,17 @@ test('a day is written at its first commit, where there is room', () => {
 test('a picture is followed through its other names, both ways', () => {
   const marks = [{ moved: { c: 'b' } }, {}, { moved: { b: 'a' } }, {}];
   assert.deepEqual([follow(marks, 'c', 0, 3), follow(marks, 'c', 0, 2), follow(marks, 'a', 3, 0), follow(marks, 'x', 0, 3)], ['a', 'b', 'c', 'x']);
+});
+
+test('the names on an older commit are found over several moves', () => {
+  const marks = [{ moved: { c: 'b' } }, {}, { moved: { b: 'a', y: 'x' } }, {}],
+    before = namesBefore(marks, 0, 3);
+  assert.deepEqual(['c', 'y', 'z'].map(before), ['a', 'x', 'z']);
+  assert.equal(namesBefore(marks, 0, 2)('c'), 'b');
+});
+
+test('the largest commits between two are chosen, and stay in order', () => {
+  const marks = [{ id: 'now', lines: 9 }, { id: '4', lines: 5 }, { id: '3', lines: 0 }, { id: '2', lines: 2 }, { id: '1', lines: 7 }, { id: '0', lines: 99 }];
+  assert.deepEqual(largest(marks, 0, 5, 2), [1, 4]);
+  assert.deepEqual(largest(marks, 0, 5, 9), [1, 3, 4]);
 });

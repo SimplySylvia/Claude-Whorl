@@ -10,7 +10,7 @@ import { writeAddress } from '../map/navigate.js';
 import { compare } from '../model/changes.js';
 import { indexModel } from '../model/findings.js';
 import { defaultTrail } from '../model/graph.js';
-import { dayOf, follow, marksOf } from '../model/timeline.js';
+import { dayOf, follow, marksOf, namesBefore } from '../model/timeline.js';
 import { layout } from '../shell/frame.js';
 import { indexBoxes } from '../shell/palette.js';
 import { drawTimeline } from '../shell/timeline.js';
@@ -40,6 +40,9 @@ const made = new Map();
 /** The place on the timeline to go to, and whether the page is on its way. */
 let wanted = 0,
   going = false;
+
+/** Whether to show the commit again that the page is on already, since something else is to be said about it. */
+let again = false;
 
 /** What a person had open, and what the page opened in its place on another commit: `cur`, `trail` and the mark, `at`. */
 let opened = null;
@@ -100,9 +103,13 @@ export async function goToMark(at) {
   if (going) return;
   going = true;
   try {
-    while (wanted !== (S.past?.at ?? 0)) await show(wanted);
+    while (again || wanted !== (S.past?.at ?? 0)) {
+      again = false;
+      await show(wanted);
+    }
   } catch (e) {
     wanted = S.past?.at ?? 0;
+    if (!S.since?.stop) S.since = null;
     toast('That commit can’t be shown. Run `whorl history` to map it again.');
     readStops();
   } finally {
@@ -122,6 +129,29 @@ export async function goToMark(at) {
 export const stepMark = by => goToMark((going ? wanted : (S.past?.at ?? 0)) + by);
 
 /**
+ * Compare two commits: go to the newer one, with everything lit that changed since the older one. A promise, settled once it is there.
+ *
+ * Parameters
+ * ----------
+ * a, b : number
+ *     Their places in `S.marks`.
+ */
+export function compareMarks(a, b) {
+  if (a === b) return;
+  S.since = { id: S.marks[Math.max(a, b)].id };
+  S.lit = again = true;
+  S.itab = 'changes';
+  return goToMark(Math.min(a, b));
+}
+
+/** Stop comparing, and stay on the commit. A promise. */
+export function stopComparing() {
+  S.since = null;
+  again = true;
+  return goToMark(S.past?.at ?? 0);
+}
+
+/**
  * Show the map of a commit. A promise, settled once the page shows it.
  *
  * Parameters
@@ -132,15 +162,23 @@ export const stepMark = by => goToMark((going ? wanted : (S.past?.at ?? 0)) + by
 async function show(at) {
   const mark = S.marks[at];
   live ??= shownMap();
+  // What is compared with a commit is older. Going back to that one or beyond ends it.
+  const base = S.since ? S.marks.findIndex(({ id }) => id === S.since.id) : -1,
+    isComparing = base > at,
+    olderAt = isComparing ? base : at ? at + 1 : 0,
+    isSame = !S.marks[olderAt] || (!isComparing && S.marks[olderAt].same);
   const now = at ? await tablesAt(at) : live,
-    older = at && S.marks[at + 1] && !S.marks[at + 1].same ? await tablesAt(at + 1).catch(() => null) : null;
+    older = olderAt && !isSame ? await tablesAt(olderAt).catch(e => (isComparing ? Promise.reject(e) : null)) : null;
   const from = S.past?.at ?? 0,
     before = showMap(now);
   // A finding that a person dealt with on this page is still dealt with on the way back.
   indexModel([...before.F, ...live.tables.F]);
   indexBoxes();
-  const changed = older ? compare(older.tables, now.tables, changedFiles(older.map, now.map)) : NO_CHANGE;
-  S.past = at ? { at, id: mark.id, isKnown: !!(older || S.marks[at + 1]?.same), stop: { commit: mark, ...changed } } : null;
+  const files = older && changedFiles(older.map, now.map),
+    changed = older ? compare(older.tables, now.tables, files, namesBefore(S.marks, at, olderAt)) : NO_CHANGE,
+    stop = { commit: mark, ...changed };
+  S.past = at ? { at, id: mark.id, isKnown: !!(older || S.marks[at + 1]?.same), stop, then: countOf(now.tables), now: countOf(live.tables) } : null;
+  S.since = isComparing ? { id: S.since.id, at: base, files: files.size, stop, then: countOf(older.tables), now: countOf(now.tables) } : null;
   // What a commit changed is the first thing to know about it, unless something else is being read.
   if (!from && S.itab === 'find' && !S.sel) S.itab = 'changes';
   open(from, at);
@@ -150,6 +188,24 @@ async function show(at) {
   drawTimeline();
   announce(at ? `${mark.title}, ${dayOf(mark.at)}. The map shows this commit.` : 'The map shows the newest code again.');
 }
+
+/**
+ * Count what is on a map.
+ *
+ * Parameters
+ * ----------
+ * tables : Object
+ *     Its tables.
+ *
+ * Returns
+ * -------
+ * Object
+ *     How many `functions` and open `findings` there are.
+ */
+const countOf = ({ G, F }) => ({
+  functions: Object.values(G).filter(gr => gr.layer === 2).length,
+  findings: F.filter(f => f.status === 'open').length,
+});
 
 /** What `compare` says when nothing changed. */
 const NO_CHANGE = { boxes: {}, wires: {}, functions: { new: [], changed: [], gone: [] }, findings: { new: [], gone: [] } };
@@ -291,4 +347,7 @@ function keep(at, commit) {
 }
 
 /** Forget the maps that are made. Their boxes stand where they stood on the newest map, and that is another one now. */
-export const forgetPast = () => made.clear();
+export function forgetPast() {
+  made.clear();
+  S.since = null;
+}
