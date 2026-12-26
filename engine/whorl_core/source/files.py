@@ -25,6 +25,9 @@ The names of files that say what a repo is made of: its apps, where they run, an
 Terraform's state and its ``.tfvars`` are not among them, and neither are ``.env`` files. They hold passwords.
 """
 
+SAID = ".whorl/overrides.json"
+"""The file in which a team corrects what Whorl got wrong about where the app runs."""
+
 OBJECTS = re.compile(
     r"(^|/)(k8s|kubernetes|kube|manifests?|deploy|deployments?|infra|infrastructure|cloud-?run)/(?!.*\btemplates/).*\.ya?ml"
     r"|(^|.*/)([\w-]+[.-])?(service|deployment|statefulset|cronjob|job|ingress|cloud-?run)([.-][\w-]+)*\.ya?ml"
@@ -123,7 +126,7 @@ def _is_settings(path):
         Whether it does.
     """
     name = path.rpartition("/")[2]
-    return bool(SETTINGS.fullmatch(name) or SYSTEM.fullmatch(name) or OBJECTS.search(path))
+    return bool(path == SAID or SETTINGS.fullmatch(name) or SYSTEM.fullmatch(name) or OBJECTS.search(path))
 
 
 def _hashed(root, wanted):

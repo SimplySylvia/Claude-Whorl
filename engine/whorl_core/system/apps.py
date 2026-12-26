@@ -47,7 +47,8 @@ FRAMEWORKS = [
 TOOLS = [
     ("typescript", "TypeScript"), ("@prisma/client", "Prisma"), ("drizzle-orm", "Drizzle"), ("typeorm", "TypeORM"),
     ("mongoose", "Mongoose"), ("@trpc/server", "tRPC"), ("graphql", "GraphQL"), ("bullmq", "BullMQ"), ("bull", "Bull"),
-    ("inngest", "Inngest"), ("next-auth", "NextAuth"), ("better-auth", "Better Auth"), ("vite", "Vite"), ("@tanstack/react-query", "TanStack Query"), ("zod", "zod"),
+    ("inngest", "Inngest"), ("next-auth", "NextAuth"), ("better-auth", "Better Auth"), ("vite", "Vite"),
+    ("@tanstack/react-query", "TanStack Query"), ("zod", "zod"),
     ("tailwindcss", "Tailwind CSS"),
 ]  # fmt: skip
 """What else is worth telling."""
@@ -88,6 +89,26 @@ class App(NamedTuple):
     stack: tuple
     runs_on: str
     needs: frozenset
+
+
+def named_in(text):
+    """
+    Take the name of a repo from its package.json.
+
+    Parameters
+    ----------
+    text : str
+        The file. Empty when there is none.
+
+    Returns
+    -------
+    str
+        ``acme`` for ``@acme/root``. Empty when it has no name, or only ``root``.
+    """
+    name = parse_settings(text).get("name")
+    if not name or not isinstance(name, str) or name == "root":
+        return ""
+    return name.removeprefix("@").removesuffix("/root") if name.endswith("/root") else name
 
 
 def find_apps(texts, title):
@@ -148,7 +169,9 @@ def _is_app(folder, names, said, shared):
     if (project := said.get(f"{folder}/project.json")) and project.get("projectType"):
         return project["projectType"] == "application"
     package = said.get(f"{folder}/package.json")
-    return package is not None and (any(_place(name) for name in names) or package.get("name") not in shared and _is_started(package))
+    return package is not None and (
+        any(_place(name) for name in names) or package.get("name") not in shared and _is_started(package)
+    )
 
 
 def _is_started(package):
@@ -288,6 +311,8 @@ def _needs(package):
     for part in ("devDependencies", "peerDependencies", "dependencies"):
         listed = package.get(part)
         for name, version in listed.items() if isinstance(listed, dict) else ():
-            number = re.search(r"\d+", version) if isinstance(version, str) and not version.startswith(("workspace:", "npm:")) else None
+            number = (
+                re.search(r"\d+", version) if isinstance(version, str) and not version.startswith(("workspace:", "npm:")) else None
+            )
             found[name] = number[0] if number else ""
     return found

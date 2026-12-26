@@ -1,7 +1,7 @@
 """Tests for `whorl_core.platform.kubernetes`: Kubernetes from YAML and from Terraform, and Cloud Run from YAML."""
 
 from whorl_core.platform.find import platforms
-from whorl_core.platform.parts import say
+from whorl_core.platform.facts import say
 
 API = """
 apiVersion: apps/v1

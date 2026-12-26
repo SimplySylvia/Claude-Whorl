@@ -164,7 +164,7 @@ Runtime data comes from the official Datadog MCP server (core, APM and DBM tools
 
 ## Rules catalog
 
-The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog (LM012a is now WH012a), so every older doc maps one to one. WH026, WH028 and WH029 are unused and stay reserved. Every rule so far is Python, with a must-fire and a must-not-fire fixture; ast-grep YAML stays open for a rule that syntax alone can settle. Any edge inferred from a dynamic string caps confidence at Low. Each rule ships a fixed "why this might be wrong" list that the viewer shows.
+The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and keep the numbers from the earlier LM catalog (LM012a is now WH012a), so every older doc maps one to one. WH026, WH028 and WH029 are unused and stay reserved. Every rule so far is Python, with a must-fire and a must-not-fire fixture; ast-grep YAML stays open for a rule that syntax alone can settle. Any edge inferred from a dynamic string caps confidence at Low. Each rule ships a fixed "why this might be wrong" list that the viewer shows.
 
 | ID | Rule | Layer | Base | Detection | Phase |
 | --- | --- | --- | --- | --- | --- |
@@ -209,6 +209,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH039 | Lifecycle timestamps disagree with status | States | Med | A later `*At` field written where no check requires the earlier one | 6 |
 | WH040 | Racing writers with no compare-and-set | States | High | Written from 2+ entry kinds and at least one write is not compare-and-set | 6 |
 | WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
+| WH042 | Job queue on a store that removes keys when full | Platform | Med | An app with Bull or BullMQ runs on a part that is told about a Redis whose `maxmemory-policy` isn't `noeviction`, written or by the cloud's default. Quiet when the policy isn't known, or the app has another Redis that keeps its keys | 4 |
 
 A team turns a rule off, sets its severity or keeps it out of some folders in `.whorl/config.toml`. `whorl rules` lists every rule and how it is set, and `whorl rules --off WH004` changes one. A rule is one file in `rules/`, found by its name. When it needs something the map doesn't hold, the same file says what to look for in the code.
 

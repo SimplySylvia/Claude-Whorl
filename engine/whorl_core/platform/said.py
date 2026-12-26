@@ -2,10 +2,10 @@
 
 import json
 
-from ..own_folder import make_own_folder
-from ..rules.settings import BadSettings
+from ..own_folder import BadSettings, make_own_folder
+from ..source.files import SAID
 
-PLACE = ".whorl/overrides.json"
+PLACE = SAID
 """Where it is kept, from the top of the repo. The team commits it."""
 
 KEY = "runs"
@@ -35,7 +35,49 @@ def read_said(root):
     BadOverrides
         When the file can't be read, as after a merge that left its marks in it.
     """
-    said = _whole(root).get(KEY, {})
+    return _runs(_whole(root))
+
+
+def said_in(text):
+    """
+    Read the same from what the file held at a commit.
+
+    Parameters
+    ----------
+    text : str
+        The file. Empty when there is none.
+
+    Returns
+    -------
+    dict of str to (str or None)
+        As `read_said` gives it. Empty when it can't be read, since `read_said` tells the person about that.
+    """
+    try:
+        return _runs(_parsed(text)) if text else {}
+    except BadOverrides:
+        return {}
+
+
+def _runs(whole):
+    """
+    Take out what is about apps.
+
+    Parameters
+    ----------
+    whole : dict
+        What the file holds.
+
+    Returns
+    -------
+    dict of str to (str or None)
+        As `read_said` gives it.
+
+    Raises
+    ------
+    BadOverrides
+        When it has another form.
+    """
+    said = whole.get(KEY, {})
     if not isinstance(said, dict) or not all(one is None or isinstance(one, str) for one in said.values()):
         raise BadOverrides(f"{PLACE} can't be read: {KEY} needs a folder for each part")
     return said
@@ -75,8 +117,30 @@ def _whole(root):
     """
     if not (root / PLACE).exists():
         return {}
+    return _parsed((root / PLACE).read_text(encoding="utf-8"))
+
+
+def _parsed(text):
+    """
+    Read the file's JSON.
+
+    Parameters
+    ----------
+    text : str
+        The file.
+
+    Returns
+    -------
+    dict
+        What it holds.
+
+    Raises
+    ------
+    BadOverrides
+        When it isn't JSON, or not an object.
+    """
     try:
-        whole = json.loads((root / PLACE).read_text(encoding="utf-8"))
+        whole = json.loads(text)
     except ValueError as e:
         raise BadOverrides(f"{PLACE} can't be read: {e}") from e
     if not isinstance(whole, dict):

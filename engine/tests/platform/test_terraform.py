@@ -3,7 +3,7 @@
 import pytest
 
 from whorl_core.platform.modules import open_modules
-from whorl_core.platform.parts import get, line_at, say
+from whorl_core.platform.facts import get, line_at, say
 from whorl_core.platform.values import read_json, refs
 
 

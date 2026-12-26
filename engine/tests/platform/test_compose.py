@@ -3,7 +3,7 @@
 import pytest
 
 from whorl_core.platform.find import platforms
-from whorl_core.platform.parts import say
+from whorl_core.platform.facts import say
 
 SHOP = """
 x-shared: &shared

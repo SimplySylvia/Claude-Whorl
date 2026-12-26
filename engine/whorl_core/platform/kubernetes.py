@@ -3,9 +3,11 @@
 import re
 
 from .containers import Container, Setting
+from .eviction import in_command
+from .facts import Fact, get, line_at, say
 from .hosts import asked_by, wires_from
 from .images import sort_of_image, version_of
-from .parts import Fact, Part, get, line_at, say
+from .parts import Part
 from .sorts import RUNS, Sort
 from .values import Config, Unknown
 from .yaml_text import read_yaml
@@ -210,6 +212,10 @@ def _part(kind, name, one, sort, maps):
     facts = [Fact(about, say(get(one, way)), *line_at(one, way)) for about, way in sort.facts if say(get(one, way))]
     if known and (version := version_of(say(boxes[0].image))):
         facts.append(Fact("Version", version, *get(pod, "spec.containers")[0].lines["image"]))
+    if known and known.sort == "cache":
+        box = get(pod, "spec.containers")[0]
+        said = [word for key in ("command", "args") if isinstance(box.get(key), list) for word in box[key]]
+        facts += [full for full in [in_command(said, line_at(box, "args" if "args" in box else "command"))] if full]
     notes = get(one, "metadata.annotations")
     if sort.sort == "way in" and isinstance(notes, Config):
         facts += [Fact("Gives up after", str(said), *notes.lines[note]) for note, said in notes.items() if WAITS.search(note)]
