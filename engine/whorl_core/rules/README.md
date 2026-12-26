@@ -48,6 +48,7 @@
 | [`wh022b.py`](wh022b.py) | Questions asked one after the other though none needs the one before; off by default |
 | [`wh022c.py`](wh022c.py) | One request for each item of a list, all at the same moment |
 | [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
+| [`wh027.py`](wh027.py) | A request that sets the status of a row, whatever the status is now |
 | [`wh030.py`](wh030.py) | True/false flags that together say one thing |
 | [`wh031.py`](wh031.py) | A place that turns on one flag of a pair and forgets the other |
 | [`wh034.py`](wh034.py) | A status that its type doesn't have, or that is spelled in two ways |

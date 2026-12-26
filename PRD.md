@@ -196,7 +196,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH023 | Polling with no overlap guard or stop | L3 | Med | A `setInterval` under 30 seconds whose function waits for an answer and never looks whether the last turn is done; or a loop that waits between turns, where nothing counts, looks at the clock or can be set from outside | 1 |
 | WH024 | Cache stampede | L2 | Med | get → miss → expensive call → set, no lock, on a hot path. Opt-in | 6 |
 | WH025 | Unindexed filter on a hot query | Data | Med | EXPLAIN plan shows a scan on a hot query signature | 3 |
-| WH027 | State write without a state check | Data/States | High | UPDATE of a status column with no current state in WHERE | 3 |
+| WH027 | State write without a state check | Data/States | Med | A web route or tRPC mutation reaches an UPDATE of a status column to a fixed value, with no current state in WHERE and no mention of the status in the functions on the way or in what they call before it; the repo sets 2+ values | 3 |
 | WH030 | Boolean flag soup | States | Med | 3+ booleans read together in branches, or 2 reset together at 2+ sites | 1 |
 | WH031 | Impossible flag combination reachable | States | High | Members written together at one site; another site sets one alone | 1 |
 | WH032 | Scattered writers | States | Med | Carrier written from 3+ functions in 2+ modules with no owner | 6 |
@@ -587,7 +587,7 @@ Goal: Runtime and Data views, the heat map and play-through on real production d
 1. `ingest` skill and `whorl ingest` backed by the official Datadog MCP server (spans, traces, logs, DBM), writing `rt_*` and `db_*` tables with a 24 h default window.
 2. OpenTelemetry fallback (OTLP file or collector; reading a file is built, in `engine/whorl_core/runtime/`, before Datadog, since it can be tried without an account) and read-only Postgres (schema, `pg_stat_statements`, EXPLAIN; built, in `engine/whorl_core/postgres/`).
 3. Span-to-box matching by route, span name and code location; unmatched resources to `ingest.log`. Built for OpenTelemetry, in `engine/whorl_core/runtime/match.py`. The page gets the numbers beside `graph.json` and not in it, since that file depends on the commit alone.
-4. Rules WH025 and WH027; "seen in production" blocks and trace waterfalls on findings.
+4. Rules WH025 and WH027 (WH027 is built, from the code alone); "seen in production" blocks and trace waterfalls on findings.
 5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data. With no source connected, the map works in full; Heat scores findings only, says so, and offers to connect one. A box with no production data says so. The Data view is built from the code alone, in `engine/whorl_core/data/`: tables from the Prisma schema and from SQL, with the code that uses each. What a PostgreSQL server says about them is added to it.
 
 Gate:
