@@ -120,14 +120,14 @@ def _listed(name, title, word, pictures, drawn):
             if box.get("file") in drawn:
                 box["opens"] = [f"file-{place_id(box['file'])}"]
         opens = picture["graph"]["id"]
-        box = {"kind": "file", "label": _name(file), "sub": f"{about} · {module_of(file)}", "opens": [opens]}
+        box = {"kind": "file", "label": file_name(file), "sub": f"{about} · {module_of(file)}", "opens": [opens]}
         things.append(Thing(opens, 0, box))
     box = {"kind": "file", "label": title, "sub": counted(len(pictures), word), "opens": [name]}
     sheets = draw_sheets({"id": name, "title": title, "layer": "L0", "kind": "imports"}, things, {})
     return [Thing(f"\0{name}", 0, box)], [*sheets, *(picture for _, picture in pictures)]
 
 
-def _name(file):
+def file_name(file):
     """
     Name a file.
 
@@ -159,7 +159,7 @@ def _title(files):
     str
         Such as ``button.tsx and tooltip.tsx``. Two with the same name have their folders with them.
     """
-    names = [_name(file) for file in files]
+    names = [file_name(file) for file in files]
     if names[0] == names[1]:
         names = ["/".join(file.split("/")[-2:]) for file in files]
     return f"{names[0]} and {names[1]}" if len(names) == 2 else f"{names[0]}, {names[1]} and {len(names) - 2} more"

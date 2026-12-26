@@ -102,7 +102,7 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 ### Lenses (toggles on any layer)
 
 - **Heat map** (T): health score 0 to 100 per box from runtime p95 against budget, errors, lag and rolled-up findings; blended field, hot wires, score rings and a heat key. Production data joins the score only when a source is connected. Without one, the score uses findings only, says so, and offers to connect a source.
-- **Modules**: tinted regions around nodes of the same package or folder (repos at the System layer), with name tabs and a module key. Import cycle and god module rules show here.
+- **Modules**: tinted regions around nodes of the same package or folder (repos at the System layer), with name tabs and a module key. Import cycle and god module rules show here: on a folder's picture, the regions are the boxes in the same import circle. A picture has at most eight modules; with more, folders are put together under the one they share.
 - **Findings only** (F): dims everything without a finding.
 - **Wires** (W): per-kind wire toggles with a How-to-read key.
 
@@ -565,7 +565,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 3. `layout.json` for System: fixed places, free spot beside neighbours for a new box. Built, in `engine/whorl_core/system/places.py`. Flows aren't in it, since they are read in the order of the code.
 4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles are still to come.
 5. Async edges on constant topics and keys. Built for queues, tasks and events (Bull, BullMQ, NestJS, Trigger.dev, Inngest): from a step in a flow to the worker, and from app to queue to app on System. Built for HTTP too: a call for an address leads to the route in the repo that answers it, also from a web page, and to the other app on System. Event loops are found by WH019, in step 6.
-6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: all five rules. Files that import each other in a circle have a picture of their own, since most `index.ts` files have no functions and so no box on their folder's picture.
+6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: all five rules and the lens. Files that import each other in a circle have a picture of their own, since most `index.ts` files have no functions and so no box on their folder's picture.
 7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code.
 8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare.
 9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.

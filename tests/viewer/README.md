@@ -17,6 +17,7 @@
 | [`quality.spec.mjs`](quality.spec.mjs) | Nothing on the map overlaps, a layer change redraws once, and axe finds no AA failure (PRD.md, "Viewer quality gates"). |
 | [`flows.spec.mjs`](flows.spec.mjs) | The viewer on a map with flows: the lists that lead to them, and a function that many of them run. |
 | [`system.spec.mjs`](system.spec.mjs) | A map that starts with the apps of a repo: where an app leads, and what the Stack tab says. |
+| [`modules.spec.mjs`](modules.spec.mjs) | The Modules lens on a repo's own map: short names, at most eight of them, and circles of imports on a folder. |
 | [`folders.spec.mjs`](folders.spec.mjs) | The viewer on a repo's own map: folders, files, functions, loops and their code. |
 | [`changes.test.mjs`](changes.test.mjs) | What a commit changed is found by the code, and adding a change to a map gives the map itself. |
 | [`follow.spec.mjs`](follow.spec.mjs) | An open page catches up with new commits, and stays where it was. |

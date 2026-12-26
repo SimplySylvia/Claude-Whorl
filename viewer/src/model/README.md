@@ -10,6 +10,6 @@ and never touches the page.
 | [`changes.js`](changes.js) | What a commit changed: which functions, which boxes and wires on each picture, and which findings. |
 | [`health.js`](health.js) | The health score behind the heat map. |
 | [`machines.js`](machines.js) | How healthy a state machine is. |
-| [`modules.js`](modules.js) | Modules: the folders the code lives in, or on the System picture the repo each service lives in. |
+| [`modules.js`](modules.js) | Modules: the folders the code lives in. On the System picture they are the repos, and on a folder's picture the circles of imports. |
 | [`tech.js`](tech.js) | What each part is built with, and which logo stands for it. |
 | [`mermaid.js`](mermaid.js) | The current picture as Mermaid text. |

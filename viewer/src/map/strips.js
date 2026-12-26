@@ -15,7 +15,6 @@ import { G, MEASURED, RT, SMSYS, SMW } from '../data/index.js';
 import { SEVERITIES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { healthOf } from '../model/health.js';
-import { moduleOf } from '../model/modules.js';
 import { logoFor, techOf } from '../model/tech.js';
 import { kindBadge } from './boxes.js';
 import { scoreRing } from './heat.js';
@@ -153,8 +152,8 @@ export function detailStrip(n, gr, x, y, wmax, mark) {
  *     The chips.
  */
 function detailChips(n, gr, mark) {
-  const module = S.mod && moduleOf(S.cur, n),
-    chips = [module ? { t: module, cl: `mchip m${S._mods?.of[n.id] ?? 0}` } : { t: kindBadge(n, gr), cl: 'kind' }];
+  const module = S.mod && S._mods?.of[n.id],
+    chips = [module ? { t: module.label, cl: `mchip m${module.c}` } : { t: kindBadge(n, gr), cl: 'kind' }];
   if (S.heat) {
     const health = healthOf(S.cur, n);
     chips.push({ t: `  ${health.score}`, cl: `hm hm${health.b}`, health });
