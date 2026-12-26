@@ -12,21 +12,21 @@ production.
 
 <p>
   <a href="https://code.claude.com/docs/en/plugins-reference"><img src="https://img.shields.io/badge/Claude_Code-plugin-D97757?logo=claude&logoColor=white" alt="Claude Code plugin"></a>
-  <a href="#status"><img src="https://img.shields.io/badge/status-in_development-f0883e" alt="Status: in development"></a>
+  <a href="#status"><img src="https://img.shields.io/badge/status-early_release-f0883e" alt="Status: early release"></a>
   <a href=".claude-plugin/plugin.json"><img src="https://img.shields.io/badge/dynamic/json?url=https%3A%2F%2Fraw.githubusercontent.com%2FSimplySylvia%2FClaude-Whorl%2Fmain%2F.claude-plugin%2Fplugin.json&query=%24.version&label=version&color=ff6a55" alt="Version"></a>
   <a href="https://github.com/SimplySylvia/Claude-Whorl/actions/workflows/ci.yml"><img src="https://github.com/SimplySylvia/Claude-Whorl/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-[Why](#why) · [Try the demo](#try-the-demo) · [Map your code](#map-your-own-code) · [How it works](#how-it-works) · [Coming next](#coming-next) ·
+[Why](#why) · [Try the demo](#try-the-demo) · [Map your code](#map-your-own-code) · [In Claude Code](#use-it-in-claude-code) · [How it works](#how-it-works) ·
 [Guardrails](#guardrails) · [Status](#status) · [Docs](#docs)
 
 </div>
 
 > [!NOTE]
-> Whorl is being built. Today it draws the folders, files, functions and loops of a TypeScript or Python repo and marks the problems it finds, from the
-> command line ([try it](#map-your-own-code)). In Claude Code, `/whorl:map` does the same. The rest of this page describes the first release, then what comes after it. The pictures are
-> design mockups of the sample shop, with every planned phase finished.
+> The whole build plan is built, for TypeScript and Python repos: [map your own code](#map-your-own-code) or install it as a
+> [plugin](#use-it-in-claude-code). Datadog is still to come. The pictures on this page are the design's own, of a sample
+> shop, so the real page differs in details.
 
 <p align="center">
   <img src="assets/map-system.png" alt="Design mockup of the whole-system view: the sample shop's web app, services, queue, databases and outside services as boxes joined by wires. Boxes with a problem in or beneath them are outlined in red or amber, and a panel on the right lists the 16 open findings." width="880">
@@ -58,7 +58,7 @@ Double-click a box to go in and press Esc to come back out. `T` turns on the hea
 
 ## Map your own code
 
-This part works today, on TypeScript and Python repos. It needs Python 3.11 or later, `bash` and `git`. The first run downloads the three packages that read your code.
+It works on TypeScript and Python repos, and needs Python 3.11 or later, `bash` and `git`. The first run downloads the three packages that read your code.
 
 ```bash
 cd path/to/repo
@@ -108,7 +108,7 @@ Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e
 
 Whorl keeps its map in a `.whorl` folder in that repo and changes nothing else there.
 
-## Commands in the first release
+## Use it in Claude Code
 
 You'll need [Claude Code](https://code.claude.com/docs) with plugin support, plus Python 3.11 or later, `bash`, `git`
 and `jq`. This repo is both the plugin and its marketplace:
@@ -118,8 +118,8 @@ and `jq`. This repo is both the plugin and its marketplace:
 /plugin install whorl@whorl
 ```
 
-It installs today. `/whorl:map` and `/whorl:open` work, and the other commands only reply that they aren't built yet. In a repo with no map,
-`/whorl:open` shows the sample shop.
+Start with `/whorl:map`. In a repo with no map, `/whorl:open` shows the sample shop. `/whorl:review-pr` and `/whorl:baseline` are
+planned for later, and only say so.
 
 Once a repo has a map, Claude can ask it questions: what calls a function, what a change can reach, and which problems are near. It is told to do so
 before an edit, and the answer is always about the files as they are now.
@@ -129,10 +129,11 @@ it when every box it cites and every line it quotes is really there.
 | You want to | Run |
 |---|---|
 | Map this repo and open the map | `/whorl:map` |
-| Open the map, at a box, a finding or an earlier commit | `/whorl:open [node or finding] [--at commit]` |
+| Open the map, at a box or a finding | `/whorl:open [node or finding]` |
 | Have Claude give the map's apps, flows and functions friendly names | `/whorl:label-clusters [how many functions]` |
 | Have Claude explain the findings and flag likely false alarms | `/whorl:audit [filter]` |
 | Lay production numbers over the map | `/whorl:ingest [file of OpenTelemetry traces, or postgres]` |
+| Draw a pull request's change as a picture | `/whorl:pr-diagram` |
 | Ask how something works | Just ask, such as "what happens when someone checks out?" |
 
 ## How it works
@@ -205,17 +206,13 @@ see what changed between them.
 
 ### Heat, when you have production data
 
-Connect Datadog, OpenTelemetry or a read-only Postgres role, and the slow and failing parts glow. Production data
+Give Whorl a file of OpenTelemetry traces or a read-only Postgres role, and the slow and failing parts glow. Production data
 can confirm a finding or move it up the list, but it never creates one. With nothing connected, the map still works
 in full, and heat uses the findings alone and says so.
 
 <p align="center">
   <img src="assets/map-heat.png" alt="Design mockup of the heat map: each service has a health score from 0 to 100, and the worst ones glow red and amber. A panel on the right lists them worst first with the reason for each score." width="880">
 </p>
-
-## Coming next
-
-These two follow the first release. The first one is partly here.
 
 ### See where it all runs
 
@@ -227,9 +224,7 @@ and storage. Zoom into a resource to reach the service on it, and from there the
   <img src="assets/map-platform.png" alt="Design mockup of the Platform layer: the sample shop's services placed inside its AWS network, with a load balancer, private subnets, Postgres, Redis and S3. Redis is selected, and a panel shows what runs on it, who uses it, and three findings with the Terraform lines they come from." width="880">
 </p>
 
-The layer is on the map now, one step above System. The picture above is its design, with the rules that come next.
-
-Fixed rules then compare what the code needs with what the platform gives it, and point at the line on each
+Fixed rules compare what the code needs with what the platform gives it, and point at the line on each
 side, or at the cloud provider's default when no file sets it:
 
 | The code | The platform | What happens |
@@ -273,7 +268,8 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 
 ## Status
 
-Phases 0 to 2 are built: the map works on your own TypeScript or Python repo, from the whole system down to a line of code. Phase 3 is built for OpenTelemetry and PostgreSQL, and Datadog comes next. Phase 4 is built too. The first release is phases 0 to 3, for TypeScript and JavaScript.
+All seven phases of the build plan are built. Two things are left: production numbers from Datadog, and a trial of the pull request
+pictures on a real pull request.
 
 **So far:**
 
@@ -302,7 +298,7 @@ Phases 0 to 2 are built: the map works on your own TypeScript or Python repo, fr
 | **0. Skeleton and viewer** | The plugin opens the map on the sample shop |
 | **1. Functions and code** | `/whorl:map` draws a real TypeScript repo's functions and marks problems, and the open page follows each commit |
 | **2. Flows and system** | The whole system, every request as a flow, and the timeline of earlier commits |
-| **3. Heat and production data** | Production numbers on the map. **This completes the first release** |
+| **3. Heat and production data** | Production numbers on the map |
 | 4. Platform | [Where everything runs](#see-where-it-all-runs), and whether the code fits it |
 | 5. Pictures for pull requests | [A picture in the description](#pictures-in-your-pull-requests) when words aren't enough |
 | 6. States and Python | How a status moves, such as paid to refunded, and Python repos |
