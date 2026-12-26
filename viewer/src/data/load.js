@@ -184,7 +184,8 @@ function withTables(tables) {
     const [first, second, ...rest] = found.keys();
     return [box, [`${first}${second ? `, ${second}` : ''}${rest.length ? ` +${rest.length}` : ''}`, '', found.get(first)]];
   });
-  return { ...tables, TABLES: { ...facts, ...tables.TABLES }, QCHIP: { ...Object.fromEntries(chips), ...tables.QCHIP } };
+  for (const [name, said] of Object.entries(tables.TABLES)) facts[name] = { ...facts[name], ...said };
+  return { ...tables, TABLES: facts, QCHIP: { ...Object.fromEntries(chips), ...tables.QCHIP } };
 }
 
 /**
@@ -461,8 +462,12 @@ function production(rt) {
   for (const e of rt.edges ?? []) { const [gid, f] = split(e.from); out.RTE[`${gid}#${f}>${local(e.to)}`] = e.calls_per_s; }
   for (const l of rt.log_patterns ?? []) (out.LOGS[l.node] ??= []).push([l.level, l.count, l.pattern]);
   for (const q of rt.db_queries ?? []) {
-    out.DBQ[`${local(q.from)}>${local(q.to)}`] = tidy({
-      sql: q.sql, calls: q.calls, p95: q.p95_ms, plan: q.plan, logic: q.logic, issue: q.finding,
+    // Two queries can join the same two boxes, or come from no box that is known.
+    const from = q.from ? local(q.from) : '', to = local(q.to);
+    let key = `${from}>${to}`;
+    for (let n = 2; key in out.DBQ; n++) key = `${from}~${n}>${to}`;
+    out.DBQ[key] = tidy({
+      sql: q.sql, calls: q.calls, p95: q.p95_ms, mean: q.mean_ms, slowest: q.slowest_ms, go: rt.db_source && q.from?.replace('#', ':'), plan: q.plan, logic: q.logic, issue: q.finding,
       sm: q.writes_state && [q.writes_state.machine, q.writes_state.to],
     });
   }

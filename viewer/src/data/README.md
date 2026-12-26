@@ -35,7 +35,7 @@ box anywhere on the map. Inside a picture, a box's id stands alone.
 | `RT` | `picture#box` | Production numbers: `p95` ms, `rps` calls a second, `err` %, `budget` ms, `note` |
 | `RTE` | `picture#from>to` | Calls a second along a wire |
 | `LOGS` | `picture#box` | `[level, count, pattern]` for each kind of log line |
-| `DBQ` | `from>to` | The query on a wire of the Data view: `sql`, `calls`, `p95`, `plan`, `logic`, `issue`, `sm` |
+| `DBQ` | `from>to` | A query on a table of the Data view: `sql`, `calls`, `p95` or `mean` and `slowest`, `plan`, `logic`, `issue`, `sm`, and `go`, the box that sends it. Of several between two boxes, the others have `from~2>to` and so on |
 | `QCHIP` | `picture#box` | `[text, severity, table]` of the query chip beside a box. `table` is the `picture:box` it leads to |
 | `TABLES` | table | `cols`, `idx`, `note`, `sm`, the state machine it stores, `stored`, its name in the database, and `uses`, the places in the code: `at`, `does`, `writes`, `go` |
 | `TRACE` | one | The slowest trace: `total` ms and `spans`, each `[service, name, start, length, box, failed, depth]` |

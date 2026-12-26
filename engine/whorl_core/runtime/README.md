@@ -39,7 +39,7 @@ address or their queue. **Where two places fit equally well, neither gets the nu
 
 **The page gets `measured.json`,** made again with each map, since a commit can move everything. It names the map it was made for, and
 the page shows it with no other: a commit from last month on the timeline has no numbers. It counts the newest 24 hours, and only one
-environment: the one called production, or else the busiest.
+environment: the one called production, or else the busiest. What a PostgreSQL server said, from [`postgres/`](../postgres/), is in it too.
 
 **A team says what is too slow** in `.whorl/config.toml`, which it commits. Without that, Whorl shows how long things take and calls none
 of them slow.

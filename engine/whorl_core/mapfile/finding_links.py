@@ -25,7 +25,7 @@ def problems(findings, graph):
     if findings["graph_rev"] != graph["graph_rev"]:
         out.append(f"findings.json is for map {findings['graph_rev']}, but graph.json is map {graph['graph_rev']}")
     out += [
-        f"runtime db_queries {q['from']}: no finding is called {q['finding']}"
+        f"runtime db_queries {q.get('from', q['to'])}: no finding is called {q['finding']}"
         for q in graph.get("runtime", {}).get("db_queries", [])
         if "finding" in q and q["finding"] not in known
     ]

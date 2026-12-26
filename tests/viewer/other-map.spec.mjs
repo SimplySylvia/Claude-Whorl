@@ -170,6 +170,31 @@ test('a table on the Data view says what is in it and what changes it, and the c
   await expect(panel).toContainText('id String · userId String');
 });
 
+test('what a database says about a table is shown with what the code says', async ({ page }) => {
+  const map = structuredClone(TABLES);
+  map.graph.runtime = {
+    source: 'PostgreSQL', window: 'since 2026-01-01', db_source: 'PostgreSQL 16.4 · since 2026-01-01',
+    db_schema: [{ table: 'db-map#Order', columns: ['id text'], indexes: ['primary key (id), used never'], note: 'About 1,200 rows.' }],
+    db_queries: [
+      { from: 'fn-pay#save', to: 'db-map#Order', sql: 'UPDATE orders', calls: '4 times', mean_ms: 12, slowest_ms: 40, plan: 'goes through orders without an index' },
+      { to: 'db-map#Order', sql: 'SELECT ? FROM orders', calls: 'once', mean_ms: 2, slowest_ms: 2 },
+      { to: 'db-map#Order', sql: 'DELETE FROM orders', calls: 'once', mean_ms: 3, slowest_ms: 3 },
+    ],
+  };
+  await openMap(page, map);
+  await page.keyboard.press('2');
+  await expect(page.locator('.toast')).toContainText('PostgreSQL says nothing about requests and jobs');
+  await page.keyboard.press('3');
+  await box(page, 'Order').click();
+  const panel = page.locator('#pFind');
+  for (const said of [
+    'About 1,200 rows.', 'primary key (id), used never', 'Queries (3)', 'PostgreSQL 16.4 · since 2026-01-01', 'DELETE FROM orders', 'Changed in (1)',
+    '4 times · 12 ms on average · 40 ms at most · goes through orders without an index',
+  ]) await expect(panel).toContainText(said);
+  await panel.getByRole('button', { name: 'Show in the code' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'save' });
+});
+
 test("Claude's explanation shows quoted code as code, and names the boxes it is based on", async ({ page }) => {
   const map = structuredClone(TINY);
   map.graph.sources = { 'src/poll.ts': { start_line: 1, lines: ['function poll() {', '  while (true) {', '    sleep(500)', '  }', '}'] } };

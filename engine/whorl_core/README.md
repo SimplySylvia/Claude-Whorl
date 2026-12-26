@@ -14,6 +14,7 @@
 | [`system/`](system/) | Finds the apps in the repo and what they use, and draws them as the first picture |
 | [`history/`](history/) | Maps past commits, and keeps what each of them changed |
 | [`runtime/`](runtime/) | Adds up what traces say of the app while it ran: how often, how fast and how badly |
+| [`postgres/`](postgres/) | Asks a PostgreSQL server about the tables and queries on the map |
 | [`imports/`](imports/) | Finds the files that import each other in a circle, and draws them |
 | [`data/`](data/) | Finds the tables and the code that uses each, for the page's Data view |
 | [`machines/`](machines/) | Finds the statuses and flags that act as a state, for the page's States view |

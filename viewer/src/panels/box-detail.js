@@ -4,6 +4,7 @@ import { esc } from '../core/dom.js';
 import { formatMs, formatRate } from '../core/format.js';
 import {
   DBQ,
+  DB_SOURCE,
   F,
   G,
   LOGS,
@@ -295,7 +296,7 @@ function tableFacts(n) {
   const shape = T
     ? `${T.stored ? `<p class="meta">Called <code>${esc(T.stored)}</code> in the database</p>` : ''}${part('Columns', T.cols)}${part('Indexes', T.idx)}${T.note ? `<p class="note">${esc(T.note)}</p>` : ''}${T.sm ? `<button class="go2" data-sm="${T.sm}">◆ Open ${esc(G[T.sm].title)}</button>` : ''}`
     : '';
-  const asked = queries.length || !T?.uses ? `${heading(`Queries (${queries.length})`)}${queries.map(([, q]) => queryCard(q)).join('')}` : '';
+  const asked = queries.length || !T?.uses ? `${heading(`Queries (${queries.length})`)}${DB_SOURCE ? `<p class="meta">${esc(DB_SOURCE)}</p>` : ''}${queries.map(([, q]) => queryCard(q)).join('')}` : '';
   return link + shape + asked + (T?.uses ? tableUses(T.uses) : '');
 }
 
@@ -336,8 +337,10 @@ function tableUses(uses) {
  *     HTML.
  */
 function queryCard(q) {
-  const f = q.issue && F.find(x => x.id === q.issue);
-  return `<div class="qbox${f && isOpen(f) ? ' bad' : ''}"><pre class="sql">${esc(q.sql)}</pre><p class="meta">${esc(q.calls)} · p95 ${formatMs(q.p95)} · ${esc(q.plan)}</p><p class="note" style="margin:4px 0">${esc(q.logic)}</p>${f ? `<button class="cite" data-f="${f.id}">${esc(f.rule)} ${esc(f.title)}</button> ` : ''}${q.sm ? `<button class="cite" data-sm="${q.sm[0]}|${q.sm[1]}">◆ ${esc(G[q.sm[0]].title)} → ${esc(q.sm[1])}</button>` : ''}</div>`;
+  const f = q.issue && F.find(x => x.id === q.issue),
+    times = [['p95', q.p95], ['on average', q.mean], ['at most', q.slowest]].filter(([, ms]) => ms !== undefined),
+    facts = [q.calls, ...times.map(([word, ms]) => (word === 'p95' ? `p95 ${formatMs(ms)}` : `${formatMs(ms)} ${word}`)), q.plan].filter(Boolean);
+  return `<div class="qbox${f && isOpen(f) ? ' bad' : ''}"><pre class="sql">${esc(q.sql)}</pre><p class="meta">${facts.map(esc).join(' · ')}</p>${q.logic ? `<p class="note" style="margin:4px 0">${esc(q.logic)}</p>` : ''}${q.go ? `<button class="cite" data-go="${esc(q.go)}">Show in the code</button> ` : ''}${f ? `<button class="cite" data-f="${f.id}">${esc(f.rule)} ${esc(f.title)}</button> ` : ''}${q.sm ? `<button class="cite" data-sm="${q.sm[0]}|${q.sm[1]}">◆ ${esc(G[q.sm[0]].title)} → ${esc(q.sm[1])}</button>` : ''}</div>`;
 }
 
 /**
