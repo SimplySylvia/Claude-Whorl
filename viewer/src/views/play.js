@@ -4,13 +4,14 @@ import { $, app, esc, reducedMotion } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
 import { announce, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { G, PLAY, PLAYFOR } from '../data/index.js';
+import { G, PLAY, PLAYFOR, PLAYOF, SAMPLE } from '../data/index.js';
 import { along, centre } from '../layout/geometry.js';
 import { easeInOut, focusOn, tween, view } from '../map/camera.js';
 import { drawEffects } from '../map/effects.js';
 import { setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { defaultTrail, graphOf } from '../model/graph.js';
+import { FROM_CODE, walkCode } from '../model/walk-code.js';
 import { insets, layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus } from '../shell/menus.js';
@@ -41,10 +42,10 @@ let tokenFrame = null;
  */
 export function playOpen(k) {
   closeMenus();
-  k = k || PLAYFOR(S.cur);
-  if (!PLAY[k]) return toast('This map has nothing to play through yet.');
+  k = k || choose();
+  if (!PLAY[k]) return toast('Open a request or a job first, then play it.');
   $('pSel').innerHTML = Object.entries(PLAY)
-    .map(([id, v]) => `<option value="${esc(id)}">${esc(v.title)}</option>`)
+    .map(([id, v]) => `<option value="${esc(id)}">${esc(v.title)}${id.startsWith(FROM_CODE) ? ' · from the code' : ''}</option>`)
     .join('');
   S.play = { k, i: -1, on: false, speed: 1 };
   S.selNode = null;
@@ -55,6 +56,26 @@ export function playOpen(k) {
   drawPlayer();
   playGo(0);
   setTimeout(() => $('pPlay').focus({ preventScroll: true }), 0);
+}
+
+/**
+ * Choose what to play on the picture that is open.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     The id of what was measured there, or else of the way through the code. On a function or a loop, that of the flow it was opened
+ *     from. Elsewhere, the first that was measured.
+ */
+function choose() {
+  if (SAMPLE) return PLAYFOR(S.cur);
+  for (const gid of [S.cur, ...S.trail.toReversed()]) {
+    const id = PLAYOF(gid) ?? FROM_CODE + gid;
+    PLAY[id] ??= walkCode(G, gid) ?? undefined;
+    if (PLAY[id]) return id;
+    delete PLAY[id];
+  }
+  return PLAYFOR(S.cur);
 }
 
 /** Close the player and clear the map of it. */
@@ -200,7 +221,7 @@ function drawPlayer() {
     ss = machineState();
   $('pSel').value = S.play.k;
   $('pStep').textContent = `${S.play.i + 1} / ${n}`;
-  $('pTime').textContent = `${formatMs(st.t)} / ${formatMs(tot)}`;
+  $('pTime').textContent = st.t == null ? '' : `${formatMs(st.t)} / ${formatMs(tot)}`;
   $('pTxt').textContent = st.txt;
   $('pTxt').classList.toggle('err', !!st.err);
   $('pSm').innerHTML = ss

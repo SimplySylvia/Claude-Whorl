@@ -199,7 +199,7 @@ test.describe('play-through', () => {
     await openViewer(page, { hash: '#f-checkout' });
     await page.keyboard.press('p');
     await at(page, { playing: true, step: 0 });
-    await page.evaluate(() => document.activeElement.blur());
+    await expect(page.getByRole('button', { name: 'Play', exact: true })).toBeFocused();
     await page.keyboard.press('ArrowRight');
     await at(page, { step: 1 });
     await page.keyboard.press('ArrowLeft');

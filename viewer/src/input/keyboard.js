@@ -231,7 +231,8 @@ function onChord(e) {
  *     Whether it was one.
  */
 function onPlayKey(e) {
-  if (inside(e, 'button,select,a,summary,input')) return false;
+  // A button of the player has no use for the arrows. The player opens with the focus on one, so they have to work there.
+  if (inside(e, 'button,select,a,summary,input') && (e.key === ' ' || !inside(e, '.player button'))) return false;
   if (e.key === ' ') e.preventDefault();
   const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
   if (step && !inside(e, '.n')) playGo(S.play.i + step);

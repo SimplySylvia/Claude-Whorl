@@ -23,6 +23,7 @@
 | [`changes.test.mjs`](changes.test.mjs) | What a commit changed is found by the code, and adding a change to a map gives the map itself. |
 | [`follow.spec.mjs`](follow.spec.mjs) | An open page catches up with new commits, and stays where it was. |
 | [`past.test.mjs`](past.test.mjs) | One step back gives the map of the commit before, and what the marks of the timeline say. |
+| [`walk-code.test.mjs`](walk-code.test.mjs) | A request walked through its flow from the code alone, and on into the job it hands out. |
 | [`timeline.spec.mjs`](timeline.spec.mjs) | Going back to old commits and coming back, with no box out of place. |
 | [`other-map.spec.mjs`](other-map.spec.mjs) | The viewer works on a map that isn't the sample. |
 | [`pages.mjs`](pages.mjs) | Opens the built viewer, and the demo it was ported from, on the Shopfront map. |

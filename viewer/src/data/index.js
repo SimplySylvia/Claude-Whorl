@@ -223,4 +223,19 @@ export function showMap(next) {
  * string|undefined
  *     The play-through's id.
  */
-export const PLAYFOR = gid => tables.PLAYFOR[gid] ?? Object.keys(PLAY)[0];
+export const PLAYFOR = gid => PLAYOF(gid) ?? Object.keys(PLAY)[0];
+
+/**
+ * Get the play-through that names a picture.
+ *
+ * Parameters
+ * ----------
+ * gid : string
+ *     The picture's id.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     The play-through's id.
+ */
+export const PLAYOF = gid => tables.PLAYFOR[gid];
