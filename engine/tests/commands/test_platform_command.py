@@ -1,5 +1,6 @@
 """``whorl platform``, run as a person runs it."""
 
+import json
 import sys
 
 from whorl_core.__main__ import main
@@ -67,3 +68,20 @@ def test_files_with_passwords_are_never_opened(git, write):
     said = [str(args[0]) if event == "open" else str(args[1]) for event, args in seen]
     assert any(path.endswith("infra/main.tf") for path in said)
     assert not [path for path in said for name in closed if path.endswith(name) or f"/{name}" in path or f"'{name}'" in path]
+
+
+def test_a_person_fills_in_a_missing_match(git, write, capsys):
+    """An app that nothing leads to is named. Once a person says what runs it, the first picture has it too."""
+    package = '{"scripts": {"start": "node a.js"}}'
+    write({"apps/api/package.json": package, "apps/api/a.ts": "export const a = () => 1;", "main.tf": CODE})
+    assert main(["platform", str(git.root)]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == "where does this run? apps/api/"
+    assert main(["platform", str(git.root), "--runs", "mail", "apps/nope"]) == 1
+    assert main(["platform", str(git.root), "--runs", "nope", "apps/api"]) == 1
+    assert main(["platform", str(git.root), "--runs", "mail", "apps/api"]) == 0
+    capsys.readouterr()
+    assert main(["platform", str(git.root)]) == 0
+    assert "is apps/api/: your team said so" in capsys.readouterr().out
+    assert main(["export", str(git.root)]) == 0
+    graph = json.loads((git.root / ".whorl" / "graph.json").read_text(encoding="utf-8"))
+    assert [box["tech"]["runs_on"] for box in graph["nodes"] if box["label"] == "api"] == ["Lambda · mail (main.tf)"]

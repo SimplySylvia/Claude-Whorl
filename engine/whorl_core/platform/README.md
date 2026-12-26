@@ -20,6 +20,8 @@
 | [`compose.py`](compose.py) | Reads Docker Compose files, with those they include, extend or override |
 | [`kubernetes.py`](kubernetes.py) | Reads Kubernetes objects from YAML, and Cloud Run's services and jobs |
 | [`find.py`](find.py) | Finds each platform in a repo, one for all its environments |
+| [`match.py`](match.py) | Finds which app of the repo each part runs, and why |
+| [`said.py`](said.py) | Keeps what people say about that, in `.whorl/overrides.json` |
 
 **It only reads files.** It never opens Terraform's state, `.tfvars` or `.env` files, never signs in to a cloud, and never runs Terraform. Of
 a secret it knows the name.
@@ -39,5 +41,10 @@ the other. In Kubernetes the name is that of a Service, which chooses its parts 
 
 **Which counts.** Files for a cloud come before Docker Compose, which is often for work on one's own computer. A second Compose file that
 only says how to build the same services is part of the first.
+
+**Which app a part runs.** The first of these that says something counts, and the match keeps the reason: what a person said, the folder of
+the Dockerfile it is built from, the name of its image or its own, the image of another part that is matched, and last a port that only the
+two have. A name is compared by the words that tell it from its neighbours, so `shop-prod-api` is `apps/api`. When two reasons lead to
+different apps, nothing is matched. A wrong match is worse than none.
 
 **What isn't seen:** Helm's own templates, Kustomize's changes for one environment, values given only when Terraform is run, what a module kept elsewhere makes inside, and Terraform written as JSON.

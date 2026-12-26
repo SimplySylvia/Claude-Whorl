@@ -43,7 +43,27 @@ MOST_QUEUES = 6
 """How many queues have a box each. With more, one box stands for all queues of a library."""
 
 
-def draw_system(db, title, flows, work):
+def apps_in(db, title):
+    """
+    Find the apps of a repo that have code on the map.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    title : str
+        The repo's own name.
+
+    Returns
+    -------
+    list of apps.App
+        By folder.
+    """
+    code = [path for (path,) in db.execute("SELECT path FROM files WHERE kind != 'settings' ORDER BY path")]
+    return [app for app in find_apps(settings_texts(db), title) if any(path.startswith(app.folder) for path in code)]
+
+
+def draw_system(db, title, flows, work, apps, places=None):
     """
     Draw the apps and what they use.
 
@@ -57,6 +77,10 @@ def draw_system(db, title, flows, work):
         Every place where work enters, and its picture.
     work : dict
         What each call hands out, as `entries.handed.handed_out` gives it.
+    apps : list of apps.App
+        The apps, from `apps_in`.
+    places : dict of str to str, optional
+        Where each app runs, by its folder, from `platform.match.runs_on`.
 
     Returns
     -------
@@ -68,8 +92,6 @@ def draw_system(db, title, flows, work):
         The flows that no app reaches.
     """
     texts = settings_texts(db)
-    code = [path for (path,) in db.execute("SELECT path FROM files WHERE kind != 'settings' ORDER BY path")]
-    apps = [app for app in find_apps(texts, title) if any(path.startswith(app.folder) for path in code)]
     if not apps:
         return None, [], flows
     folders = folders_of(texts, apps)
@@ -82,6 +104,7 @@ def draw_system(db, title, flows, work):
         about = (f"app-{place_id(app.folder)}", app.name if len(apps) > 1 else "")
         ways_in, pictures = draw_lists(mine[app.folder], about)
         lists += pictures
+        app = app._replace(runs_on=(places or {}).get(app.folder, app.runs_on))
         boxes[app.folder] = _app_box(app, title, ways_in, _calls_in(db, app, folders))
         answers = any(entry.kind == "queue" for entry, _ in mine[app.folder])
         for service, names in uses[app.folder].services.items():
@@ -128,7 +151,12 @@ def put_folders_in(system, places, files):
         if code:
             box["opens"] = [*box.get("opens", ()), code]
     if len(apps) > 1 or apps[0]["repo"]["path"] != ".":
-        box = {"id": "system#All_folders_and_files", "kind": "folder", "label": "All folders and files", "sub": counted(files, "file")}
+        box = {
+            "id": "system#All_folders_and_files",
+            "kind": "folder",
+            "label": "All folders and files",
+            "sub": counted(files, "file"),
+        }
         system["nodes"].append({**box, "opens": [front["id"]]})
 
 
@@ -280,7 +308,11 @@ def _service_box(service):
         The box, without an id and a place.
     """
     language = LANGUAGES.get(service.name, "ext" if service.kind == "external" else service.kind)
-    tech = {"language": language, "stack": [], "runs_on": "outside this repo" if service.kind == "external" else "not said in the repo"}
+    tech = {
+        "language": language,
+        "stack": [],
+        "runs_on": "outside this repo" if service.kind == "external" else "not said in the repo",
+    }
     logo = {"logo": LOGOS[service.name]} if service.name in LOGOS else {}
     return {"kind": service.kind, "label": service.name, "sub": service.about, "tech": tech, "icon": service.icon, **logo}
 
@@ -330,7 +362,10 @@ def _drawn(graph, boxes, wires):
         graph = {**graph, "note": f"{counted(left_out, 'outside service')} not drawn"}
     ids = Ids(graph["id"])
     names = {key: ids.new(boxes[key]["label"]) for key in shown}
-    wires = sorted((wire for wire in wires if names.keys() >= set(wire[:2])), key=lambda wire: (shown.index(wire[0]), shown.index(wire[1]), wire[2]))
+    wires = sorted(
+        (wire for wire in wires if names.keys() >= set(wire[:2])),
+        key=lambda wire: (shown.index(wire[0]), shown.index(wire[1]), wire[2]),
+    )
     nodes, topics = [], {key: box.pop("topic") for key, box in boxes.items() if "topic" in box}
     for key in shown:
         box = boxes[key]
