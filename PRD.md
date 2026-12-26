@@ -202,7 +202,7 @@ The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and ke
 | WH032 | Scattered writers | States | Med | Carrier written from 3+ functions in 2+ modules with no owner | 6 |
 | WH033 | Unguarded transition | States | Med | Write `F = v` with `from = *` and v not initial | 6 |
 | WH034 | Unknown or misspelled state written | States | High | Literal not in the declared set, or within edit distance 2 of one | 1 |
-| WH035 | Dead state | States | Low | Declared state never written, or never compared | 6 |
+| WH035 | Status that is asked for and never set | States | Low | A comparison, a `case` or a Prisma `where` asks for a name of a Prisma enum, and no write and no `@default` gives it to any column with that enum. Quiet when a write to one of those tables can hold a status that isn't read (a spread, a variable). A state that is only declared isn't reported: on real repos those were mostly names kept for later | 6 |
 | WH036 | Non-exhaustive branch over states | States | Med | switch/if chain misses known states with no useful default | 1 |
 | WH037 | Status typed as plain string | States | Low | Every write is a literal but the type is string/number or TEXT without CHECK | 1 |
 | WH038 | State inferred from which data is present | States | Med | Ordered null-check chain over 2+ fields; a path sets one without clearing another | 6 |

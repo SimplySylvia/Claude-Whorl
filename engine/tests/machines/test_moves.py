@@ -182,3 +182,32 @@ export function send(order: Order) { if (order.status === Status.Paid) order.sta
     order = machines({"src/a.ts": code})["Order.status"]
     assert list(order["transitions"]) == [("New", "Paid"), ("Paid", "Sent")]
     assert [state["name"] for state in order["states"]] == ["New", "Paid", "Sent"]
+
+
+@pytest.mark.parametrize(
+    ("write_more", "is_dead"),
+    [
+        ('prisma.order.update({ where: { id }, data: { note: "x" } })', True),
+        ("prisma.order.update({ where: { id }, data: { ...input } })", False),
+        ("prisma.order.create({ data: input })", False),
+        ("prisma.shop.update({ where: { id }, data: { orders: { create: input } } })", False),
+    ],
+)
+def test_no_state_is_called_unused_when_a_write_may_set_it_unseen(machines, write_more, is_dead):
+    schema = SCHEMA.replace("model Order {", "model Shop {\n  id String @id\n  orders Order[]\n}\nmodel Order {")
+    pay = 'prisma.order.update({ where: { id, status: "NEW" }, data: { status: "PAID" } })'
+    code = f"export const pay = (id) => {pay}\nexport const other = (id, input) => {write_more}\n"
+    states = machines({"prisma/schema.prisma": schema, "src/a.ts": code})["Order.status"]["states"]
+    assert [state["name"] for state in states if state.get("dead")] == (["SENT"] if is_dead else [])
+
+
+def test_no_state_is_called_unused_when_the_setter_goes_to_other_code(machines):
+    code = """export function Panel() {
+  const [tab, setTab] = useState<"info" | "files" | "log">("info")
+  if (tab === "info") return <Tabs onChange={setTab} />
+  if (tab === "log") return <Log onClose={() => setTab("files")} />
+  return <Files onBack={() => setTab("info")} />
+}
+"""
+    [panel] = machines({"src/panel.tsx": code}).values()
+    assert not any(state.get("dead") for state in panel["states"])

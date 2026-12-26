@@ -95,7 +95,7 @@ def chart(carrier):
             for start in _starts(use, states):
                 found.setdefault((start, use.state, () if start is not ANY else use.never), []).append(use)
     moves = [Move(*key, tuple(uses)) for key, uses in found.items()]
-    loose = any(not use.state for use in carrier.uses if use.how != "compares")
+    loose = carrier.handed or any(not use.state for use in carrier.uses if use.how != "compares")
     start = carrier.start or (max(made, key=made.count) if made else None)
     return Chart(
         states,
