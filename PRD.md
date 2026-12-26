@@ -296,6 +296,7 @@ whorl/
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
 │   │   ├── runtime/           #   what the app did while it ran, added up from traces
 │   │   ├── platform/          #   what the app is deployed on, from Terraform, Kubernetes, Cloud Run and Compose files
+│   │   ├── draw/              #   a function or a loop before and after a change, as a PNG for a pull request
 │   │   ├── history/           #   the maps of past commits, as what each one changed
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
 │   │   └── …                  #   state joins them later
@@ -628,7 +629,7 @@ Gate:
 
 Goal: a pull request description gets a picture when the change is hard to follow in words.
 
-1. `whorl draw <node> --compare <ref> --png`, which draws one loop or function before and after.
+1. `whorl draw <node> --compare <ref> --png`, which draws one loop or function before and after. Built, in `engine/whorl_core/draw/`. It compares the last commit with the one where the branch parted from `<ref>`, so uncommitted work isn't in it. Without `<node>` it lists what changed. `resvg-py` makes the PNG, with the design system's fonts and none of the computer's, so the same commits give the same file. It is downloaded the first time a PNG is drawn.
 2. `whorl draw` for a new path, for who talks to whom, and for a platform change. If a store, bucket or queue would be deleted or replaced, the description says so first.
 3. `pr-diagram` skill: decide whether a picture helps, draw it, attach it, and redraw it when the branch changes. Its evals include changes that should get no picture.
 4. The three columns of proof: measured in production, checked on this branch, expected.
@@ -686,7 +687,6 @@ Gate:
 - Platform as a layer above System, and which deployment tools come first.
 - The details under Pictures for pull requests: the name `pr-diagram`, when it starts, the four kinds, about 12 boxes, the three columns, and leaving production numbers out on public repos.
 - The Platform gate, and matching services to resources by image name, folder or port: not yet tried on a real repo.
-- How `whorl draw` turns the drawing into a PNG without a browser; choose in Phase 5, step 1.
 - Express, Next.js and BullMQ as the first entry-point detectors.
 - Haiku for flow labels; Datadog first, ahead of OTel.
 - State candidate threshold 5; the 24 h runtime window; latency budgets per route in `config.toml` (built: `[budgets]`; without one, nothing is called slow).

@@ -1,0 +1,26 @@
+# draw: a picture of a change, for a pull request
+
+| File | What it does |
+| --- | --- |
+| [`maps.py`](maps.py) | Maps the newest commit, and the one where its branch parted from the other one |
+| [`changed.py`](changed.py) | Pairs the boxes of a picture before and after, says what became of each, and lists the pictures that changed |
+| [`places.py`](places.py) | Gives each box a column and a row that both halves share, and cuts a big change to 12 boxes |
+| [`wires.py`](wires.py) | Finds the way of each wire between the boxes |
+| [`words.py`](words.py) | The titles, and the text for those who can't see the picture |
+| [`text.py`](text.py) | Measures words and breaks them into lines |
+| [`svg.py`](svg.py) | Writes the picture as an SVG |
+| [`png.py`](png.py) | Turns the SVG into a PNG, without a browser |
+
+**No model draws or places anything.** Everything comes from the two maps, so the same two commits give the same file, byte for byte.
+What isn't committed yet isn't in it.
+
+**A box keeps its place.** What stayed stands in the same column and row in both halves. When both halves don't fit beside each other
+in 1120 pixels, the second goes below the first, since GitHub makes a wide picture small.
+
+**Which box is which** goes by its words and by the order of the code. A box whose words changed a little is the same one, changed. In a
+function's picture a box is a call, and only its name counts. In a loop's picture the code behind it counts too.
+
+**A name is never cut off.** It goes on in the next line, at a dot or where a new word begins. Only a long piece of code ends in "…".
+
+`fonts/` has the design system's two fonts as TrueType files, which [`resvg-py`](https://github.com/baseplate-admin/resvg-py) needs, how
+wide each character is in `widths.json`, and their licenses. No font of the computer is used.

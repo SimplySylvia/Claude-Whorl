@@ -18,40 +18,6 @@ SUM = "import { add } from './add'\nexport function sum(list) {\n  for (const on
 ADD = "export function add(one) {\n  if (one) save(one)\n  return check(one)\n}\n"
 
 
-@pytest.fixture
-def commit(git, write):
-    """
-    Make commits in the test's repo.
-
-    Parameters
-    ----------
-    git, write : collections.abc.Callable
-        The repo, and what writes files in it.
-
-    Returns
-    -------
-    collections.abc.Callable
-        Takes a title and what each file holds.
-    """
-
-    def run(title, files):
-        """
-        Make one.
-
-        Parameters
-        ----------
-        title : str
-            Its title.
-        files : dict of str to (str or None)
-            As `write` takes them.
-        """
-        write(files)
-        git("add", "--all")
-        git("commit", "--quiet", "--message", title)
-
-    return run
-
-
 def filled(root, most=300):
     """
     Fill in the history.
@@ -133,13 +99,18 @@ def test_every_older_map_is_the_one_its_files_give(git, commit):
     assert (made, start, [stop["title"] for stop in stops]) == (4, "first", titles)
     assert [stop.get("same", False) for stop in stops] == [False] * 4 + [True, False]
     assert [(stop["came"], stop["went"]) for stop in stops if stop.get("came") or stop.get("went")] == [
-        ({}, {"high": 1}), ({"high": 1}, {}),
+        ({}, {"high": 1}),
+        ({"high": 1}, {}),
     ]
     assert [stop["open"].get("high", 0) for stop in stops] == [0, 1, 1, 1, 1, 0]
     kinds = {stop["title"]: sorted(id.partition("-")[0] for id in stop.get("moved", {})) for stop in stops}
     assert kinds == {
-        "mend": ["file", "fn"], "rename": ["fn", "lp"], "move": ["file", "fn", "lp"],
-        "words": [], "a loop that never ends": [], "start": [],
+        "mend": ["file", "fn"],
+        "rename": ["fn", "lp"],
+        "move": ["file", "fn", "lp"],
+        "words": [],
+        "a loop that never ends": [],
+        "start": [],
     }
     check_all(git, stops)
 
@@ -155,7 +126,11 @@ def test_only_what_is_missing_is_made(git, commit):
     git("commit", "--quiet", "--amend", "--message", "three again")
     made, stops, _ = filled(git.root)
     assert (made, [stop["title"] for stop in stops]) == (1, ["three again", "two", "one"])
-    assert {file.stem for file in (git.root / ".whorl/history").glob("*.js")} == {"stops", "whole", *(stop["id"] for stop in stops[1:])}
+    assert {file.stem for file in (git.root / ".whorl/history").glob("*.js")} == {
+        "stops",
+        "whole",
+        *(stop["id"] for stop in stops[1:]),
+    }
     check_all(git, stops)
 
 

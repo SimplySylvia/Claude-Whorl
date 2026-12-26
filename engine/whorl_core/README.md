@@ -4,7 +4,7 @@
 | --- | --- |
 | `__main__.py` | Reads the command line and runs the command it names |
 | [`commands/`](commands/) | One module for each command |
-| `packages.py` | Installs what [`requirements.txt`](../requirements.txt) lists, once, and lets Python import it |
+| `packages.py` | Installs what [`requirements.txt`](../requirements.txt) lists, once, and lets Python import it. What draws a PNG is a [list of its own](../requirements-draw.txt) |
 | [`source/`](source/) | Lists the repo's code files and reads each one once |
 | [`facts/`](facts/) | Says what one file holds: its functions, calls, loops, imports and exports |
 | [`join/`](join/) | Connects the files: where each call leads, and what each loop is for |
@@ -14,6 +14,7 @@
 | [`system/`](system/) | Finds the apps in the repo and what they use, and draws them as the first picture |
 | [`platform/`](platform/) | Finds what the app is deployed on, from its Terraform, Kubernetes, Cloud Run and Docker Compose files: services, databases, queues and who uses which |
 | [`history/`](history/) | Maps past commits, and keeps what each of them changed |
+| [`draw/`](draw/) | Draws a function or a loop before and after a change, as a PNG for a pull request |
 | [`runtime/`](runtime/) | Adds up what traces say of the app while it ran: how often, how fast and how badly |
 | [`postgres/`](postgres/) | Asks a PostgreSQL server about the tables and queries on the map |
 | [`imports/`](imports/) | Finds the files that import each other in a circle, and draws them |

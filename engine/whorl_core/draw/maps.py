@@ -1,0 +1,78 @@
+"""Make the maps of the two commits that a picture compares."""
+
+import contextlib
+import tempfile
+from pathlib import Path
+from typing import NamedTuple
+
+from ..export.graph import build_graph
+from ..history.changes import Taken
+from ..history.commits import compare
+from ..history.copy import check_out, copy_store, hidden_copy
+from ..history.moves import moved
+from ..platform.said import read_said
+from ..rules.run import check
+from ..rules.settings import read_settings
+from ..source.files import NotARepo, ask_git
+from ..store.update import update
+
+
+class Maps(NamedTuple):
+    """
+    The map of a branch, and of the commit it started from.
+
+    Attributes
+    ----------
+    before, after : history.changes.Taken
+        The maps.
+    base, head : str
+        The commits.
+    moved : dict of str to str
+        The id that a picture has in the older map, by its id in the newer one, when they differ.
+    """
+
+    before: Taken
+    after: Taken
+    base: str
+    head: str
+    moved: dict
+
+
+def two_maps(root, ref):
+    """
+    Map the newest commit, and the one where it parted from another branch.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+    ref : str
+        The other branch, or any commit.
+
+    Returns
+    -------
+    Maps
+        Both maps. They depend on the two commits alone, so what isn't committed yet isn't on them.
+
+    Raises
+    ------
+    source.files.NotARepo
+        When git doesn't know the name, or the two have nothing in common.
+    """
+    head = ask_git(root, "rev-parse", "--verify", "HEAD^{commit}").strip()
+    try:
+        base = ask_git(root, "merge-base", "--end-of-options", f"{ref}^{{commit}}", "HEAD").strip()
+    except NotARepo:
+        raise NotARepo(f"no commit that “{ref}” and this branch share. Is it the branch that this one goes into?") from None
+    wanted, said, taken = read_settings(root), read_said(root), []
+    with tempfile.TemporaryDirectory(prefix="whorl-draw-", ignore_cleanup_errors=True) as notes:
+        with hidden_copy(root, Path(notes) / "copy.txt") as copy:
+            store = copy.parent / "graph.db"
+            copy_store(root / ".whorl" / "graph.db", store)
+            for commit in (head, base):  # the newer one is nearer to what the store has
+                check_out(copy, commit)
+                with contextlib.closing(update(copy, lambda line: None, store).db) as db:
+                    taken.append(Taken(build_graph(db, copy, {}, said), check(db, wanted)))
+    after, before = taken
+    renamed = compare(root, base, head)[2]
+    return Maps(before, after, base, head, moved(before.pictures, after.pictures, renamed))

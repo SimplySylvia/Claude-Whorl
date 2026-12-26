@@ -5,7 +5,7 @@
 | [`fill.py`](fill.py) | Walks back from the newest commit, maps each one, and keeps what it changed |
 | [`background.py`](background.py) | Does that by itself, in a process that gives way to all others |
 | [`commits.py`](commits.py) | Asks git which commits there are, and which of them changed something Whorl reads |
-| [`copy.py`](copy.py) | Checks old commits out in a copy that nobody sees, so that the repo itself is left alone |
+| [`copy.py`](copy.py) | Checks old commits out in a copy that nobody sees, so that the repo itself is left alone, and copies the store for it. `draw/` uses it too |
 | [`changes.py`](changes.py) | Says how to turn one map into another, in as few words as it can |
 | [`moves.py`](moves.py) | Finds the functions and files that have another name in the older map |
 | [`kept.py`](kept.py) | Reads and writes what is kept, in `.whorl/history/` |
