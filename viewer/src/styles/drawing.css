@@ -30,6 +30,10 @@ svg.far .n.crit .ol,svg.far .n.warn .ol{stroke-width:3.4}
 svg.far .n .t{font-size:var(--fz);transform-box:fill-box}
 .n .s{font-family:var(--font-mono);font-size:12px;fill:var(--text-secondary)}
 svg.far .n .s{display:none}
+/* a name that Claude gave: dashed, as all of its words are */
+.n .said rect{fill:var(--bg-claim);stroke:var(--border-claim);stroke-width:1.2;stroke-dasharray:4 3}
+.n .said text{font-size:13px;font-weight:600;fill:var(--text-claim)}
+svg.far .n .said text{font-size:17px}
 .n .ico{fill:none;stroke:var(--k);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .n .gl{font-size:12px;fill:var(--k)}
 .n .lgo{fill:var(--b);stroke:none;pointer-events:none}

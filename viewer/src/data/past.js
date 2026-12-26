@@ -86,10 +86,11 @@ export function stepBack({ map, findings }, step) {
  * Returns
  * -------
  * Object
- *     The first map, made of parts of the other where it can be.
+ *     The first map, made of parts of the other where it can be. The names that Claude gave are only in the other.
  */
 export function shareParts(map, other) {
-  const shared = (mine, theirs) => (theirs && JSON.stringify(mine) === JSON.stringify(theirs) ? theirs : mine);
+  const facts = part => JSON.stringify(part, (key, value) => (key.startsWith('llm_') ? undefined : value)),
+    shared = (mine, theirs) => (theirs && facts(mine) === facts(theirs) ? theirs : mine);
   return {
     rest: map.rest,
     pictures: new Map([...map.pictures].map(([id, picture]) => [id, shared(picture, other.pictures.get(id))])),

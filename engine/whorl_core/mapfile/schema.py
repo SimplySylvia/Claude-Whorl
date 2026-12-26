@@ -13,7 +13,7 @@ SCHEMA_DIR = Path(__file__).resolve().parents[2] / "schema"
 
 ANNOTATIONS = {"$schema", "$id", "$defs", "title", "description"}
 CHECKED = {
-    "$ref", "type", "const", "enum", "pattern", "minLength", "minimum", "maximum", "items", "minItems", "uniqueItems",
+    "$ref", "type", "const", "enum", "pattern", "minLength", "minimum", "maximum", "items", "minItems", "maxItems", "uniqueItems",
     "properties", "required", "additionalProperties", "propertyNames",
 }
 
@@ -99,6 +99,8 @@ def errors(value, schema, root=None, where=""):
     elif isinstance(value, list):
         if len(value) < schema.get("minItems", 0):
             yield where, f"needs at least {schema['minItems']}"
+        if len(value) > schema.get("maxItems", math.inf):
+            yield where, f"has {len(value)}, and {schema['maxItems']} is the most"
         if schema.get("uniqueItems") and any(_same(a, b) for i, a in enumerate(value) for b in value[:i]):
             yield where, "lists the same thing twice"
         if "items" in schema:

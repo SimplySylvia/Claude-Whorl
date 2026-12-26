@@ -10,6 +10,7 @@ import { findingText } from '../model/findings.js';
 import { mermaid } from '../model/mermaid.js';
 import { layout } from '../shell/frame.js';
 import { refresh } from '../shell/header.js';
+import { indexBoxes } from '../shell/palette.js';
 import { drawTabs, openConsole, showTab } from '../shell/tabs.js';
 import { drawCode } from './code.js';
 import { drawDetail } from './detail.js';
@@ -150,6 +151,10 @@ export function initFindingForms() {
     }
   });
   $('noai').addEventListener('change', e => {
-    $('side').classList.toggle('noai', e.target.checked);
+    S.noai = e.target.checked;
+    $('side').classList.toggle('noai', S.noai);
+    render();
+    refresh();
+    indexBoxes();
   });
 }

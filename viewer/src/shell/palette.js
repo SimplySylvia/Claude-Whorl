@@ -10,6 +10,7 @@ import { severityIcon } from '../map/severity.js';
 import { svg } from '../map/surface.js';
 import { SEVERITIES, severityOf, status, visible } from '../model/findings.js';
 import { layerName } from '../model/graph.js';
+import { saidName } from '../model/names.js';
 import { mermaid } from '../model/mermaid.js';
 import { selectFinding } from '../panels/finding-actions.js';
 import { showOutline } from '../panels/outline.js';
@@ -228,7 +229,7 @@ export function indexBoxes() {
         gid,
         nid: n.id,
         t: n.label,
-        s: `${layerName(gr)} · ${gr.title}${gr.file ? ' · ' + gr.file : ''}${n.sub ? ' · ' + n.sub : ''}`,
+        s: `${saidName(n) ? `Claude: ${saidName(n)} · ` : ''}${layerName(gr)} · ${gr.title}${gr.file ? ' · ' + gr.file : ''}${n.sub ? ' · ' + n.sub : ''}`,
       });
 }
 

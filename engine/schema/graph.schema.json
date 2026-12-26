@@ -88,6 +88,7 @@
         "sub": { "type": "string" },
         "llm_label": { "type": "string" },
         "llm_summary": { "type": "string" },
+        "llm_old": { "const": true, "description": "The code changed since Claude gave the name." },
         "pos": { "$ref": "#/$defs/position" },
         "opens": { "type": "array", "items": { "$ref": "#/$defs/graphId" }, "description": "The graphs one layer down. A graph's parents are the boxes that open it." },
         "file": { "type": "string" },

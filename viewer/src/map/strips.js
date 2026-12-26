@@ -15,13 +15,14 @@ import { G, MEASURED, RT, SMSYS, SMW } from '../data/index.js';
 import { SEVERITIES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { healthOf } from '../model/health.js';
+import { saidName } from '../model/names.js';
 import { logoFor, techOf } from '../model/tech.js';
 import { kindBadge } from './boxes.js';
 import { scoreRing } from './heat.js';
 import { logoTile } from './icons.js';
 import { LOGO } from './logos.js';
 import { severityShape } from './severity.js';
-import { MONO, textWidth } from './text.js';
+import { MONO, SANS, fitText, textWidth } from './text.js';
 
 /**
  * Write the note for a chip on a box.
@@ -276,6 +277,12 @@ export function farStrip(n, gr, x, y, wmax, mark) {
   let o = '',
     cx = x;
   for (const chip of farChips(n, gr, mark)) {
+    if (chip.cl === 'said') {
+      const room = x + wmax - cx,
+        text = fitText(chip.t, `600 17px ${SANS}`, room - 18);
+      if (room > 90) o += farChip({ ...chip, t: text }, cx, y, room);
+      break;
+    }
     const logo = chip.cl === 'tech' && logoFor(chip.t),
       pad = isSeverity(chip.cl) ? 34 : logo ? 38 : 20,
       w = Math.round(textWidth(chip.t, `600 ${chip.cl === 'kind' ? 15 : 17}px ${MONO}`) + pad);
@@ -316,7 +323,7 @@ const isSeverity = cl => cl === 'high' || cl === 'med';
  * Returns
  * -------
  * Array<Object>
- *     The chips.
+ *     The chips. Claude's name for the box takes the place of those that only say what kind of box it is.
  */
 function farChips(n, gr, mark) {
   const chips = [],
@@ -337,6 +344,8 @@ function farChips(n, gr, mark) {
     chips.push({ cl: r.budget && r.p95 > r.budget ? 'bad' : '', t: formatMs(r.p95) });
   if (inLoop(gr, n)) chips.push({ cl: '', t: '↻' });
   if (SMW[k] || (S.cur === 'system' && SMSYS[n.id])) chips.push({ cl: 'sm', t: '◆' });
+  const name = saidName(n);
+  if (name) return [...chips, { cl: 'said', t: name }];
   if (inside != null) chips.push({ cl: '', t: `▸${inside}` });
   if (tech?.s.length) chips.push({ cl: 'tech', t: tech.s[0].split(' · ')[0].replace(/ \d.*$/, '') });
   else if (!chips.length) chips.push({ cl: 'kind', t: kindBadge(n, gr) });
@@ -390,6 +399,7 @@ function farChip({ cl, t, health }, x, y, w, logo) {
     return `<g class="fc tech tlg">${frame}${logoTile(logo, x + 14, y - 7, 11, true)}<text x="${x + 28}" y="${y - 1}">${esc(t)}</text></g>`;
   if (health)
     return `<g class="fc ${cl} hrc">${frame}${scoreRing(x + 13, y - 7, 7, health)}<text x="${x + w / 2 + 8}" y="${y - 1}" text-anchor="middle">${esc(t.trim())}</text></g>`;
+  if (cl === 'said') return `<g class="said">${frame}<text x="${x + 9}" y="${y - 1}">${esc(t)}</text></g>`;
   const open = `<g class="fc${cl ? ` ${cl}` : ''}">${frame}`;
   return isSeverity(cl)
     ? `${open}${severityShape(cl, x + 14, y - 7, 8)}<text x="${x + 26}" y="${y - 1}">${esc(t)}</text></g>`

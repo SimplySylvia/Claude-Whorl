@@ -191,7 +191,7 @@ function pictures(graph, top) {
       id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n), lines: n.lines,
       ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }),
       io: flag(n.tags?.includes('io')), possible: flag(n.tags?.includes('possible')), traceOnly: flag(n.source === 'trace'),
-      mod: n.module, go: n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate),
+      said: n.llm_label && tidy({ name: n.llm_label, does: n.llm_summary, old: flag(n.llm_old) }), mod: n.module, go: n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate),
       terminal: flag(state?.terminal), dead: flag(state?.dead), unknown: flag(state?.unknown), writer: state?.writer,
     }));
   }

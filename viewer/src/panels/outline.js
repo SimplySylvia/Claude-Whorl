@@ -7,6 +7,7 @@ import { setGraph } from '../map/navigate.js';
 import { severityIcon } from '../map/severity.js';
 import { SEVERITIES, SEVERITY_NAMES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
 import { kids } from '../model/graph.js';
+import { saidName } from '../model/names.js';
 import { layout } from '../shell/frame.js';
 import { showTab } from '../shell/tabs.js';
 
@@ -89,6 +90,7 @@ function itemLabel(it) {
   return {
     t: n.label,
     s: [
+      saidName(n) && `Claude: ${saidName(n)}`,
       n.sub,
       d.length ? `${d.length} finding${d.length > 1 ? 's' : ''} here` : '',
       r && r.high + r.med ? `${r.high} high, ${r.med} medium beneath` : '',

@@ -1,5 +1,8 @@
 /** Measure and break text, so that it never runs past its box. */
 
+/** The font of Claude's names, without its size. */
+export const SANS = 'Urbanist';
+
 /** The font of code and chips. */
 export const MONO = '"Atkinson Hyperlegible Mono"';
 
@@ -22,6 +25,29 @@ export const textWidth = (() => {
     return m[k];
   };
 })();
+
+/**
+ * Cut text to the room there is.
+ *
+ * Parameters
+ * ----------
+ * text : string
+ *     The text.
+ * font : string
+ *     The CSS font it will be drawn in.
+ * room : number
+ *     The width there is.
+ *
+ * Returns
+ * -------
+ * string
+ *     The text, ending in … when a part of it is left out.
+ */
+export function fitText(text, font, room) {
+  let fits = text;
+  while (textWidth(fits, font) > room) fits = `${fits.replace(/…$/, '').slice(0, -1).trimEnd()}…`;
+  return fits;
+}
 
 /**
  * Break a name over lines at a space, slash, dot, underscore, hyphen, bracket or capital letter.

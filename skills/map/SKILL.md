@@ -27,6 +27,7 @@ Map the user's repo and show it to them.
    file and line, how many more there are, and where the page is. If it couldn't open a browser, give them the path to open.
    Then say that `/whorl:open <id>` opens the map at one of those findings, and that the page can stay open: it shows each
    commit made here by itself. For commits made elsewhere, `engine/whorl watch` in the plugin's folder does the same.
+   `/whorl:label-clusters` has a small Claude model give the parts friendly names. Mention it once, and don't start it yourself.
 
 If the first command named `.whorl/layout.json`, pass on that committing it keeps the boxes where they are for the whole team.
 Don't commit it yourself.

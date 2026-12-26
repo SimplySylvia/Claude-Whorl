@@ -13,8 +13,9 @@
 | [`findings.py`](findings.py) | `findings`: the problems on the map, and all about one |
 | [`excerpt.py`](excerpt.py) | `excerpt`: lines of code exactly as they are on disk |
 | [`query.py`](query.py) | `query`: any question the others don't answer, in SQL |
+| [`unnamed.py`](unnamed.py) | `unnamed`: what has no friendly name yet, with the facts to make one from |
 | [`post_triage.py`](post_triage.py) | `post_triage`: explain a finding, and say whether it is likely wrong |
-| [`post_label.py`](post_label.py) | `post_label`: give a function or a loop a name that a person would use |
+| [`post_label.py`](post_label.py) | `post_label`: give apps, flows, functions and loops names that a person would use |
 | [`claims.py`](claims.py) | Checks what those two are given against the map and the code |
 
 Claude Code starts `whorl serve` with every session, as `.mcp.json` says. Before each answer the map is brought up to

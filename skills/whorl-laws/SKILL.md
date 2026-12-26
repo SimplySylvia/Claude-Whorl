@@ -35,6 +35,7 @@ understand code they didn't write.
 |---|---|
 | The repo has no map (no `.whorl/graph.db`) | `/whorl:map` |
 | They want to see the map, or one finding, function or file on it | `/whorl:open [id or name]` |
+| They want the map in everyday words, with a name for each app, flow and function | `/whorl:label-clusters` |
 | They want to know what the findings mean, or which are false alarms | `/whorl:audit [file, rule, severity or finding]` |
 | They want to know what a function does or what a change breaks | Nothing: ask the map yourself, as the `explore` skill says |
 | A rule doesn't suit their team | `"${CLAUDE_PLUGIN_ROOT}/engine/whorl" rules` lists the rules, and turns one `--off` or `--on` |

@@ -6,6 +6,7 @@ from .callers import callers_of
 from .findings import is_in, line_of
 from .functions import FILE, SYMBOL, find_file, find_function, function, said_not_followed
 from .impact import functions_in, reach_back
+from .post_label import code_key
 from .tool import Tool
 
 MOST = 5
@@ -57,9 +58,10 @@ def answer(chart, file, symbol=None):
         if one["status"] == "open" and is_in(one, file) and (not span or span.first <= int(one["at"].rpartition(":")[2]) <= span.last)
     ]
     name = labels_of(db).get(f"fn-{span.id}#fn") if span else None
+    called_it = "Claude called it, before its code changed" if name and name.key and name.key != code_key(chart, span.id) else "Claude calls it"
     lines = [
         head,
-        *([f"Claude calls it: {name[0]}." + (f" {name[1]}" if name[1] else "")] if name else []),
+        *([f"{called_it}: {name.label}." + (f" {name.summary}" if name.summary else "")] if name else []),
         _list("Called from", [f"{caller.file}:{line}" + " in a loop" * loop for caller, line, _, loop in called], "nowhere on the map"),
         _list("Calls", [name for name, _ in calls], "nothing outside it"),
         _list("Loops", [f"{kind}" + (f" line {line}" if line else "") + f" lp-{loop}" for kind, line, loop in loops], "none"),

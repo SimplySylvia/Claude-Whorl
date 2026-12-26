@@ -36,7 +36,7 @@
     "agent_depth": {
       "type": "string",
       "title": "Agent depth",
-      "description": "scripts: deterministic findings only, no agents. full: the Auditor triages and explains findings.",
+      "description": "scripts: deterministic findings only, no agents. full: the Auditor triages and explains findings, and the namer gives friendly names.",
       "default": "full",
       "options": [
         "scripts",
@@ -52,7 +52,7 @@
     "label_model": {
       "type": "string",
       "title": "Label model",
-      "description": "Model for friendly flow and system labels (label-clusters).",
+      "description": "Model that gives the map friendly names (/whorl:label-clusters): inherit, or a model name or ID Claude Code accepts.",
       "default": "haiku"
     }
   }

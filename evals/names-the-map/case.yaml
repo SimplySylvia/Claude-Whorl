@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: names-the-map
+description: A small model names the functions of the shop, from the facts that a script lists.
+tags: [names, namer]
+context:
+  scaffold_script: scaffold.sh

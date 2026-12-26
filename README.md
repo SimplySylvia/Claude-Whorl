@@ -127,6 +127,7 @@ it when every box it cites and every line it quotes is really there.
 |---|---|
 | Map this repo and open the map | `/whorl:map` |
 | Open the map, at a box, a finding or an earlier commit | `/whorl:open [node or finding] [--at commit]` |
+| Have Claude give the map's apps, flows and functions friendly names | `/whorl:label-clusters [how many functions]` |
 | Have Claude explain the findings and flag likely false alarms | `/whorl:audit [filter]` |
 | Lay production numbers over the map | `/whorl:ingest [datadog, otel or postgres]` |
 | Ask how something works | Just ask, such as "what happens when someone checks out?" |
@@ -281,6 +282,7 @@ Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The firs
 - [x] The open map follows each commit
 - [x] `/whorl:map`
 - [x] `/whorl:audit`
+- [x] `/whorl:label-clusters`
 - [x] Each web route, queue worker and timed job as a flow, from the request to the reply
 - [x] The whole system first: your apps, and the databases, queues and services they use
 

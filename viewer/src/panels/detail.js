@@ -16,6 +16,7 @@ import {
   visible,
 } from '../model/findings.js';
 import { graphOf, graphsUnder, kids, layerName, openings, parentsOf } from '../model/graph.js';
+import { saidOf } from '../model/names.js';
 import { LANGUAGES, LANGUAGE_LOGOS, logoFor, techOf } from '../model/tech.js';
 import { boxFacts } from './box-detail.js';
 import { runtimeEvidence } from './runtime.js';
@@ -269,11 +270,30 @@ function boxDetail(n) {
     r = kids(n).length ? findingsBeneath(n) : null,
     ps = parentsOf[kids(n)[0]] || [];
   return `<h2>${esc(n.label)}</h2><p class="meta">${esc(S.cur)}#${esc(n.id)}${n.sub ? ' · ' + esc(n.sub) : ''}${n.lines ? ' · lines ' + n.lines.join(', ') : ''}${n.mod ? ' · ' + esc(n.mod) : ''}</p>
-   <p>${d.length ? `In ${d.length} finding${d.length > 1 ? 's' : ''} at this layer: ` + d.map(x => `<button class="cite" data-f="${x.id}">${esc(x.title)}</button>`).join(', ') + '.' : 'No finding at this layer.'}${r ? ` Beneath it: ${r.high} high, ${r.med} medium.` : ''}</p>
+   ${nameCard(saidOf(n))}<p>${d.length ? `In ${d.length} finding${d.length > 1 ? 's' : ''} at this layer: ` + d.map(x => `<button class="cite" data-f="${x.id}">${esc(x.title)}</button>`).join(', ') + '.' : 'No finding at this layer.'}${r ? ` Beneath it: ${r.high} high, ${r.med} medium.` : ''}</p>
    ${techCard(n)}${ps.length > 1 ? `<p class="note">Its flow is shared by ${ps.length} systems.</p>` : ''}${boxFacts(S.cur, n)}
    <div class="acts">${openings(n)
      .map(id => `<button class="go" data-enter="${esc(n.id)}" data-into="${esc(id)}">Open ${esc(G[id].title)}</button>`)
      .join('')}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
+}
+
+/**
+ * Write what Claude calls a box and says it does, marked as Claude's.
+ *
+ * Parameters
+ * ----------
+ * said : Object|undefined
+ *     From `saidOf`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing for a box with no name of Claude's.
+ */
+function nameCard(said) {
+  if (!said) return '';
+  const old = said.old ? '<p class="note">The code changed since Claude wrote this.</p>' : '';
+  return `<div class="claude"><div class="lab"><b>Claude</b><span>calls it</span><span>may be wrong</span></div><p><b>${withCode(said.name)}</b></p>${said.does ? `<p>${withCode(said.does)}</p>` : ''}${old}</div>`;
 }
 
 /**

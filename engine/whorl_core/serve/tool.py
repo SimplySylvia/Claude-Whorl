@@ -3,6 +3,7 @@
 from collections.abc import Callable
 from typing import NamedTuple
 
+from ..names.things import functions, ways_in
 from ..packages import PackagesMissing, ready
 from ..rules.dismissed import read_dismissed
 from ..rules.run import check
@@ -76,6 +77,7 @@ class Map:
     def __init__(self, folder, tell):
         self.folder, self.tell, self.root, self.db = folder, tell, None, None
         self._found, self._found_for = [], None
+        self._things, self._things_for = {}, None
 
     def __enter__(self):
         """
@@ -122,3 +124,26 @@ class Map:
         if now != self._found_for:
             self._found, self._found_for = check(self.db, wanted, dismissed)["findings"], now
         return self._found
+
+    def things(self, kind):
+        """
+        List what can have a friendly name, unless it was listed already and nothing changed since.
+
+        Parameters
+        ----------
+        kind : str
+            ``app``, ``flow`` or ``function``.
+
+        Returns
+        -------
+        list of names.things.Thing
+            All of that kind.
+        """
+        [revision] = self.db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
+        if revision != self._things_for:
+            self._things, self._things_for = {}, revision
+        if kind not in self._things and kind == "function":
+            self._things["function"] = list(functions(self.db, self.root))
+        elif kind not in self._things:
+            self._things["app"], self._things["flow"] = ways_in(self.db, self.root)
+        return self._things[kind]
