@@ -115,6 +115,8 @@ function stateNotes(n) {
  */
 function candidateScore(gr, n) {
   const sg = gr.lens === 'state' ? gr : gr.lens === 'index' ? (n.cand ?? G[n.child]) : null;
+  if (sg?.vendor)
+    return `<div class="smbox"><b>◆ Kept by ${esc(sg.vendor.name)}</b><span class="meta">${esc(sg.vendor.name)} changes this state, not your code. The states and moves are from ${esc(sg.vendor.told)}.</span></div>`;
   if (!sg?.score) return '';
   return `<div class="smbox"><b>◆ Candidate score ${sg.score} · ${sg.score >= 5 ? 'machine' : 'possible'}</b><span class="meta">${esc(sg.scoreWhy || '')}</span><span class="meta">5 or more is a machine; 3 to 4 is drawn faint as possible.</span></div>`;
 }
@@ -137,20 +139,19 @@ const FIRST_USES = 12;
  */
 function candidateUses(n) {
   if (!n.cand) return '';
-  const { at, states, uses } = n.cand,
-    file = at.replace(/:\d+$/, '');
+  const { at, states, uses, vendor } = n.cand,
+    file = at?.replace(/:\d+$/, '');
   const row = u => {
     // In the file named above, the line is enough.
-    const label = esc(u.at.startsWith(`${file}:`) ? `line ${u.at.slice(file.length + 1)}` : u.at),
+    const label = esc(file && u.at.startsWith(`${file}:`) ? `line ${u.at.slice(file.length + 1)}` : u.at),
       place = u.go ? `<button class="cite" data-go="${esc(u.go)}" title="${esc(u.at)}">${label}</button>` : `<code>${label}</code>`;
     return `<li>${place} <span class="meta">${esc(u.state ?? 'another value')}</span></li>`;
   };
   return (
-    `<p class="meta">Made at ${esc(at)}</p>` +
-    heading(`Names (${states.length})`) +
-    `<p>${states.map(s => `<code>${esc(s)}</code>`).join(' ')}</p>` +
+    (at ? `<p class="meta">Made at ${esc(at)}</p>` : '') +
+    (states.length > 1 ? heading(`Names (${states.length})`) + `<p>${states.map(s => `<code>${esc(s)}</code>`).join(' ')}</p>` : '') +
     placeList('Set in', uses.filter(u => u.sets).map(row)) +
-    placeList('Compared in', uses.filter(u => !u.sets).map(row))
+    placeList(vendor ? 'Asked for in' : 'Compared in', uses.filter(u => !u.sets).map(row))
   );
 }
 
@@ -330,9 +331,10 @@ function boxMachines(gid, n) {
  * Returns
  * -------
  * string
- *     HTML.
+ *     HTML. Nothing for a state that another company changes.
  */
 function stateWriters(gid, n) {
+  if (G[gid].vendor) return '';
   const writers = Object.entries(SMW).filter(([, [machine, state]]) => machine === gid && state === n.id);
   const row = ([key, [, , at]]) => {
     const [graph, box] = key.split('#'),

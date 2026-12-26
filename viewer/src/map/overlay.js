@@ -72,7 +72,7 @@ export function overlay(gr) {
 }
 
 /**
- * Mark a state machine: its score, where it starts, and the states it ends in.
+ * Mark a state machine: its score or who keeps it, where it starts, and the states it ends in.
  *
  * Parameters
  * ----------
@@ -87,7 +87,8 @@ export function overlay(gr) {
 function machineMarks(gr) {
   const frame = hullRect(gr, new Set(gr.nodes.map(n => n.id)), 44),
     health = machineHealth([S.cur]);
-  let out = `<text class="smhead${health.hi ? ' bad' : ''}" x="${frame.x + 14}" y="${frame.y + 20}">◆ score ${gr.score || '?'} · ${gr.flags ? 'flag cluster' : 'machine'} · ${health.t}</text>`;
+  const said = gr.vendor ? `kept by ${esc(gr.vendor.name)}` : `score ${gr.score || '?'} · ${gr.flags ? 'flag cluster' : 'machine'} · ${health.t}`;
+  let out = `<text class="smhead${health.hi ? ' bad' : ''}" x="${frame.x + 14}" y="${frame.y + 20}">◆ ${said}</text>`;
   for (const n of gr.nodes) {
     const { x, y } = centre(n),
       left = x - BOX_W / 2,

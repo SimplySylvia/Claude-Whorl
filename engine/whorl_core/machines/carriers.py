@@ -117,7 +117,7 @@ def carriers(db):
     functions = {(file, name): node for node, file, name in db.execute("SELECT id, file, name FROM nodes")}
     owners = {node: name for (_, name), node in functions.items()}
     for clue in clues(db, NOTED_AS):
-        if TESTS.search(clue.file) or SEEDS.search(clue.file):
+        if TESTS.search(clue.file) or SEEDS.search(clue.file) or "vendor" in clue.data:
             continue
         if "unseen" in clue.data:
             unseen.append((clue.data["table"], clue.data["unseen"]))

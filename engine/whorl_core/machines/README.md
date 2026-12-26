@@ -9,6 +9,8 @@
 | [`before.py`](before.py) | Works out what a value can be where the code sets it, from the conditions on the way there |
 | [`stored.py`](stored.py) | Finds where the code sets a status in the database, with Prisma or SQL |
 | [`moves.py`](moves.py) | Works out the moves from one state to the next, where it starts and where it ends |
+| [`vendors.py`](vendors.py) | Finds where the code asks for a state that Stripe keeps, and draws it |
+| [`stripe.py`](stripe.py) | The states of a payment and of a subscription, as Stripe's documentation tells them |
 | [`diagram.py`](diagram.py) | Draws one machine: its states, and the functions that move it |
 | [`picture.py`](picture.py) | Draws the list that the page shows under States, which leads to those |
 
@@ -32,5 +34,11 @@ red. A click only happens on what is on the screen, so for a React state it isn'
 
 **What isn't known:** a check in a function that calls this one, what an earlier turn of a loop did, and what another app or a person does
 to the database. What tests do isn't counted, nor what fills an empty database.
+
+**What Stripe keeps** is on the list too, once the code asks for one of its states: by name, as in `subscription.status === "past_due"`, or by the
+event that tells it, such as `payment_intent.succeeded`. The states and moves are a table in `stripe.py` that a person checked against
+Stripe's documentation (26 December 2026), so they have no score. A name only counts in a file that imports something from Stripe or from
+the app's own module for it. "Not named here" isn't a problem by itself: a `default` may take care of the state, and
+`customer.subscription.updated` comes with any. A subscription in a variable with another name, such as `s`, isn't seen.
 
 What the types say comes from the clues of rule WH034, which looks at the same things. It is read whether that rule is on or off.

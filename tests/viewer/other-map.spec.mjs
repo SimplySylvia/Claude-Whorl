@@ -124,6 +124,24 @@ test('a status on the States view says what its score is made of, and opens the 
   await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'fn' });
 });
 
+test('a status that Stripe keeps says so, and where the code asks for it', async ({ page }) => {
+  const kept = structuredClone(STATUS), row = kept.graph.nodes.at(-1);
+  row.label = 'Stripe Subscription';
+  row.candidate = {
+    vendor: { name: 'Stripe', told: 'docs.stripe.com/billing/subscriptions/overview' }, states: ['active', 'past_due'],
+    uses: [{ at: 'src/order.ts:4', does: 'compares', state: 'past_due', node: 'fn-pay#fn' }],
+  };
+  await openMap(page, kept);
+  await page.keyboard.press('4');
+  await box(page, 'order').click();
+  const panel = page.locator('#pFind');
+  await expect(panel).toContainText('Kept by Stripe');
+  await expect(panel).toContainText('Asked for in (1)');
+  await expect(panel).not.toContainText('Candidate score');
+  await panel.getByRole('button', { name: 'src/order.ts:4' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'fn' });
+});
+
 /** A map with two tables on its Data view, one of which the code changes in one place. */
 const TABLES = structuredClone(TINY);
 TABLES.graph.graphs.push(

@@ -11,6 +11,7 @@ from ..rules.states import TEXT, kind_of, named, parts, uses
 from .before import NOTHING, Before, Value, before
 from .steps import look_at_steps
 from .stored import stored, unseen
+from .vendors import look_at_vendors
 
 NOTED_AS = "machines"
 """What the clues are kept under, where a rule has its id."""
@@ -36,7 +37,8 @@ def look(seen):
         each status in the database that a call sets: the same, with its ``table``, and ``picks`` when the query has a condition
         for it. One for each call that may set one without naming it: its ``table``, and ``unseen``, as `stored.unseen` has them.
         One for each state variable: its ``name``, its type, and what each use of it does. One for each variable that says what the
-        next turn of a loop does, in the same form. And one for each group of ``flags``.
+        next turn of a loop does, in the same form. One for each group of ``flags``. And one for each
+        place that asks for a state of a ``vendor``.
     """
     variables, nodes = [], dict(seen.functions)
     for function, node in seen.functions:
@@ -61,6 +63,7 @@ def look(seen):
     if variables:
         yield from _followed(seen, variables)
     yield from look_at_steps(seen, _plain)
+    yield from look_at_vendors(seen)
     names = {node.id: name for name, node in seen.functions}
     for group in groups(seen):
         yield from _flags(group, names)
