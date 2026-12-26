@@ -2,20 +2,27 @@
 
 | File | What it does |
 | --- | --- |
+| [`ask.py`](ask.py) | Answers a question about a change: a list, a picture or its words. The command and Claude's tool both use it |
 | [`maps.py`](maps.py) | Maps the newest commit, and the one where its branch parted from the other one |
 | [`changed.py`](changed.py) | Pairs the boxes of a picture before and after, says what became of each, and lists the pictures that changed |
 | [`places.py`](places.py) | Gives each box a column and a row that both halves share, and cuts a big change to 12 boxes |
 | [`wires.py`](wires.py) | Finds the way of each wire between the boxes |
+| [`worth.py`](worth.py) | Says which changes are worth a picture, and why |
 | [`words.py`](words.py) | The titles, and the text for those who can't see the picture |
 | [`text.py`](text.py) | Measures words and breaks them into lines |
 | [`svg.py`](svg.py) | Writes the picture as an SVG |
 | [`png.py`](png.py) | Turns the SVG into a PNG, without a browser |
+| [`mermaid.py`](mermaid.py) | Writes the same boxes as Mermaid, for where a PNG can't be uploaded |
 
 **No model draws or places anything.** Everything comes from the two maps, so the same two commits give the same file, byte for byte.
 What isn't committed yet isn't in it.
 
 **Two halves, or one.** A function or a loop has a half for before and one for after. A path, who talks to whom and what runs where have
 only the second when things came and nothing went or changed. So has anything that is new altogether.
+
+**Few changes are worth a picture.** They are: a loop that ends in another way, a problem that Whorl finds or no longer finds, other steps
+on a path, who talks to whom, and a part of the platform that comes or goes. A renamed function is none, and a box that only leads to it is
+the same.
 
 **What would be lost comes first.** Every run says which databases, buckets and queues the change would delete or replace, as
 [`platform/lost.py`](../platform/lost.py) finds them.

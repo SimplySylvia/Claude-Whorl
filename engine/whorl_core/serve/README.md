@@ -13,6 +13,7 @@
 | [`findings.py`](findings.py) | `findings`: the problems on the map, and all about one |
 | [`excerpt.py`](excerpt.py) | `excerpt`: lines of code exactly as they are on disk |
 | [`query.py`](query.py) | `query`: any question the others don't answer, in SQL |
+| [`draw.py`](draw.py) | `draw`: what a branch changes, as a list or as a picture for its pull request |
 | [`unnamed.py`](unnamed.py) | `unnamed`: what has no friendly name yet, with the facts to make one from |
 | [`post_triage.py`](post_triage.py) | `post_triage`: explain a finding, and say whether it is likely wrong |
 | [`post_label.py`](post_label.py) | `post_label`: give apps, flows, functions and loops names that a person would use |

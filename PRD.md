@@ -358,7 +358,7 @@ standard for doc comments.
 
 **Who owns what.** Script-owned tables (`nodes`, `edges`, `loops`, `rule_hits`, `rt_*`, `db_*`) are read-only to agents. Agent-owned tables (`labels`, `triage`) record `agent` and `graph_rev`. The MCP write tools reject a payload that fails its JSON Schema, cites an id not in the current `graph_rev`, quotes code that does not byte-match `whorl excerpt`, or tries to delete a hit. That is how "agents never invent facts" is enforced by scripts, not prompts.
 
-**MCP tools.** Read: `whorl_context(file, symbol)` (about 300 tokens of callers, loops, open findings and impact; call before editing), `query`, `path`, `callers`, `impact`, `findings`, `excerpt`, `unnamed` (what has no friendly name yet, with the facts to make one from). Write: `post_label`, `post_triage`.
+**MCP tools.** Read: `whorl_context(file, symbol)` (about 300 tokens of callers, loops, open findings and impact; call before editing), `query`, `path`, `callers`, `impact`, `findings`, `excerpt`, `draw` (what a branch changes, as a list or a picture for its pull request), `unnamed` (what has no friendly name yet, with the facts to make one from). Write: `post_label`, `post_triage`.
 
 ### Hooks
 
@@ -630,7 +630,7 @@ Gate:
 Goal: a pull request description gets a picture when the change is hard to follow in words.
 
 1. `whorl draw <node> --compare <ref> --png`, which draws one loop or function before and after. Built, in `engine/whorl_core/draw/`. It compares the last commit with the one where the branch parted from `<ref>`, so uncommitted work isn't in it. Without `<node>` it lists what changed. `resvg-py` makes the PNG, with the design system's fonts and none of the computer's, so the same commits give the same file. It is downloaded the first time a PNG is drawn. What is new altogether has one half.
-2. `whorl draw` for a new path (`whorl draw 'POST /orders'`), for who talks to whom (`whorl draw system`), and for a platform change (`whorl draw platform`). They have one half, unless something goes away or changes. All built. Which settings make Terraform replace a store is a table in `engine/whorl_core/platform/lost.py`, taken from the source of both providers. If a store, bucket or queue would be deleted or replaced, the description says so first.
+2. `whorl draw` for a new path (`whorl draw 'POST /orders'`), for who talks to whom (`whorl draw system`), and for a platform change (`whorl draw platform`). They have one half, unless something goes away or changes. All built. Which settings make Terraform replace a store is a table in `engine/whorl_core/platform/lost.py`, taken from the source of both providers. The list says which changes are worth a picture, and `--mermaid` gives the same boxes where a PNG can't be uploaded. If a store, bucket or queue would be deleted or replaced, the description says so first.
 3. `pr-diagram` skill: decide whether a picture helps, draw it, attach it, and redraw it when the branch changes. Its evals include changes that should get no picture.
 4. The three columns of proof: measured in production, checked on this branch, expected.
 

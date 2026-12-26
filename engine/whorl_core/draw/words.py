@@ -148,6 +148,8 @@ def alt_text(both, names, titles):
                 if how in ("same", *ways) and start in names and end in names
             ]
             parts.append(f"The connections are {'; '.join(wires)}." if wires else "Nothing is connected.")
+    if rest := left_out(both, names):
+        parts.append(f"{rest}.")
     return " ".join(parts)
 
 

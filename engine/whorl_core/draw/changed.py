@@ -139,9 +139,11 @@ def pair(maps, id):
     after = maps.after.pictures[id]
     before = maps.before.pictures.get(maps.moved.get(id, id)) or _loop_before(maps, after)
     old, new = _boxes(before), _boxes(after)
-    names = _in_order(old, new)
+    now = _new_names(maps)
+    known = {name: {**box, "label": now(box["label"])} for name, box in old.items()}  # another name for the same is no change
+    names = _in_order(known, new)
     names |= _alike(
-        {name: box for name, box in old.items() if name not in names.values()},
+        {name: box for name, box in known.items() if name not in names.values()},
         {name: box for name, box in new.items() if name not in names},
     )
     steps = {}
@@ -150,7 +152,7 @@ def pair(maps, id):
             steps[name] = Step(None, box, "new")
         else:
             was = old[names[name]]
-            same = _looks(maps.before, before, was) == _looks(maps.after, after, box)
+            same = _looks(maps.before, before, known[names[name]], now) == _looks(maps.after, after, box)
             steps[name] = Step(was, box, "same" if same else "changed")
     steps = {name: steps[name] for name in new}
     if after["graph"]["kind"] == "platform":
@@ -264,6 +266,35 @@ def _boxes(picture):
     return {name: box for name, box in boxes.items() if name != FROM_OUTSIDE}
 
 
+def _new_names(maps):
+    """
+    Make what gives functions the names they have now.
+
+    Parameters
+    ----------
+    maps : maps.Maps
+        The two maps.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Takes text from the older map and gives it with the newer names.
+    """
+    titles = [
+        [taken.pictures[id]["graph"]["title"] for taken, id in ((maps.before, was), (maps.after, id))]
+        for id, was in maps.moved.items()
+    ]
+    names = {
+        old[:-2].split(".")[-1]: new[:-2].split(".")[-1]
+        for old, new in titles
+        if old != new and old.endswith("()") and new.endswith("()")
+    }
+    if not names:
+        return str
+    word = re.compile(rf"\b({'|'.join(map(re.escape, sorted(names)))})\b")
+    return lambda text: word.sub(lambda found: names[found[1]], text)
+
+
 def _in_order(old, new):
     """
     Pair the boxes with the same words, in the order of the code.
@@ -322,7 +353,7 @@ def _alike(old, new):
     return found
 
 
-def _looks(taken, picture, box):
+def _looks(taken, picture, box, now=str):
     """
     Take what matters of a box.
 
@@ -334,6 +365,8 @@ def _looks(taken, picture, box):
         Its picture.
     box : dict
         The box.
+    now : collections.abc.Callable, optional
+        Gives the code the names of the newer map, from `_new_names`.
 
     Returns
     -------
@@ -348,7 +381,7 @@ def _looks(taken, picture, box):
     if picture["graph"]["kind"] != "loop":  # there a box is a call, and what is done with its answer isn't drawn
         return box["label"], LINE.sub("", box.get("sub", ""))
     lines = taken.files.get(picture["graph"]["file"], [])
-    code = () if "exit" in box.get("tags", ()) else [lines[at - 1].strip() for at in box.get("lines", ()) if at <= len(lines)]
+    code = () if "exit" in box.get("tags", ()) else [now(lines[at - 1].strip()) for at in box.get("lines", ()) if at <= len(lines)]
     return box["label"], tuple(code)
 
 
