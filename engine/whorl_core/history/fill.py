@@ -8,7 +8,7 @@ from pathlib import Path
 
 from ..export.graph import build_graph
 from ..rules.run import check
-from ..rules.settings import PLACE, read_settings
+from ..rules.settings import read_settings
 from ..store.update import update
 from ..system.places import key_of, read_places
 from .changes import EMPTY, Taken, change
@@ -55,6 +55,8 @@ def fill(root, most=MOST):
         walk = _Walk(root, kept, later)
         stops = [walk.stop(commit) for commit in listed]
         if stops:
+            if not kept.stops:  # an open page learns that there is more to come
+                kept.write_stops(stops[:1], "filling")
             walk.start(stops[0])
         for at in range(1, len(stops)):
             newer, older = stops[at - 1], stops[at]
@@ -208,7 +210,7 @@ class _Walk:
             The map, or None when there is nothing on it.
         """
         if not self.copy:
-            self.copy = self.later.enter_context(hidden_copy(self.root))
+            self.copy = self.later.enter_context(hidden_copy(self.root, self.kept.folder / "copy.txt"))
             _copy_store(self.root / ".whorl" / "graph.db", self.copy.parent / "graph.db")
         check_out(self.copy, commit)
         db = update(self.copy, lambda line: None, self.copy.parent / "graph.db").db
@@ -285,8 +287,7 @@ def _made_by(root):
     """
     here = Path(__file__).resolve().parents[1]
     code = [file.read_bytes().replace(b"\r\n", b"\n") for file in sorted(here.rglob("*.*")) if file.suffix in (".py", ".sql")]
-    settings = root / PLACE
-    return hashlib.sha1(b"\0".join([*code, settings.read_bytes() if settings.exists() else b""])).hexdigest()[:16]
+    return hashlib.sha1(b"\0".join([*code, repr(read_settings(root)).encode()])).hexdigest()[:16]
 
 
 def _copy_store(store, to):
@@ -331,7 +332,7 @@ def _alone(folder):
         try:
             db.execute("BEGIN EXCLUSIVE")
         except sqlite3.OperationalError as e:
-            raise Busy("another whorl is filling in this repo's history") from e
+            raise Busy("another whorl is filling in this repo's history already, and the page shows each commit once it is mapped") from e
         yield
     finally:
         db.close()

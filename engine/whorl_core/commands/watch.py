@@ -6,6 +6,7 @@ import time
 from concurrent.futures import ThreadPoolExecutor
 
 from ..export.make import NothingToMap, make_map
+from ..history import background
 from ..packages import PackagesMissing
 from ..page.stops import last_commit
 from ..page.write import write_view
@@ -98,6 +99,7 @@ def _follow(root, seen):
             graph, findings = make_map(root, tell)
             about = asked.result()
         write_view(root / ".whorl", graph, findings, commit=about)
+        background.start(root)
     except (NotARepo, NothingToMap, BadSettings, BadDismissal, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)
         return commit, False

@@ -3,6 +3,7 @@
 import sys
 from pathlib import Path
 
+from ..history import background
 from ..mapfile.find import find
 from ..mapfile.load import load
 from ..page import browser
@@ -49,6 +50,8 @@ def run(args):
 
     Notes
     -----
+    The commits before the newest one are mapped in the background, for the page's timeline.
+
     A repo with no map yet gets the sample app, and is told so. A browser that won't open isn't a failure: the page is
     there, and its path is printed.
     """
@@ -67,6 +70,8 @@ def run(args):
         at = matches[0]
 
     page = write_view(folder, graph, findings, at, _commit(folder, graph)).resolve()
+    if has_map and "commit" in graph["app"]:
+        background.start(folder.resolve().parent)
     if args.sample:
         print("Whorl's sample app, Shopfront.")
     elif not has_map:

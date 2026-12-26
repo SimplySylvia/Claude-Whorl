@@ -2,6 +2,7 @@
 
 import contextlib
 import os
+import shutil
 import tempfile
 from pathlib import Path
 
@@ -11,8 +12,12 @@ QUIETLY = ("-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "-c", 
 """Settings for the copy: no hook of the person's runs, and files are as git has them."""
 
 
+START = "whorl-"
+"""How the name of the folder with a copy begins."""
+
+
 @contextlib.contextmanager
-def hidden_copy(root):
+def hidden_copy(root, note):
     """
     Make a copy of a repo with nothing checked out.
 
@@ -20,6 +25,9 @@ def hidden_copy(root):
     ----------
     root : pathlib.Path
         The top of the repo.
+    note : pathlib.Path
+        A file to write down in where the copy is. When a computer is switched off halfway the copy stays behind, and the next call
+        with the same note deletes it.
 
     Yields
     ------
@@ -27,19 +35,39 @@ def hidden_copy(root):
         The copy, in a folder of the system's that goes away. It has the repo's name, and it reads the commits from the repo itself,
         so making it takes no time.
     """
+    _delete_left(note)
     # A checkout may start programs that fetch large files, which a map has no use for.
     before = os.environ.get("GIT_LFS_SKIP_SMUDGE")
     os.environ["GIT_LFS_SKIP_SMUDGE"] = "1"
     try:
-        with tempfile.TemporaryDirectory(prefix="whorl-", ignore_cleanup_errors=True) as folder:
+        with tempfile.TemporaryDirectory(prefix=START, ignore_cleanup_errors=True) as folder:
+            note.write_text(folder, encoding="utf-8")
             copy = Path(folder) / root.name
             ask_git(folder, *QUIETLY, "clone", "--quiet", "--shared", "--no-checkout", str(root), str(copy))
             yield copy
+        note.unlink(missing_ok=True)
     finally:
         if before is None:
             del os.environ["GIT_LFS_SKIP_SMUDGE"]
         else:
             os.environ["GIT_LFS_SKIP_SMUDGE"] = before
+
+
+def _delete_left(note):
+    """
+    Delete the copy that a process left behind when it was stopped from outside.
+
+    Parameters
+    ----------
+    note : pathlib.Path
+        As in `hidden_copy`. A folder that isn't one of these copies is left alone.
+    """
+    try:
+        left = Path(note.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return
+    if left.name.startswith(START) and left.parent == Path(tempfile.gettempdir()) and not left.is_symlink():
+        shutil.rmtree(left, ignore_errors=True)
 
 
 def check_out(copy, commit):

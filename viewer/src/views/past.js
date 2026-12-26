@@ -28,6 +28,9 @@ const MOST_TABLES = 4;
 /** What `stops.js` says, or nothing when there is no history. */
 let said = null;
 
+/** How many more times to look for a history when there is none. `whorl open` starts one, and the page can be quicker. */
+let looks = 20;
+
 /** The newest map, from `shownMap`, while the page shows another one. */
 let live = null;
 
@@ -53,6 +56,7 @@ const newest = () => ({ commit: S.stops[0]?.commit ?? LIVE?.commit, edited: !!(l
 
 /** Read which commits there are, unless the page shows one that the new list no longer has in the same place. A promise. */
 export async function readStops() {
+  looks--;
   if (!(await runScript(`${FOLDER}/stops.js`))) return drawTimeline();
   const next = window.WHORL_HISTORY,
     marks = marksOf(next.stops, newest());
@@ -62,6 +66,16 @@ export async function readStops() {
   S.marks = marks;
   drawTimeline();
 }
+
+/**
+ * Tell whether to look for more commits.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether some are on their way, or it is too early to say that there is no history.
+ */
+export const isWaiting = () => isFilling() || (!said && looks > 0);
 
 /**
  * Tell whether more commits may be on their way.

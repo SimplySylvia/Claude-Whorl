@@ -96,14 +96,14 @@ const FORTH = {
  * o : Object, optional
  *     `edited`, whether the newest map has edits that aren't committed, `start`, how far the history is, `older`, how many commits there
  *     are before the oldest, five in nine with the same code and the others going from one of the two maps to the other, and what
- *     `openMap` takes.
+ *     `openMap` takes. `first` is how many of `STOPS` there are.
  *
  * Returns
  * -------
  * Promise<Object>
  *     The scripts beside the page.
  */
-async function open(page, { edited, start = 'first', older = 0, ...options } = {}) {
+async function open(page, { edited, start = 'first', older = 0, first = STOPS.length, ...options } = {}) {
   const sources = { 'mail.ts': { start_line: 1, lines: ['mail'] }, 'orders.ts': { start_line: 1, lines: edited ? [...LINES[0], '// more'] : LINES[0] } },
     graph = { ...REST, app: { name: 'shop', ...(edited && { edited }) }, graphs: NEW.map(p => p.graph), nodes: NEW.flatMap(p => p.nodes), edges: [], loops: [], sources };
   const whole = {
@@ -112,14 +112,14 @@ async function open(page, { edited, start = 'first', older = 0, ...options } = {
   const more = Array.from({ length: older }, (_, i) => ({ id: `${i + 10}`.padEnd(40, 'a'), title: `Older ${i + 1}`, at: 1.69e9 - i * 86400, files: 1, lines: 9, ...(i % 9 > 3 && { same: true }) }));
   const beside = {
     'newest.js': 'window.WHORL_NEWEST={"run":"r","number":1,"first":1}',
-    'history/stops.js': `window.WHORL_HISTORY=${JSON.stringify({ made_by: 'x', start, stops: [...STOPS, ...more], places: {}, beyond: [] })}`,
+    'history/stops.js': `window.WHORL_HISTORY=${JSON.stringify({ made_by: 'x', start, stops: [...STOPS.slice(0, first), ...more], places: {}, beyond: [] })}`,
     'history/whole.js': packed('WHORL_WHOLE', whole),
     [`history/${STOPS[2].id}.js`]: packed(`WHORL_BACK["${STOPS[2].id}"]`, STEP),
   };
   more.filter(stop => !stop.same).forEach(({ id }, i) => (beside[`history/${id}.js`] = packed(`WHORL_BACK["${id}"]`, i % 2 ? STEP : FORTH)));
   const findings = { schema_version: 1, graph_rev: '1', rules: {}, findings: [] };
   await openMap(page, { graph, findings, live: { run: 'r', number: 1, first: 1, commit: { ...STOPS[0], branch: 'main' } } }, { beside, ...options });
-  await expect.poll(() => page.evaluate(() => window.__whorl.S.marks.length)).toBeGreaterThan(1);
+  await expect.poll(() => page.evaluate(() => window.__whorl.S.marks.length)).toBeGreaterThanOrEqual(first);
   return beside;
 }
 
@@ -268,17 +268,28 @@ test('it plays from the oldest commit to now', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Play the commits' })).toBeVisible();
 });
 
-test('it says so when there is no history, or a part of it is missing', async ({ page }) => {
-  const beside = await open(page, { start: 'filling' });
+test('it says so when a part of the history is missing', async ({ page }) => {
+  const beside = await open(page, { start: 'more' });
   delete beside[`history/${STOPS[2].id}.js`];
   await page.keyboard.press(',');
   await page.keyboard.press(',');
   await expect(page.locator('.toast')).toContainText('can’t be shown');
   await expect(page.locator('#pChanges h2')).toHaveText('Send mail');
   await expect(page.locator('#pChanges')).toContainText('isn’t known');
-  await page.evaluate(() => Object.assign(window.__whorl.S, { marks: [], past: null }));
+});
+
+test('it says so when there is no history', async ({ page }) => {
+  await open(page, { edited: true, start: 'no code', first: 0 });
   await page.keyboard.press('l');
   await expect(page.locator('#tline')).toContainText('No past commits are mapped yet');
+});
+
+test('commits appear while they are being mapped', async ({ page }) => {
+  const scripts = await open(page, { start: 'filling', first: 1 });
+  await page.keyboard.press('l');
+  await expect(page.locator('#tline')).toContainText('are being mapped');
+  scripts['history/stops.js'] = `window.WHORL_HISTORY=${JSON.stringify({ made_by: 'x', start: 'first', stops: STOPS, places: {}, beyond: [] })}`;
+  await expect(page.locator('.tlk')).toHaveCount(3);
 });
 
 for (const theme of ['dark', 'light'])

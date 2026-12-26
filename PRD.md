@@ -120,7 +120,7 @@ Every finding carries an evidence path (ordered nodes and edges with file:line),
 
 **What each stop is made of.** Facts are stored by file content, so going back only reads files Whorl hasn't seen in that form. An old commit is always checked with today's rules, so two stops can be compared. Heat on an old stop uses only numbers recorded for that time; if there are none it says "no data from then".
 
-**Limits.** The first run draws the newest commit first and then fills in the last 300 behind it. A shallow clone says where its history starts. Commits lost to a rebase or an amend drop off the timeline.
+**Limits.** The first run draws the newest commit first and then fills in the last 300 behind it, in the background and at the lowest priority. A shallow clone says where its history starts. Commits lost to a rebase or an amend drop off the timeline.
 
 ### State machines
 
@@ -377,7 +377,7 @@ standard for doc comments.
 
 | Path | Committed |
 | --- | --- |
-| `.whorl/config.toml` (which rules are on, their severities, the files they skip, thresholds, entry-point hints, languages, latency budgets) | Yes |
+| `.whorl/config.toml` (which rules are on, their severities, the files they skip, how many past commits to map, thresholds, entry-point hints, languages, latency budgets) | Yes |
 | `.whorl/dismissed.json` (findings a person dismissed, why, and who) | Yes |
 | `.whorl/overrides.json` (flow renames) | Yes |
 | `.whorl/layout.json` (where System boxes sit) | Yes |
@@ -567,7 +567,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles are still to come.
 5. Async edges on constant topics and keys. Built for queues, tasks and events (Bull, BullMQ, NestJS, Trigger.dev, Inngest): from a step in a flow to the worker, and from app to queue to app on System. Built for HTTP too: a call for an address leads to the route in the repo that answers it, also from a web page, and to the other app on System. Event loops are found by WH019, in step 6.
 6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: all five rules and the lens. Files that import each other in a circle have a picture of their own, since most `index.ts` files have no functions and so no box on their folder's picture.
-7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code. Built, in `engine/whorl_core/history/`. `.whorl/history/` has one script per commit, which turns the map of the commit after it into its own. Old commits are checked with today's rules and settings. Nothing starts it by itself yet.
+7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code. Built, in `engine/whorl_core/history/`. `.whorl/history/` has one script per commit, which turns the map of the commit after it into its own. Old commits are checked with today's rules and settings. `whorl open` and each commit on an open page start it in the background, for up to 10 minutes at a time.
 8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare. The bar is built, without the compare: `viewer/src/shell/timeline.js` draws it, and `viewer/src/views/past.js` goes from map to map. It isn't on a phone yet.
 9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.
 

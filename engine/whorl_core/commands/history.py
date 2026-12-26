@@ -4,6 +4,7 @@ import gc
 import sqlite3
 import time
 
+from ..history.background import wanted, work
 from ..history.fill import MOST, Busy, fill
 from ..packages import PackagesMissing
 from ..rules.settings import BadSettings
@@ -30,7 +31,8 @@ def add_command(commands):
     """
     parser = commands.add_parser("history", help="map the commits before the newest one, to go back to them")
     parser.add_argument("folder", nargs="?", default=".", help="any folder in the repo (default: here)")
-    parser.add_argument("--commits", type=int, default=MOST, help=f"how many commits to go back (default: {MOST})")
+    parser.add_argument("--commits", type=int, help=f"how many commits to go back (default: what .whorl/config.toml says, else {MOST})")
+    parser.add_argument("--background", action="store_true", help="give way to other programs, and stop after 10 minutes")
     parser.set_defaults(run=run)
 
 
@@ -51,7 +53,12 @@ def run(args):
     gc.disable()  # looking for memory to free takes a third of the time, and there is little to find
     began, told = time.perf_counter(), 0.0
     try:
-        for done, of, start in fill(repo_root(args.folder), max(1, args.commits)):
+        root = repo_root(args.folder)
+        most = max(1, args.commits or wanted(root) or MOST)
+        if args.background:
+            work(root, most)
+            return 0
+        for done, of, start in fill(root, most):
             now = time.perf_counter() - began
             if start == "filling" and now - told > 10:
                 told = now

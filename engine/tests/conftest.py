@@ -15,7 +15,7 @@ sys.path[:0] = [str(HERE.parent), str(HERE)]
 @pytest.fixture(scope="session", autouse=True)
 def plugin_data(tmp_path_factory):
     """
-    Keep packages and facts out of the home of the person who runs the tests.
+    Keep packages and facts out of the home of the person who runs the tests, and start nothing in the background.
 
     Parameters
     ----------
@@ -31,6 +31,7 @@ def plugin_data(tmp_path_factory):
 
     before, folder = os.environ.get("CLAUDE_PLUGIN_DATA"), tmp_path_factory.mktemp("plugin-data")
     os.environ["CLAUDE_PLUGIN_DATA"] = str(folder)
+    os.environ["WHORL_HISTORY"] = "off"  # no test leaves a process behind
     packages.ready()
     yield folder
     if before is None:

@@ -5,7 +5,7 @@ import { S } from '../core/state.js';
 import { LIVE } from '../data/index.js';
 import { setGraph } from '../map/navigate.js';
 import { dayOf, markDays, markHeight, markText } from '../model/timeline.js';
-import { goToMark, isFilling, readStops, stepMark } from '../views/past.js';
+import { goToMark, isFilling, isWaiting, readStops, stepMark } from '../views/past.js';
 import { layout } from './frame.js';
 import { icon24 } from './icons.js';
 
@@ -55,7 +55,8 @@ export function drawTimeline() {
  */
 function drawEmpty(isEmpty) {
   $('tline').classList.toggle('empty', isEmpty);
-  $('tlNone').textContent = isEmpty ? 'No past commits are mapped yet. `whorl history` maps them.' : '';
+  const why = isFilling() ? 'The past commits are being mapped. Each one appears here when it is done.' : 'No past commits are mapped yet. `whorl history` maps them.';
+  $('tlNone').textContent = isEmpty ? why : '';
 }
 
 /**
@@ -216,7 +217,7 @@ export function initTimeline() {
     goToMark(+mark.dataset.mark);
   };
   $('tlStrip').onkeydown = onStripKey;
-  setInterval(() => isFilling() && !document.hidden && readStops(), FILLING_MS);
+  setInterval(() => isWaiting() && !document.hidden && readStops(), FILLING_MS);
   layout();
   readStops().then(openAddress);
 }

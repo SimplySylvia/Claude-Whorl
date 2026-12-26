@@ -3,6 +3,7 @@
 | File | What it does |
 | --- | --- |
 | [`fill.py`](fill.py) | Walks back from the newest commit, maps each one, and keeps what it changed |
+| [`background.py`](background.py) | Does that by itself, in a process that gives way to all others |
 | [`commits.py`](commits.py) | Asks git which commits there are, and which of them changed something Whorl reads |
 | [`copy.py`](copy.py) | Checks old commits out in a copy that nobody sees, so that the repo itself is left alone |
 | [`changes.py`](changes.py) | Says how to turn one map into another, in as few words as it can |
@@ -24,7 +25,18 @@ commit that changed no code has no script, since its map is the same.
 After a new commit, the walk stops where it meets what is kept already. An amended or rebased commit isn't on the way any more, and
 what was kept of it is deleted.
 
-**Old commits are checked with today's rules and today's settings,** so that two of them can be compared. When the rules, the settings
+**Old commits are checked with today's rules and today's settings,** so that two of them can be compared. When the rules, their settings
 or Whorl itself change, everything is made again. What people dismissed isn't in here: the page knows that from today's findings.
+
+**It fills in by itself.** `whorl open` and every commit on an open page start a process in the background, which has the lowest
+priority and stops after 10 minutes. The next one goes on from there. When you commit while it works, it begins again at the new commit.
+A team says how far back it goes in `.whorl/config.toml`, and 0 turns it off:
+
+```toml
+[history]
+commits = 100                        # 300 when this isn't here
+```
+
+The environment variable `WHORL_HISTORY=off` turns it off on one computer.
 
 **A box of the first picture stands where it stands today.** One that is gone today stands where it was put when the walk first met it.
