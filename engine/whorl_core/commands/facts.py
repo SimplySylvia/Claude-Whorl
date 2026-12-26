@@ -4,7 +4,7 @@ import json
 
 from ..facts import extract
 from ..packages import PackagesMissing, ready
-from ..rules.registry import LOOKS
+from ..rules.registry import looks_for
 from ..source.files import language
 from .report import tell
 
@@ -48,5 +48,5 @@ def run(args):
     except (OSError, PackagesMissing) as e:
         tell(e)
         return 1
-    print(json.dumps(extract(code, kind, LOOKS), indent=2, ensure_ascii=False))
+    print(json.dumps(extract(code, kind, looks_for(kind)), indent=2, ensure_ascii=False))
     return 0

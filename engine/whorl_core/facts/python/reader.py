@@ -2,6 +2,7 @@
 
 from ..blocks import loop_blocks
 from ..notes import read_note
+from ..seen import Seen, look_with
 from ..syntax import text
 from .blocks import PythonWalk
 from .classes import read_class
@@ -23,7 +24,7 @@ SAID_AGAIN = ("overload", "typing.overload")
 """Decorators of a function that only states types. The real one follows."""
 
 
-def read_python(code):
+def read_python(code, looks):
     """
     Read the facts in a Python file.
 
@@ -31,17 +32,19 @@ def read_python(code):
     ----------
     code : bytes
         What the file holds.
+    looks : dict of str to collections.abc.Callable
+        As in `extract.extract`.
 
     Returns
     -------
     dict
-        The facts, as `extract.extract` gives them. There are no clues in it: no rule looks at Python code yet.
+        The facts, as `extract.extract` gives them.
     """
     import tree_sitter
     import tree_sitter_python
 
     parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_python.language()))
-    return _Reader(parser.parse(code).root_node).read()
+    return _Reader(parser.parse(code).root_node).read(looks)
 
 
 class _Reader:
@@ -71,6 +74,10 @@ class _Reader:
         The number of each loop and each call in its function, by its node's id.
     loops : list of tuple of (str, tree_sitter.Node)
         Each loop, with the function it is in.
+    places : list of tuple of (str, tree_sitter.Node)
+        Each function's full name, with its code.
+    calls : dict of str to list of tuple of (int, tree_sitter.Node)
+        The calls of each function, with their numbers.
     """
 
     def __init__(self, root):
@@ -79,10 +86,16 @@ class _Reader:
         self.imports, self.passed_on, self.notes, self.note_lines = [], [], [], []
         self.needed, self.used, self.itself = [], set(), {}
         self.repeats, self.numbers, self.call_numbers, self.loops = {}, {}, {}, []
+        self.places, self.calls = [], {}
 
-    def read(self):
+    def read(self, looks):
         """
         Walk the tree in the order the code is written.
+
+        Parameters
+        ----------
+        looks : dict of str to collections.abc.Callable
+            As in `extract.extract`.
 
         Returns
         -------
@@ -108,6 +121,8 @@ class _Reader:
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
         needs, need_lines = self._needs()
+        loops = [(function, self.numbers[node.id], node) for function, node in self.loops]
+        clues, clue_lines = look_with(looks, Seen(self.root, self.places, loops, self.calls, None))
         return {
             "functions": self.functions,
             "classes": self.classes,
@@ -117,11 +132,11 @@ class _Reader:
             "needs": needs,
             "broken": self.root.has_error,
             "notes": self.notes,
-            "clues": [],
+            "clues": clues,
             "lines": self.lines,
             "need_lines": need_lines,
             "note_lines": self.note_lines,
-            "clue_lines": [],
+            "clue_lines": clue_lines,
         }
 
     def _needs(self):
@@ -279,6 +294,7 @@ class _Reader:
         """
         number = self.repeats[name] = self.repeats.get(name, 0) + 1
         name = name if number == 1 else f"{name}~{number}"
+        self.places.append((name, node))
         self.functions[name] = {
             "hash": token_hash(whole) if node is not self.root else "",
             "named": False,
@@ -360,6 +376,7 @@ class _Reader:
             return
         calls = self.functions[function]["calls"]
         self.call_numbers[node.id] = len(calls)
+        self.calls.setdefault(function, []).append((len(calls), node))
         calls.append({"to": to, "how": "call", "loop": loop, "await": is_awaited(node)})
         self.lines[function]["calls"].append(node.start_point.row + 1)
 

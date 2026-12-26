@@ -18,7 +18,7 @@ class Seen(NamedTuple):
     calls : dict of str to list of tuple of (int, tree_sitter.Node)
         The calls of each function, with their numbers. A function without calls isn't there.
     variables : variables.Variables
-        Which variable a name stands for, and what the file does to it.
+        Which variable a name stands for, and what the file does to it. None for a Python file.
     """
 
     root: object
@@ -52,3 +52,29 @@ class Clue(NamedTuple):
     data: dict
     lines: list = []
     names: list = []
+
+
+def look_with(looks, seen):
+    """
+    Let the rules look at a file.
+
+    Parameters
+    ----------
+    looks : dict of str to collections.abc.Callable
+        What each does with it, by the rule's id.
+    seen : Seen
+        The file.
+
+    Returns
+    -------
+    clues : list of dict
+        What each saw: ``rule``, ``function``, ``loop``, ``data`` and ``names``.
+    lines : list of list of int
+        The lines each is about.
+    """
+    clues, lines = [], []
+    for rule, look in looks.items():
+        for clue in look(seen):
+            clues.append({"rule": rule, "function": clue.function, "loop": clue.loop, "data": clue.data, "names": clue.names})
+            lines.append(list(clue.lines))
+    return clues, lines

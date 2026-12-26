@@ -65,6 +65,8 @@ def handed_out(db, found):
             continue
         job = meanings.fixed(clue.file, *data["job"]) if data["job"] else ""
         starts = waiting.get(to, ())
+        if clue.file.endswith(".py") and clue.leads:  # a task is its function: two in other files may have the same name
+            starts = [entry for entry in starts if clue.leads[0][1] in entry.runs]
         if job is not None and data["call"].rpartition(".")[2] in ("add", "addBulk"):
             starts = [entry for entry in starts if entry.method in ("", "*", job)]
         work.setdefault((clue.file, clue.lines[0], data["call"]), []).append(Handed(clue.node, to, job or "", tuple(starts)))

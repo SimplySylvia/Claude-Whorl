@@ -1,6 +1,12 @@
 """Work out which router is put on which, and so the full path of a route."""
 
+import re
+
 from .paths import joined
+from .texts import Meanings
+
+CODE = re.compile(r"\$\{([\w.]+)\}")
+"""A part of a path that a name stands for."""
 
 DEEPEST = 10
 """How many routers may be put on one another. Only those that go round in a circle need more."""
@@ -19,10 +25,11 @@ class Mounts:
     """
 
     def __init__(self, noted):
+        self.meanings = Meanings(noted)
         self.bases, self.given_back, self.parameters = {}, {}, {}
         for clue in noted.get("router", ()):
             router = clue.file, clue.data["on"]
-            self.bases[router] = clue.data.get("base", "")
+            self.bases[router] = self._read(clue.file, clue.data.get("base", ""))
             if clue.data.get("returned"):
                 self.given_back[clue.node] = router
             if "given" in clue.data:
@@ -32,11 +39,31 @@ class Mounts:
         for clue in noted.get("mount", ()):
             on, leads = self.split(clue)
             for lead in leads:
-                self._put(self._router(lead), on, clue.data["path"])
+                self._put(self._router(lead), on, self._read(clue.file, clue.data["path"]), clue.data.get("instead", False))
         for clue in noted.get("pass", ()):
             self._put(self.parameters.get((clue.leads[0][1], clue.data["place"])), (clue.file, clue.data["on"]), "")
 
-    def _put(self, router, on, path):
+    def _read(self, file, path):
+        """
+        Put in what the names in a path stand for.
+
+        Parameters
+        ----------
+        file : str
+            The file it is in.
+        path : str
+            The path, such as ``${settings.API}/users``.
+
+        Returns
+        -------
+        str
+            The path. A name stays when no constant is known for it, and in TypeScript, where it is shown as it is written.
+        """
+        if not file.endswith(".py"):
+            return path
+        return CODE.sub(lambda found: self.meanings.known.get((file, found[1]), found[0]), path)
+
+    def _put(self, router, on, path, instead=False):
         """
         Remember that a router is put on another.
 
@@ -46,9 +73,11 @@ class Mounts:
             The two. Nothing is remembered when either isn't known.
         path : str
             The path it is put at.
+        instead : bool, optional
+            Whether that takes the place of the router's own.
         """
         if router and on and router != on:
-            self.above.setdefault(router, set()).add((on, path))
+            self.above.setdefault(router, set()).add((on, path, instead))
 
     def _router(self, lead):
         """
@@ -110,12 +139,12 @@ class Mounts:
         list of str
             The paths, sorted. One, unless the router is put in several places.
         """
-        path = joined(self.bases.get(router, ""), path)
         if router in seen or len(seen) > DEEPEST:
             return []
+        here, path = path, joined(self.bases.get(router, ""), path)
         found = {
             whole
-            for on, start in self.above.get(router, ())
-            for whole in self.paths(on, joined(start, path), (*seen, router))
+            for on, start, instead in self.above.get(router, ())
+            for whole in self.paths(on, joined(start, here if instead else path), (*seen, router))
         }
         return sorted(found) or [path]
