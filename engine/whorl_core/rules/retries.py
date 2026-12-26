@@ -3,8 +3,8 @@
 import re
 
 from ..facts.seen import Clue
-from ..facts.syntax import is_awaited, text
-from ..facts.variables import within
+from ..facts.syntax import given, is_awaited, text
+from ..facts.variables import FUNCTIONS, within
 from ..layout.loop import draw_loop
 from .boxes import box_at
 from .clues import clues
@@ -54,7 +54,8 @@ def look(seen):
         inside = [(at, call) for at, call in seen.calls.get(function, ()) if within(call, loop)]
         body = tried.child_by_field_name("body")
         does = [(at, call) for at, call in inside if within(call, body) and is_awaited(call)]
-        does = [(at, call) for at, call in does if not WAITS.search(chain(call)[-1])]
+        # What is handed a function, as in `backOff(() => load())`, does the work itself.
+        does = [one for one in does if not WAITS.search(chain(one[1])[-1]) or any(node.type in FUNCTIONS for node in given(one[1]))]
         if not does:
             continue
         code, around = text(loop), text(function_around(loop))

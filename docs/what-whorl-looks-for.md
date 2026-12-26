@@ -36,6 +36,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH012a](#wh012a) | Retry with no limit | High |
 | [WH012b](#wh012b) | Retry with no wait | Medium |
 | [WH016](#wh016) | Retry with no time limit, or the same wait for everybody | Medium |
+| [WH020](#wh020) | Retries on top of retries | High |
 | **Files that lean on each other** | | |
 | [WH010](#wh010) | Files that import each other in a circle | Medium |
 | [WH011](#wh011) | A file in the middle of everything | Low |
@@ -363,6 +364,34 @@ export async function load(url) {
 ```
 
 **Left alone:** requests with a time limit or a signal that stops them, and waits with something random in them.
+
+<a id="wh020"></a>
+
+### WH020: Retries on top of retries
+
+Something that tries again calls something else that tries again, and the tries multiply. Five tries of a job with four tries of a request in it
+are twenty requests to a service that is already in trouble. Whorl follows the calls and tells how many tries they make together. It reports more
+than 10. It knows loops with a `try` in them, functions that are handed what to try, the packages `exponential-backoff`, `p-retry`,
+`async-retry`, `ts-retry-promise` and `@lifeomic/attempt`, and the `attempts` of a Bull or BullMQ queue. When a number isn't in the code, it
+counts two tries, says "at least", and is less sure.
+
+```ts
+import { Queue, Worker } from 'bullmq'
+import { backOff } from 'exponential-backoff'
+
+const mails = new Queue('mails', { defaultJobOptions: { attempts: 5 } })
+
+new Worker('mails', async (job) => {
+  await send(job.data)
+})
+
+async function send(mail) {
+  await backOff(() => fetch('https://mail.example.com', { method: 'POST', body: mail }), { numOfAttempts: 4 })
+}
+```
+
+**Left alone:** an inner retry whose last error goes no further, so that the outer one has nothing to try again, and two retries that each wait for
+an error of their own. A retry with no limit at all is [WH012a](#wh012a).
 
 ## Files that lean on each other
 
@@ -721,7 +750,6 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 2** | Retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
 | **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |
