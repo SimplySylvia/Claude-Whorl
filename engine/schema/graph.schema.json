@@ -144,6 +144,31 @@
               }
             }
           }
+        },
+        "table": {
+          "type": "object",
+          "description": "For a box on the first picture under Data: a table, and the code that uses it.",
+          "additionalProperties": false,
+          "required": ["columns", "indexes", "uses"],
+          "properties": {
+            "stored": { "type": "string", "description": "Its name in the database, when the code calls it something else." },
+            "columns": { "type": "array", "items": { "type": "string" }, "description": "Each with its type. Empty when no schema describes it." },
+            "indexes": { "type": "array", "items": { "type": "string" } },
+            "uses": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["at", "does", "writes"],
+                "properties": {
+                  "at": { "type": "string", "description": "As file:line." },
+                  "does": { "type": "string", "description": "The method that is called, or the first word of the SQL." },
+                  "writes": { "type": "boolean", "description": "Whether it changes what is in the table." },
+                  "node": { "$ref": "#/$defs/nodeId", "description": "The box that shows the line." }
+                }
+              }
+            }
+          }
         }
       }
     },
@@ -155,7 +180,7 @@
         "from": { "$ref": "#/$defs/nodeId" },
         "to": { "$ref": "#/$defs/nodeId" },
         "kind": {
-          "enum": ["next", "call", "async_call", "http_call", "emits", "subscribes", "reads", "writes", "throws", "retry", "continue", "back", "effect", "transition"]
+          "enum": ["next", "call", "async_call", "http_call", "emits", "subscribes", "reads", "writes", "throws", "retry", "continue", "back", "effect", "transition", "refers"]
         },
         "source": { "enum": ["static", "trace"] },
         "label": { "type": "string" },

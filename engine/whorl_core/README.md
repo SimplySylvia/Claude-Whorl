@@ -15,6 +15,7 @@
 | [`history/`](history/) | Maps past commits, and keeps what each of them changed |
 | [`runtime/`](runtime/) | Adds up what traces say of the app while it ran: how often, how fast and how badly |
 | [`imports/`](imports/) | Finds the files that import each other in a circle, and draws them |
+| [`data/`](data/) | Finds the tables and the code that uses each, for the page's Data view |
 | [`machines/`](machines/) | Finds the statuses and flags that act as a state, for the page's States view |
 | [`layout/`](layout/) | Draws folders, files, functions and loops as boxes and wires, each box with its column and row |
 | [`rules/`](rules/) | Looks for problems on the map, and says where and why |

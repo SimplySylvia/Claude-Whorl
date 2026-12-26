@@ -253,9 +253,10 @@ function transitionChip(x0, y, [m, a, b]) {
  */
 function queryChip(x, y, n) {
   const key = `${S.cur}#${n.id}`,
-    [text, severity] = QCHIP[key],
-    table = G[DATA_MAP]?.nodes.find(m => m.go === `${S.cur}:${n.id}`)?.id;
-  return chip(x, y, `⛁ ${text}`, `qc ${severity}`, table ? `data-cgo="${DATA_MAP}:${table}"` : '');
+    [text, severity, place] = QCHIP[key],
+    table = G[DATA_MAP]?.nodes.find(m => m.go === `${S.cur}:${n.id}`)?.id,
+    to = place ?? (table && `${DATA_MAP}:${table}`);
+  return chip(x, y, `⛁ ${text}`, `qc ${severity}`, to ? `data-cgo="${esc(to)}"` : '');
 }
 
 /**

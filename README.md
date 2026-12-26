@@ -285,6 +285,7 @@ Phases 0 to 2 are built: the map works on your own TypeScript repo, from the who
 - [x] `/whorl:label-clusters`
 - [x] Each web route, queue worker and timed job as a flow, from the request to the reply
 - [x] The whole system first: your apps, and the databases, queues and services they use
+- [x] Your database tables, and the code that reads or changes each
 
 | Phase | What works at the end |
 |---|---|

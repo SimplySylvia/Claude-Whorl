@@ -142,20 +142,35 @@ function candidateUses(n) {
       place = u.go ? `<button class="cite" data-go="${esc(u.go)}" title="${esc(u.at)}">${label}</button>` : `<code>${label}</code>`;
     return `<li>${place} <span class="meta">${esc(u.state ?? 'another value')}</span></li>`;
   };
-  const list = (title, rows) => {
-    if (!rows.length) return '';
-    const items = rows.map(row),
-      rest = items.slice(FIRST_USES);
-    const more = rest.length ? `<details><summary>${rest.length} more</summary><ul class="why">${rest.join('')}</ul></details>` : '';
-    return `${heading(`${title} (${rows.length})`)}<ul class="why">${items.slice(0, FIRST_USES).join('')}</ul>${more}`;
-  };
   return (
     `<p class="meta">Made at ${esc(at)}</p>` +
     heading(`Names (${states.length})`) +
     `<p>${states.map(s => `<code>${esc(s)}</code>`).join(' ')}</p>` +
-    list('Set in', uses.filter(u => u.sets)) +
-    list('Compared in', uses.filter(u => !u.sets))
+    placeList('Set in', uses.filter(u => u.sets).map(row)) +
+    placeList('Compared in', uses.filter(u => !u.sets).map(row))
   );
+}
+
+/**
+ * Write a list of places in the code, with the end of a long one folded.
+ *
+ * Parameters
+ * ----------
+ * title : string
+ *     What the places have in common.
+ * items : Array<string>
+ *     HTML of each place.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing for an empty list.
+ */
+function placeList(title, items) {
+  if (!items.length) return '';
+  const rest = items.slice(FIRST_USES);
+  const more = rest.length ? `<details><summary>${rest.length} more</summary><ul class="why">${rest.join('')}</ul></details>` : '';
+  return `${heading(`${title} (${items.length})`)}<ul class="why">${items.slice(0, FIRST_USES).join('')}</ul>${more}`;
 }
 
 /**
@@ -274,11 +289,37 @@ function stateWriters(gid, n) {
 function tableFacts(n) {
   const T = TABLES[n.id],
     queries = Object.entries(DBQ).filter(([key]) => key.endsWith(`>${n.id}`) || key.startsWith(`${n.id}>`));
-  const link = n.go ? `<div class="acts"><button class="go" data-go="${n.go}">Show in the flow</button></div>` : '';
+  const link = n.go ? `<div class="acts"><button class="go" data-go="${esc(n.go)}">Show in the flow</button></div>` : '';
+  if (!T && !queries.length) return link;
+  const part = (title, items) => (items?.length ? `${heading(title)}<p class="meta">${items.map(esc).join(' · ')}</p>` : '');
   const shape = T
-    ? `<p style="margin:10px 0 2px;font-weight:600">Columns</p><p class="meta">${T.cols.map(esc).join(' · ')}</p><p style="margin:8px 0 2px;font-weight:600">Indexes</p><p class="meta">${T.idx.map(esc).join(' · ')}</p>${T.note ? `<p class="note">${esc(T.note)}</p>` : ''}${T.sm ? `<button class="go2" data-sm="${T.sm}">◆ Open ${esc(G[T.sm].title)}</button>` : ''}`
+    ? `${T.stored ? `<p class="meta">Called <code>${esc(T.stored)}</code> in the database</p>` : ''}${part('Columns', T.cols)}${part('Indexes', T.idx)}${T.note ? `<p class="note">${esc(T.note)}</p>` : ''}${T.sm ? `<button class="go2" data-sm="${T.sm}">◆ Open ${esc(G[T.sm].title)}</button>` : ''}`
     : '';
-  return `${link}${shape}<p style="margin:12px 0 4px;font-weight:600">Queries (${queries.length})</p>${queries.map(([, q]) => queryCard(q)).join('')}`;
+  const asked = queries.length || !T?.uses ? `${heading(`Queries (${queries.length})`)}${queries.map(([, q]) => queryCard(q)).join('')}` : '';
+  return link + shape + asked + (T?.uses ? tableUses(T.uses) : '');
+}
+
+/**
+ * List the code that changes a table or reads it.
+ *
+ * Parameters
+ * ----------
+ * uses : Array<Object>
+ *     The places, as `TABLES` has them.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
+function tableUses(uses) {
+  const row = u => {
+    const at = esc(u.at.replace(/^.*\//, ''));
+    const place = u.go ? `<button class="cite" data-go="${esc(u.go)}" title="${esc(u.at)}">${at}</button>` : `<code title="${esc(u.at)}">${at}</code>`;
+    return `<li>${place} <span class="meta">${esc(u.does)}</span></li>`;
+  };
+  if (!uses.length) return '<p class="note">No query for it was found in the code. It may be used through another table, or by another app.</p>';
+  return placeList('Changed in', uses.filter(u => u.writes).map(row)) + placeList('Read in', uses.filter(u => !u.writes).map(row));
 }
 
 /**
@@ -317,7 +358,7 @@ function queryCard(q) {
 function queryLink(gid, n) {
   const q = QCHIP[`${gid}#${n.id}`];
   if (!q) return '';
-  return `<div class="qbox${q[1] === 'crit' ? ' bad' : ''}"><b>⛁ ${esc(q[0])}</b> <button class="cite" data-mode="data">open the data map</button></div>`;
+  return `<div class="qbox${q[1] === 'crit' ? ' bad' : ''}"><b>⛁ ${esc(q[0])}</b> <button class="cite" ${q[2] ? `data-go="${esc(q[2])}"` : 'data-mode="data"'}>open the data map</button></div>`;
 }
 
 /**

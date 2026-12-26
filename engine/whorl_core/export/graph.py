@@ -1,7 +1,9 @@
 """Put every folder, file, function, loop and line of code of a map into one graph.json."""
 
 import json
+from functools import cache
 
+from ..data.draw import draw_data
 from ..entries.find import entries
 from ..entries.handed import handed_out
 from ..flows.lists import draw_lists
@@ -17,8 +19,9 @@ from ..layout.places import draw_places
 from ..machines.picture import draw_machines
 from ..source.commits import is_edited, newest_commit
 from ..store.drawings import keep_drawings, kept_drawings
-from ..system.draw import draw_system, put_folders_in
+from ..system.draw import draw_system, lead_to_tables, put_folders_in
 from ..system.places import place_boxes, read_places
+from ..system.uses import settings_texts
 
 
 def build_graph(db, root, places=None):
@@ -61,7 +64,11 @@ def build_graph(db, root, places=None):
     if system:
         place_boxes(system, read_places(root) if places is None else places)
     flows = [picture for _, picture in flows]
-    pictures = [*([system] if system else []), *folders, *app_lists, *lists, *flows, *rounds, *functions, *loops, *draw_machines(db, functions)]
+    lines_of = cache(lambda file: _lines(root / file))
+    data = draw_data(db, settings_texts(db), lines_of, functions)
+    if system and data:
+        lead_to_tables(system, data[0]["graph"]["id"])
+    pictures = [*([system] if system else []), *folders, *app_lists, *lists, *flows, *rounds, *functions, *loops, *data, *draw_machines(db, functions)]
     files = sorted({picture["graph"]["file"] for picture in functions} | {box["file"] for one in [*rounds, *app_lists] for box in one["nodes"] if "file" in box})
     return {
         "schema_version": 1,
@@ -72,7 +79,7 @@ def build_graph(db, root, places=None):
         "edges": [wire for picture in pictures for wire in picture["edges"]],
         "loops": [picture["loop"] for picture in pictures if "loop" in picture],
         "machines": [],
-        "sources": {file: {"start_line": 1, "lines": _lines(root / file)} for file in files},
+        "sources": {file: {"start_line": 1, "lines": lines_of(file)} for file in files},
     }
 
 

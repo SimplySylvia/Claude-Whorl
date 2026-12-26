@@ -161,7 +161,7 @@ class GraphLinks:
                         self.found.append(f"{where}, region {region['id']}: {node_id} is on another graph")
 
     def check_boxes(self):
-        """Check the picture each box is on, the ones it opens, and the box it stands for."""
+        """Check the picture each box is on, the ones it opens, and the boxes it leads to."""
         for n in self.graph["nodes"]:
             where = f"box {n['id']}"
             self.need_picture(where, picture_of(n["id"]))
@@ -169,6 +169,9 @@ class GraphLinks:
                 self.need_picture(where, graph_id)
             if "same_as" in n:
                 self.need_box(where, n["same_as"])
+            for use in n.get("table", {}).get("uses", []):
+                if "node" in use:
+                    self.need_box(where, use["node"])
 
     def check_wires(self):
         """Check that a wire joins two boxes of one picture."""

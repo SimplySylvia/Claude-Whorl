@@ -132,6 +132,26 @@ def put_folders_in(system, places, files):
         system["nodes"].append({**box, "opens": [front["id"]]})
 
 
+def lead_to_tables(system, tables):
+    """
+    Let the box of the database lead to its tables.
+
+    Parameters
+    ----------
+    system : dict
+        The picture of the apps, which is changed.
+    tables : str
+        The picture of the tables.
+
+    Notes
+    -----
+    With several databases, nothing says which table is in which. Then none of them leads there.
+    """
+    databases = [box for box in system["nodes"] if box["kind"] == "db" and box.get("sub") == "database"]
+    if len(databases) == 1:
+        databases[0]["opens"] = [tables]
+
+
 def _together(uses):
     """
     Let outside services of one sort share a box when there are many.

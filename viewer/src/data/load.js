@@ -100,7 +100,7 @@ const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
  */
 export function load(graph, findings, top = graph.graphs[0]?.kind) {
   const runtime = graph.runtime ?? {};
-  return {
+  return withTables({
     G: pictures(graph, top),
     F: findings.findings.map(finding),
     RULES: Object.fromEntries(Object.entries(findings.rules).map(([id, r]) => [id, { t: r.title, lim: r.limits }])),
@@ -113,7 +113,7 @@ export function load(graph, findings, top = graph.graphs[0]?.kind) {
     ...machines(graph),
     ...production(runtime),
     ...play(graph),
-  };
+  });
 }
 
 /**
@@ -155,7 +155,36 @@ export function loadFrom(map, findings, others) {
   const system = map.pictures.get('system'),
     same = system && !tables.G.system && others.find(o => o.map.pictures.get('system') === system);
   if (same) for (const name of ['TECH', 'REPO', 'SYSLOGO', 'SYSICO']) tables[name] = same.tables[name];
-  return { ...tables, G: Object.assign(taken, tables.G) };
+  return withTables({ ...tables, G: Object.assign(taken, tables.G) });
+}
+
+/**
+ * Add what the code says about each table to what production says.
+ *
+ * Parameters
+ * ----------
+ * tables : Object
+ *     The tables so far. The boxes on the first picture under Data have the facts, as `tableOf` reads them.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The same, with those facts in `TABLES`, and in `QCHIP` a chip for every box that asks a table for something.
+ */
+function withTables(tables) {
+  const facts = {}, asks = {};
+  for (const [gid, g] of Object.entries(tables.G)) {
+    if (g.lens !== 'data') continue;
+    for (const n of g.nodes.filter(box => box.table)) {
+      facts[n.id] = n.table;
+      for (const { go } of n.table.uses) if (go) (asks[go.replace(':', '#')] ??= new Map()).set(n.label, `${gid}:${n.id}`);
+    }
+  }
+  const chips = Object.entries(asks).map(([box, found]) => {
+    const [first, second, ...rest] = found.keys();
+    return [box, [`${first}${second ? `, ${second}` : ''}${rest.length ? ` +${rest.length}` : ''}`, '', found.get(first)]];
+  });
+  return { ...tables, TABLES: { ...facts, ...tables.TABLES }, QCHIP: { ...Object.fromEntries(chips), ...tables.QCHIP } };
 }
 
 /**
@@ -191,7 +220,7 @@ function pictures(graph, top) {
       id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n), lines: n.lines,
       ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }),
       io: flag(n.tags?.includes('io')), possible: flag(n.tags?.includes('possible')), traceOnly: flag(n.source === 'trace'),
-      said: n.llm_label && tidy({ name: n.llm_label, does: n.llm_summary, old: flag(n.llm_old) }), mod: n.module, go: n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate),
+      said: n.llm_label && tidy({ name: n.llm_label, does: n.llm_summary, old: flag(n.llm_old) }), mod: n.module, go: n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate), table: n.table && tableOf(n.table),
       terminal: flag(state?.terminal), dead: flag(state?.dead), unknown: flag(state?.unknown), writer: state?.writer,
     }));
   }
@@ -204,6 +233,24 @@ function pictures(graph, top) {
     }));
   }
   return G;
+}
+
+/**
+ * Read what the code says about a table.
+ *
+ * Parameters
+ * ----------
+ * t : Object
+ *     The `table` of a box in graph.json.
+ *
+ * Returns
+ * -------
+ * Object
+ *     Its columns and indexes, its name in the database, and the places that use it. `go` opens the box that shows the code.
+ */
+function tableOf(t) {
+  const uses = t.uses.map(u => tidy({ at: u.at, does: u.does, writes: flag(u.writes), go: u.node?.replace('#', ':') }));
+  return tidy({ cols: t.columns, idx: t.indexes, stored: t.stored, uses });
 }
 
 /**

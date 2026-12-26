@@ -45,5 +45,5 @@ The commands are started by the user. Name the one that fits, and don't start it
 
 ## What it can't do yet
 
-It reads only TypeScript. The Data view and `/whorl:pr-diagram` aren't built. The Runtime view has numbers only after `/whorl:ingest`. Findings can be
+It reads only TypeScript. `/whorl:pr-diagram` isn't built. The Data view knows Prisma and SQL in the code, not Drizzle, TypeORM or Knex. The Runtime view has numbers only after `/whorl:ingest`. Findings can be
 wrong: each says how. `docs/what-whorl-looks-for.md` in the plugin's folder describes every rule with an example.

@@ -44,7 +44,7 @@ export function wirePath(gr, e) {
 export const WIRE_GROUPS = [
   ['calls', 'Calls', 'Direct calls and HTTP requests'],
   ['events', 'Events and queues', 'emits, subscribes and async hand-offs'],
-  ['data', 'Data', 'Reads and writes to tables and stores'],
+  ['data', 'Data', 'Reads and writes to tables and stores, and tables that refer to each other'],
   ['loops', 'Loops and retries', 'Back edges, retries and continues'],
   ['traces', 'Seen in traces', 'Connections only seen in production'],
 ];
@@ -67,7 +67,7 @@ export function wireGroup(e) {
   const k = e.k || 'call';
   return ['async', 'emits', 'subscribes'].includes(k)
     ? 'events'
-    : ['reads', 'writes'].includes(k)
+    : ['reads', 'writes', 'refers'].includes(k)
       ? 'data'
       : ['back', 'retry', 'continue'].includes(k)
         ? 'loops'
@@ -83,6 +83,7 @@ const WIRE_KINDS = {
   subscribes: ['Subscribes', 'Dotted line: this box listens for those events.'],
   reads: ['Reads data', 'Line into a table or store: a read.'],
   writes: ['Writes data', 'Line into a table or store: a write.'],
+  refers: ['Refers to', 'Each row of the first table holds the key of a row in the second one.'],
   effect: ['Side effect', 'A side effect, such as a React effect running again.'],
   back: ['Loops back', 'Marked ↺: control goes back to an earlier step.'],
   retry: ['Retry', 'Marked ↺: the step runs again after a failure.'],

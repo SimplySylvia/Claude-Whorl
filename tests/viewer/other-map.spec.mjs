@@ -124,6 +124,52 @@ test('a status on the States view says what its score is made of, and opens the 
   await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'fn' });
 });
 
+/** A map with two tables on its Data view, one of which the code changes in one place. */
+const TABLES = structuredClone(TINY);
+TABLES.graph.graphs.push(
+  { id: 'fn-pay', title: 'pay()', layer: 'L2', kind: 'function' },
+  { id: 'db-map', title: 'Database', layer: 'L0', kind: 'data', seed: 'the Prisma schema and the queries in the code' },
+  { id: 'tb-Order', title: 'Order', layer: 'L1', kind: 'data', note: 'left: what changes it' },
+);
+TABLES.graph.nodes.push(
+  { id: 'fn-pay#fn', kind: 'function', label: 'pay()', pos: { x: 0, y: 0 }, lines: [3] },
+  { id: 'fn-pay#save', kind: 'step', label: 'prisma.order.update', pos: { x: 1, y: 0 }, lines: [4], tags: ['io'] },
+  {
+    id: 'db-map#Order', kind: 'table', label: 'Order', sub: '2 columns · 1 query', pos: { x: 0, y: 0 }, opens: ['tb-Order'],
+    table: {
+      stored: 'orders', columns: ['id String', 'userId String'], indexes: ['primary key (id)'],
+      uses: [{ at: 'src/order.ts:4', does: 'update', writes: true, node: 'fn-pay#save' }],
+    },
+  },
+  { id: 'db-map#User', kind: 'table', label: 'User', sub: 'no query found', pos: { x: 1, y: 0 }, table: { columns: [], indexes: [], uses: [] } },
+  { id: 'tb-Order#pay()', kind: 'function', label: 'pay()', pos: { x: 0, y: 0 }, same_as: 'fn-pay#fn' },
+  { id: 'tb-Order#Order', kind: 'table', label: 'Order', pos: { x: 1, y: 0 } },
+);
+TABLES.graph.edges.push(
+  { from: 'db-map#Order', to: 'db-map#User', kind: 'refers', source: 'static', count: 1 },
+  { from: 'tb-Order#pay()', to: 'tb-Order#Order', kind: 'writes', source: 'static', label: 'update', count: 1 },
+);
+
+test('a table on the Data view says what is in it and what changes it, and the code leads back to it', async ({ page }) => {
+  await openMap(page, TABLES);
+  await page.keyboard.press('3');
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'db-map' });
+  const panel = page.locator('#pFind');
+  await box(page, 'User').click();
+  await expect(panel).toContainText('No query for it was found in the code');
+  await box(page, 'Order').click();
+  for (const said of ['Called orders in the database', 'id String · userId String', 'primary key (id)', 'Changed in (1)']) await expect(panel).toContainText(said);
+  await expect(panel).not.toContainText('Read in');
+  await panel.getByRole('button', { name: 'order.ts:4' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'fn-pay', selNode: 'save' });
+  await panel.getByRole('button', { name: 'open the data map' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'db-map', selNode: 'Order' });
+  await page.keyboard.press('Enter');
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'tb-Order' });
+  await box(page, 'Order').click();
+  await expect(panel).toContainText('id String · userId String');
+});
+
 test("Claude's explanation shows quoted code as code, and names the boxes it is based on", async ({ page }) => {
   const map = structuredClone(TINY);
   map.graph.sources = { 'src/poll.ts': { start_line: 1, lines: ['function poll() {', '  while (true) {', '    sleep(500)', '  }', '}'] } };
