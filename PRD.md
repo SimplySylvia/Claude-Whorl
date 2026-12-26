@@ -211,6 +211,7 @@ The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and ke
 | WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
 | WH042 | Job queue on a store that removes keys when full | Platform | Med | An app with Bull or BullMQ runs on a part that is told about a Redis whose `maxmemory-policy` isn't `noeviction`, written or by the cloud's default. Quiet when the policy isn't known, or the app has another Redis that keeps its keys | 4 |
 | WH043 | Worker that stands still between requests | Platform | High | An app that starts a queue's worker or a timer only runs on Lambda, or on Cloud Run without a CPU between requests, written or by default | 4 |
+| WH044 | Platform that gives up before the code does | Platform | Med | A time limit in the code (`AbortSignal.timeout`, a timer that aborts, or the `timeout` of a known client) is longer than that of the part it runs on or of the way in before it, written or by default. On a service, only for code that a route waits for | 4 |
 
 A team turns a rule off, sets its severity or keeps it out of some folders in `.whorl/config.toml`. `whorl rules` lists every rule and how it is set, and `whorl rules --off WH004` changes one. A rule is one file in `rules/`, found by its name. When it needs something the map doesn't hold, the same file says what to look for in the code.
 

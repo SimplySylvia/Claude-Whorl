@@ -16,6 +16,7 @@
 | [`facts.py`](facts.py) | What is told about a part, and how a value is found with its line |
 | [`eviction.py`](eviction.py) | What a cache does when it is full |
 | [`idle.py`](idle.py) | Which parts have no CPU between requests |
+| [`patience.py`](patience.py) | How long a part waits for an answer, also when no file says it |
 | [`parts.py`](parts.py) | Turns resources into parts, and follows what leads where to join them |
 | [`yaml_text.py`](yaml_text.py) | Reads YAML into settings that know their lines |
 | [`images.py`](images.py) | What an image is that many apps use, such as `postgres` |
