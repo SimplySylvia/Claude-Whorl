@@ -28,6 +28,9 @@ Map the user's repo and show it to them.
    Then say that `/whorl:open <id>` opens the map at one of those findings, and that the page can stay open: it shows each
    commit made here by itself. For commits made elsewhere, `engine/whorl watch` in the plugin's folder does the same.
 
+If the first command named `.whorl/layout.json`, pass on that committing it keeps the boxes where they are for the whole team.
+Don't commit it yourself.
+
 A finding is what a rule saw, and it can be wrong. Pass it on as it was printed. Don't judge it, explain more than was
 printed, suggest a fix or change any code: Whorl shows problems and doesn't fix them.
 

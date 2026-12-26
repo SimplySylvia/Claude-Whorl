@@ -6,6 +6,7 @@
 | [`known.py`](known.py) | The table of packages and the databases, queues and outside services they lead to |
 | [`uses.py`](uses.py) | Follows the calls of each app to those services |
 | [`draw.py`](draw.py) | Draws them as the first picture of the map |
+| [`places.py`](places.py) | Gives the boxes their places, and keeps them in `.whorl/layout.json` |
 
 **An app** is a folder with a `package.json` and either a file that deploys it (`Dockerfile`, `wrangler.toml`, `vercel.json`, `fly.toml`, …) or
 a script that starts it (`next start`, `node server.js`, …), or a folder that Nx calls an application. A package that others in the repo
@@ -22,6 +23,11 @@ from it to an app that has workers; `http_call` to a service of somebody else.
 **The picture:** apps on the left, queues and databases beside them, outside services on the right, and what nothing touches below. With
 more than six outside services, those of one sort share a box. An app opens the lists of its routes, workers and timed jobs, and its folder. A flow in a
 package that several apps share is in the list of each that reaches it.
+
+**No box moves later.** `whorl export` keeps the places in `.whorl/layout.json`, one line for each box, for the team to commit. A new
+box takes the nearest free spot to its neighbours and its sort. The place of one that has gone is kept until a new box needs it. The
+updates after a commit only read the file, so nothing meant for committing changes by itself. Flows aren't in it: they are read
+in the order of the code, and a fixed place would break that.
 
 **To add a service,** put its packages in `SERVICES` in `known.py`.
 

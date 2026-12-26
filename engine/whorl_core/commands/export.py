@@ -7,6 +7,7 @@ from ..packages import PackagesMissing
 from ..rules.dismissed import BadDismissal
 from ..rules.settings import BadSettings
 from ..source.files import NotARepo, repo_root
+from ..system.places import PLACE, keep_places
 from .report import SAID, count, summary, tell
 
 MOST_FINDINGS = 5
@@ -29,7 +30,7 @@ def add_command(commands):
 
 def run(args):
     """
-    Update the map, run the rules, write both files and name the worst findings.
+    Update the map, run the rules, write the files and name the worst findings.
 
     Parameters
     ----------
@@ -44,12 +45,17 @@ def run(args):
     try:
         root = repo_root(args.folder)
         graph, findings = make_map(root, tell)
+        placed = keep_places(root, graph)
     except (NotARepo, NothingToMap, BadSettings, BadDismissal, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)
         return 1
+    if placed is None:
+        tell(f"{PLACE} can't be read, so the boxes of the first picture have new places. Mend or delete it to keep them.")
     print(summary(graph, findings))
     print(f"  {root / '.whorl' / 'graph.json'}")
     print(f"  {root / '.whorl' / 'findings.json'}")
+    if placed:
+        print(f"  {root / PLACE}  (where the boxes of the first picture stand: commit it to keep them there)")
     _print_worst([finding for finding in findings["findings"] if finding["status"] == "open"])
     return 0
 

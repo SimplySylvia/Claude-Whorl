@@ -81,9 +81,10 @@ def take(walk, repo, commits, scratch):
     copy.parent.mkdir()
     subprocess.run(["git", "clone", "--quiet", "--shared", "--no-checkout", str(repo), str(copy)], check=True)
     files = [copy / ".whorl" / name for name in ("graph.json", "findings.json")]
+    places = copy / ".whorl" / "layout.json"  # where boxes stood before is kept on purpose, and no part of these commits
     for number, commit in enumerate(order(walk, commits), 1):
         git(copy, "checkout", "--quiet", "--force", "--detach", commit)
-        for file in [*files, *((copy / ".whorl").glob("graph.db*") if walk == "nothing" else ())]:
+        for file in [*files, places, *((copy / ".whorl").glob("graph.db*") if walk == "nothing" else ())]:
             file.unlink(missing_ok=True)
         done = subprocess.run(["sh", str(WHORL), "export"], cwd=copy, capture_output=True, text=True, encoding="utf-8")
         if done.returncode and "no TypeScript" not in done.stderr:
