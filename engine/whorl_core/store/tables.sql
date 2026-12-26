@@ -29,6 +29,12 @@ CREATE TABLE needs (
   PRIMARY KEY (file, number)
 ) WITHOUT ROWID;
 
+-- What the settings files hold.
+CREATE TABLE settings (
+  path TEXT PRIMARY KEY,
+  text TEXT NOT NULL
+) WITHOUT ROWID;
+
 CREATE TABLE nodes (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,              -- function

@@ -30,6 +30,7 @@ def remove_file(db, path):
     db.execute("DELETE FROM notes WHERE file = ?", (path,))
     db.execute("DELETE FROM depends WHERE file = ?", (path,))
     db.execute("DELETE FROM needs WHERE file = ?", (path,))
+    db.execute("DELETE FROM settings WHERE path = ?", (path,))
 
 
 def add_file(db, path, facts, leads, clue_leads):

@@ -101,8 +101,9 @@ def find_uses(db, folders, texts):
     for (to,) in db.execute("SELECT DISTINCT to_name FROM calls WHERE leads = 'package'").fetchall():
         if ORMS.fullmatch(to) or service_of(to):
             known[to] = service_of(to)
-            for caller, name in db.execute("SELECT DISTINCT caller, name FROM calls WHERE leads = 'package' AND to_name = ?", (to,)):
-                packages.setdefault(caller, []).append((name, to))
+    for caller, name, to in db.execute("SELECT DISTINCT caller, name, to_name FROM calls WHERE leads = 'package'"):
+        if to in known:
+            packages.setdefault(caller, []).append((name, to))
     owners = {file: owner_of(file, folders) for file in outside}
     engines = _engines(texts)
     found = {}
@@ -233,3 +234,75 @@ def ways_to(service, names, answers):
     if service.kind == "db":
         return ["reads" if not any(WRITES.match(name) for name in names) and any(READS.match(name) for name in names) else "writes"]
     return ["http_call"]
+
+
+def folders_of(texts, apps):
+    """
+    List the packages of a repo.
+
+    Parameters
+    ----------
+    texts : dict of str to str
+        What the settings files hold, by path.
+    apps : list of apps.App
+        The apps.
+
+    Returns
+    -------
+    dict of str to bool
+        The folder of each, and whether it is an app. When the repo itself is the only app, all of the code is its own.
+    """
+    found = {app.folder: True for app in apps}
+    if list(found) != [""]:
+        manifests = [path for path in texts if path.rpartition("/")[2] in ("package.json", "project.json")]
+        found = dict.fromkeys((path.rpartition("/")[0] + "/" if "/" in path else "" for path in manifests), False) | found
+    return found
+
+
+def shared_out(flows, folders, uses):
+    """
+    Give each app its flows.
+
+    Parameters
+    ----------
+    flows : list of tuple of (entries.find.Entry, dict)
+        Every place where work enters, and its picture.
+    folders : dict of str to bool
+        The folder of every package, and whether it is an app.
+    uses : dict of str to uses.Uses
+        What each app reaches.
+
+    Returns
+    -------
+    mine : dict of str to list
+        The flows of each app, by its folder. One in a package that several apps share is in the list of each that reaches it.
+    others : list
+        The rest.
+    """
+    mine, others = {folder: [] for folder in uses}, []
+    for flow in flows:
+        entry = flow[0]
+        owner = owner_of(entry.file, folders)
+        reached = [owner] if owner is not None else [app for app, about in uses.items() if {entry.node, *entry.runs} & about.nodes]
+        for app in reached:
+            mine[app].append(flow)
+        if not reached:
+            others.append(flow)
+    return mine, others
+
+
+def settings_texts(db):
+    """
+    Get the settings files.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    dict of str to str
+        What each holds, by path.
+    """
+    return dict(db.execute("SELECT path, text FROM settings ORDER BY path"))

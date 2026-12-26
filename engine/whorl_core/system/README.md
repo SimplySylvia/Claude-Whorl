@@ -5,6 +5,7 @@
 | [`apps.py`](apps.py) | Finds the apps: the parts of a repo that are started or deployed by themselves |
 | [`known.py`](known.py) | The table of packages and the databases, queues and outside services they lead to |
 | [`uses.py`](uses.py) | Follows the calls of each app to those services |
+| [`asks.py`](asks.py) | Finds which apps ask each other for something, and draws the circles they make |
 | [`draw.py`](draw.py) | Draws them as the first picture of the map |
 | [`places.py`](places.py) | Gives the boxes their places, and keeps them in `.whorl/layout.json` |
 
@@ -19,6 +20,8 @@ shares with others, and end at a package in the table. A client that another fil
 
 **The wires:** `writes` when an app changes what a database keeps, and `reads` when it only looks; `emits` into a queue, and `subscribes`
 from it to an app that has workers; `http_call` to a service of somebody else, or to another app whose route it asks for.
+
+**Apps that ask each other in a circle** have a picture of their own, which each of them opens. `WH014` in [`rules/`](../rules/) reports it.
 
 **Queues** have a box each when there are at most six and the code names them. It opens the flows of the workers. Otherwise a box stands
 for all queues of a library.

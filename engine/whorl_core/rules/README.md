@@ -34,6 +34,7 @@
 | [`wh011.py`](wh011.py) | A file that many files need, and that needs many itself |
 | [`wh012a.py`](wh012a.py) | A loop that tries again for ever |
 | [`wh012b.py`](wh012b.py) | A loop that tries the same thing again without waiting |
+| [`wh014.py`](wh014.py) | Apps that ask each other in a circle |
 | [`wh015.py`](wh015.py) | One query or request for each item of a list |
 | [`wh016.py`](wh016.py) | A retry with no time limit on its request, or with the same waits for everybody |
 | [`wh017.py`](wh017.py) | A React effect that starts a timer or a listener and never takes it away |

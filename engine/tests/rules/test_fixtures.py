@@ -6,10 +6,7 @@ from pathlib import Path
 import pytest
 
 from parts import parts
-from whorl_core.imports.around import draw_hub
-from whorl_core.imports.circles import circles
-from whorl_core.imports.draw import draw_circle
-from whorl_core.imports.hubs import hubs
+from whorl_core.export.graph import build_graph
 from whorl_core.layout.function import draw_function
 from whorl_core.layout.loop import draw_loop
 from whorl_core.rules.boxes import call_box, function_picture
@@ -77,7 +74,7 @@ def test_a_rule_fires_where_it_should_and_nowhere_else(found, rule):
 
 
 @pytest.mark.parametrize("rule", [rule.id for rule in RULES])
-def test_a_finding_rests_on_boxes_and_lines_that_exist(found, rule):
+def test_a_finding_rests_on_boxes_and_lines_that_exist(git, found, rule):
     jsonschema = pytest.importorskip("jsonschema")
     db, result = found(parts("fire.ts", (FIXTURES / rule / "fire.ts").read_text()))
     jsonschema.validate(result, json.loads((ENGINE / "schema" / "findings.schema.json").read_text()))
@@ -85,10 +82,9 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(found, rule):
     for finding in result["findings"]:
         assert any(mark["kind"] == "cause" for mark in finding["marks"])
         kinds = [stop["graph"].partition("-")[0] for stop in finding["stack"]]
-        if kinds == ["imports"]:
-            pictures = [*map(draw_circle, circles(db)), *map(draw_hub, hubs(db))]
-            [boxes] = [one["nodes"] for one in pictures if one["graph"]["id"] == finding["stack"][0]["graph"]]
-            assert set(finding["stack"][0]["nodes"]) == {step["node"] for step in finding["path"]} <= {box["id"] for box in boxes}
+        if kinds in (["imports"], ["apps"]):
+            boxes = {box["id"] for box in build_graph(db, git.root)["nodes"]}
+            assert set(finding["stack"][0]["nodes"]) == {step["node"] for step in finding["path"]} <= boxes
             continue
         assert kinds in (["fn", "lp"], ["fn"])
         for stop in finding["stack"]:

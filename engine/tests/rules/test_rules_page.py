@@ -39,5 +39,5 @@ def test_each_example_fires_its_rule(git, write):
         **{path: code for id, example in examples.items() for path, code in parts(f"src/{id}.ts", example).items()},
     })
     findings = check(update(git.root, print).db, read_settings(git.root))["findings"]
-    fired = {(finding["at"].split(":")[0], finding["rule"]) for finding in findings}
-    assert {(f"src/{id}.ts", id) for id in examples} <= fired
+    fired = {(finding["at"].split("/")[1][:len(finding["rule"])], finding["rule"]) for finding in findings}
+    assert {(id, id) for id in examples} <= fired

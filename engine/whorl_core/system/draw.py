@@ -6,8 +6,9 @@ from ..layout.sheets import MOST_BOXES
 from ..layout.words import Ids
 from ..store.ids import place_id
 from .apps import find_apps, seen_in
+from .asks import asks, draw_rounds
 from .known import Service
-from .uses import find_uses, owner_of, ways_to
+from .uses import find_uses, folders_of, owner_of, settings_texts, shared_out, ways_to
 
 LANGUAGES = {"PostgreSQL": "pg", "Redis": "redis"}
 """The viewer's short name for a store that has one."""
@@ -42,7 +43,7 @@ MOST_QUEUES = 6
 """How many queues have a box each. With more, one box stands for all queues of a library."""
 
 
-def draw_system(db, root, title, flows, work):
+def draw_system(db, title, flows, work):
     """
     Draw the apps and what they use.
 
@@ -50,8 +51,6 @@ def draw_system(db, root, title, flows, work):
     ----------
     db : sqlite3.Connection
         The store.
-    root : pathlib.Path
-        The top of the repo.
     title : str
         The repo's own name.
     flows : list of tuple of (entries.find.Entry, dict)
@@ -64,20 +63,21 @@ def draw_system(db, root, title, flows, work):
     system : dict or None
         The picture. None when nothing in the repo is an app, as in a library.
     lists : list of dict
-        The lists of each app's routes, workers and timed jobs.
+        The lists of each app's routes, workers and timed jobs, and a picture of each circle of apps that ask each other.
     others : list of tuple of (entries.find.Entry, dict)
         The flows that no app reaches.
     """
-    texts = _texts(db, root)
+    texts = settings_texts(db)
     code = [path for (path,) in db.execute("SELECT path FROM files WHERE kind != 'settings' ORDER BY path")]
     apps = [app for app in find_apps(texts, title) if any(path.startswith(app.folder) for path in code)]
     if not apps:
         return None, [], flows
-    folders = _folders(texts, apps)
+    folders = folders_of(texts, apps)
     uses = find_uses(db, folders, texts)
-    mine, others = _shared_out(flows, folders, uses)
+    mine, others = shared_out(flows, folders, uses)
     queues = _queues(work, mine, uses)
-    boxes, lists, wires, stands_for = {}, [], _between(work, mine, uses), _together(uses)
+    asked = asks(work, mine, uses)
+    boxes, lists, wires, stands_for = {}, [], {(*pair, "http_call") for pair in asked}, _together(uses)
     for app in apps:
         about = (f"app-{place_id(app.folder)}", app.name if len(apps) > 1 else "")
         ways_in, pictures = draw_lists(mine[app.folder], about)
@@ -96,6 +96,10 @@ def draw_system(db, root, title, flows, work):
             boxes.setdefault(shown, _service_box(shown))["tech"]["stack"] += built_with
             for way in ways_to(service, names, answers):
                 wires.add((shown, app.folder, way) if way == "subscribes" else (app.folder, shown, way))
+    for way, picture in draw_rounds(asked, {app.folder: app.name for app in apps}):
+        lists.append(picture)
+        for app in way:
+            boxes[app].setdefault("opens", []).append(picture["graph"]["id"])
     graph = {"id": "system", "title": title, "layer": "L0", "kind": "system"}
     return _drawn(graph, boxes, wires), lists, others
 
@@ -186,115 +190,6 @@ def _queues(work, mine, uses):
             found[app].setdefault(queue, set()).add(way)
     many = len({queue for about in found.values() for queue in about}) > MOST_QUEUES
     return {app: {} if many else about for app, about in found.items()}
-
-
-def _between(work, mine, uses):
-    """
-    Find which apps ask another one for something.
-
-    Parameters
-    ----------
-    work : dict
-        What each call hands out.
-    mine : dict of str to list of tuple of (entries.find.Entry, dict)
-        The flows of each app, by its folder.
-    uses : dict of str to uses.Uses
-        What each app reaches.
-
-    Returns
-    -------
-    set of tuple of (str, str, str)
-        The app that asks, the one with the route, and the kind of wire.
-    """
-    routes = {}
-    for app, flows in mine.items():
-        for entry, _ in flows:
-            routes.setdefault(entry, set()).add(app)
-    found = set()
-    for one in [one for handed in work.values() for one in handed if one.way == "http_call"]:
-        answers = set().union(*(routes.get(entry, ()) for entry in one.picked_up))
-        found |= {(app, other, one.way) for app, about in uses.items() if one.node in about.nodes and app not in answers for other in answers}
-    return found
-
-
-def _texts(db, root):
-    """
-    Read the settings files.
-
-    Parameters
-    ----------
-    db : sqlite3.Connection
-        The store.
-    root : pathlib.Path
-        The top of the repo.
-
-    Returns
-    -------
-    dict of str to str
-        What each holds, by path.
-    """
-    texts = {}
-    for (path,) in db.execute("SELECT path FROM files WHERE kind = 'settings' ORDER BY path"):
-        try:
-            texts[path] = (root / path).read_text(encoding="utf-8", errors="replace")
-        except OSError:  # gone since the map was made
-            continue
-    return texts
-
-
-def _folders(texts, apps):
-    """
-    List the packages of a repo.
-
-    Parameters
-    ----------
-    texts : dict of str to str
-        What the settings files hold, by path.
-    apps : list of apps.App
-        The apps.
-
-    Returns
-    -------
-    dict of str to bool
-        The folder of each, and whether it is an app. When the repo itself is the only app, all of the code is its own.
-    """
-    found = {app.folder: True for app in apps}
-    if list(found) != [""]:
-        manifests = [path for path in texts if path.rpartition("/")[2] in ("package.json", "project.json")]
-        found = dict.fromkeys((path.rpartition("/")[0] + "/" if "/" in path else "" for path in manifests), False) | found
-    return found
-
-
-def _shared_out(flows, folders, uses):
-    """
-    Give each app its flows.
-
-    Parameters
-    ----------
-    flows : list of tuple of (entries.find.Entry, dict)
-        Every place where work enters, and its picture.
-    folders : dict of str to bool
-        The folder of every package, and whether it is an app.
-    uses : dict of str to uses.Uses
-        What each app reaches.
-
-    Returns
-    -------
-    mine : dict of str to list
-        The flows of each app, by its folder. One in a package that several apps share is in the list of each that reaches it.
-    others : list
-        The rest.
-    """
-    mine, others = {folder: [] for folder in uses}, []
-    for flow in flows:
-        entry = flow[0]
-        owner = owner_of(entry.file, folders)
-        reached = [owner] if owner is not None else [app for app, about in uses.items() if {entry.node, *entry.runs} & about.nodes]
-        for app in reached:
-            mine[app].append(flow)
-        if not reached:
-            others.append(flow)
-    return mine, others
 
 
 def _calls_in(db, app, folders):

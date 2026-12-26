@@ -18,7 +18,7 @@ from ..source.scan import Facts
 from .words import make_tables, read_all
 from .write import add_file, add_needs, remove_file, write_circles
 
-FORM = 14
+FORM = 15
 """Raise this when the tables change."""
 
 MADE_BY = f"{FORM}.{reading.VERSION}.{LOOKING}.{join.VERSION}.{layout.VERSION}"
@@ -94,6 +94,8 @@ def update(root, tell, place=None):
             add_needs(db, path, facts[path], needed)
         kept = [(path, blob, "settings", 0) for path, blob in settings.items()]
         db.executemany("INSERT OR REPLACE INTO files VALUES (?, ?, ?, ?)", kept)
+        texts = [(path, _text(root / path)) for path in settings if path in changed]
+        db.executemany("INSERT INTO settings VALUES (?, ?)", texts)
         write_circles(db, circles)
         meta = [("graph_rev", _revision(now)), ("settings", paths.digest())]
         db.executemany("INSERT OR REPLACE INTO meta VALUES (?, ?)", meta)

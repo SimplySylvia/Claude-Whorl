@@ -39,6 +39,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | **Files that lean on each other** | | |
 | [WH010](#wh010) | Files that import each other in a circle | Medium |
 | [WH011](#wh011) | A file in the middle of everything | Low |
+| [WH014](#wh014) | Apps that ask each other in a circle | Medium |
 | **React effects** | | |
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
@@ -429,6 +430,42 @@ export const page = () => shop()
 **Left alone:** a file that many others need and that needs few itself, such as a list of colors. Also one that needs many and that few
 others need, such as a page. Tests don't count, and neither do imports of types alone.
 
+<a id="wh014"></a>
+
+### WH014: Apps that ask each other in a circle
+
+One app sends a request to another, and that one sends a request back, perhaps through a third. None of them works while another is down.
+When one gets slow, the others wait for it. An app is a folder that is started or deployed by itself, as on the first picture of the map.
+Whorl knows which app a request goes to by the route in its address.
+
+```ts
+// two apps in one repo
+// file: orders/package.json
+{ "name": "orders", "scripts": { "start": "node main.js" }, "dependencies": { "express": "^5.1.0" } }
+// file: orders/main.ts
+import express from 'express'
+
+const app = express()
+
+app.get('/orders/open', async (req, res) => {
+  const answer = await fetch(`${process.env.OTHER_URL}/stock/levels`)
+  res.json(await answer.json())
+})
+// file: stock/package.json
+{ "name": "stock", "scripts": { "start": "node main.js" }, "dependencies": { "express": "^5.1.0" } }
+// file: stock/main.ts
+import express from 'express'
+
+const app = express()
+
+app.get('/stock/levels', async (req, res) => {
+  const answer = await fetch(`${process.env.OTHER_URL}/orders/open`)
+  res.json(await answer.json())
+})
+```
+
+**Left alone:** an app that asks itself, a service outside the repo, and an answer that comes back through a queue, since nobody waits for that.
+
 ## React effects
 
 <a id="wh017"></a>
@@ -684,7 +721,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 2** | A file that everything depends on, services that call each other in a circle, and retries on top of retries |
+| **Phase 2** | Retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
 | **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |
