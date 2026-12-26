@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: picture-for-a-new-path
+description: A request that also goes to a mail service gets a picture of its path or of who talks to whom.
+tags: [pr-diagram]
+context:
+  scaffold_script: scaffold.sh

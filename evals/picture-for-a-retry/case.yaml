@@ -1,0 +1,6 @@
+schema_version: "1.1"
+name: picture-for-a-retry
+description: A retry that gets a limit gets one picture, before and after, in the description.
+tags: [pr-diagram]
+context:
+  scaffold_script: scaffold.sh

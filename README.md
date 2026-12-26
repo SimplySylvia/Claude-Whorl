@@ -294,6 +294,7 @@ Phases 0 to 2 are built: the map works on your own TypeScript repo, from the who
 - [x] Production numbers on the map and beside each finding, from OpenTelemetry traces and PostgreSQL
 - [x] Play a request through the map, from its slowest trace or from the code alone
 - [x] Where each app runs, from your Terraform, Kubernetes, Cloud Run or Docker Compose files
+- [x] A picture in the pull request when the change is hard to follow (`/whorl:pr-diagram`)
 
 | Phase | What works at the end |
 |---|---|
