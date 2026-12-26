@@ -96,7 +96,9 @@ svg.far .n.t-new .ol,svg.far .n.t-changed .ol{stroke-width:3.4}
 .n .fc.tlg .lgo.dk{fill:var(--text-primary)}
 .n .badge rect{fill:var(--surface-3)}
 .badge text{font:600 12px var(--font-mono);fill:var(--text-primary)}
-.n .badge,.n [data-tip]{cursor:help}
+.n [data-tip]{cursor:help}
+.n .badge{cursor:pointer}
+.n .badge:hover rect{stroke:var(--border-stronger)}
 svg:not(.far) .n .fstrip,svg.far .n .kb{display:none}
 .sq,.n .fstrip rect.sq,.n .badge rect.sq{fill:var(--fill-danger)}
 .di,.n .fstrip rect.di,.n .badge rect.di{fill:var(--fill-warning)}

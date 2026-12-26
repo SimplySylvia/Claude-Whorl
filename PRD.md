@@ -575,9 +575,9 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 
 Gate:
 
-- [ ] On 3 real repos, every HTTP route and queue consumer appears as a flow
-- [ ] On 2 real repos, going back 200 commits and returning gives exactly today's map, and a box that never changed never moves
-- [ ] Zoom trail from a System badge to the loop's line of code works on real data
+- [x] On 3 real repos, every HTTP route and queue consumer appears as a flow (Langfuse 204 routes and 44 workers, Ghostfolio 154 and 7, Umami 217 routes. A separate text search of each file found none that Whorl misses, and every flow can be reached from the first picture)
+- [x] On 2 real repos, going back 200 commits and returning gives exactly today's map, and a box that never changed never moves (Ghostfolio and Umami, the first picture, folders and a list of routes: no box moved, and the drawing was the same after it. A step takes 0.07 to 0.2 s, the slowest 2.4 s)
+- [x] Zoom trail from a System badge to the loop's line of code works on real data (clicked from badge to badge on Umami and Langfuse down to a loop, and on Ghostfolio to a function, with its code beside it)
 
 ### Phase 3: Heat map and production data
 

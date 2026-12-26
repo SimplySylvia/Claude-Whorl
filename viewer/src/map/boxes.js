@@ -5,7 +5,7 @@ import { S } from '../core/state.js';
 import { G, RT } from '../data/index.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_H, BOX_W, TITLE_H } from '../layout/sizes.js';
-import { SEVERITY_CLASSES, SEVERITY_NAMES, findingsBeneath } from '../model/findings.js';
+import { SEVERITY_CLASSES, SEVERITY_NAMES, findingsBeneath, wayTo } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { HEAT_WORDS, healthOf } from '../model/health.js';
 import { saidName, saidOf } from '../model/names.js';
@@ -395,7 +395,7 @@ function severityBadges(n) {
       const count = beneath[s],
         right = x + BOX_W / 2 - 15 - i * 34;
       return (
-        `<g class="badge" data-tip="${count} ${s === 'high' ? 'high' : 'medium'}-severity finding${count > 1 ? 's' : ''} inside this box|Rolled up from the layers beneath. Open the box to see where.">` +
+        `<g class="badge" data-enter="${esc(n.id)}" data-into="${esc(wayTo(n, s))}" data-tip="${count} ${s === 'high' ? 'high' : 'medium'}-severity finding${count > 1 ? 's' : ''} inside this box|Rolled up from the layers beneath. Click to go where they are.">` +
         `<rect x="${right - 20}" y="${cy - 10}" width="31" height="20" rx="10"/>${severityShape(s, right - 11, cy, 5)}` +
         `<text x="${right + 2}" y="${cy + 4.2}" text-anchor="middle">${count}</text></g>`
       );

@@ -46,3 +46,19 @@ export function severityShape(s, cx, cy, r = 11) {
  */
 export const severityIcon = s =>
   `<svg class="sev" viewBox="0 0 28 28" aria-hidden="true">${severityShape(s, 14, 14, 11)}</svg>`;
+
+/**
+ * Mark a button that leads to findings.
+ *
+ * Parameters
+ * ----------
+ * s : string|undefined
+ *     How severe the worst of them is.
+ *
+ * Returns
+ * -------
+ * string
+ *     The icon, with words for a screen reader. Nothing when there are none.
+ */
+export const severityNote = s =>
+  s ? `${severityIcon(s)}<span class="sr">Has a ${s === 'high' ? 'high' : 'medium'} finding. </span> ` : '';

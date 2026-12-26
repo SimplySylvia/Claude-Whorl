@@ -268,9 +268,9 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 
 ## Status
 
-Whorl is in Phase 1. Phase 0 is done: the map works on the sample shop. The first release is phases 0 to 3, for TypeScript and JavaScript.
+Phases 0 to 2 are built: the map works on your own TypeScript repo, from the whole system down to a line of code. Phase 3 comes next. The first release is phases 0 to 3, for TypeScript and JavaScript.
 
-**Phase 1 so far:**
+**So far:**
 
 - [x] Read a TypeScript repo and connect its functions, calls and loops into a map
 - [x] Work out how each function and loop is drawn

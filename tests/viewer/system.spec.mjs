@@ -55,6 +55,20 @@ test('an app leads to its routes and to its folder', async ({ page }) => {
   await expect(page.locator('#crumbs')).toContainText('Folder');
 });
 
+test('the badge of an app leads to the finding, wherever in the app it is', async ({ page }) => {
+  const finding = {
+    id: 'wh-1', rule: 'WH001', title: 'Loop', at: 'a.ts:1', status: 'open', confidence: 'high', reach: 'entry', base_severity: 'high',
+    stack: [{ graph: 'dir-api', nodes: ['dir-api#a'] }], path: [{ node: 'dir-api#a', text: 'Here' }], why: ['a loop'], marks: [],
+  };
+  await openMap(page, { ...REPO, findings: { ...REPO.findings, rules: { WH001: { title: 'Loop', limits: ['none'] } }, findings: [finding] } });
+  await box(page, 'api').click({ position: { x: 60, y: 10 } });
+  await expect(page.locator('#detail').getByRole('button', { name: 'Has a high finding. Open apps/api/' })).toBeVisible();
+  await expect(page.locator('#detail').getByRole('button', { name: /^Open Web routes/ })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await box(page, 'api').locator('.badge').click();
+  await expect.poll(async () => (await where(page)).cur).toBe('dir-api');
+});
+
 test('the menu of an app names everything it opens', async ({ page }) => {
   await openMap(page, REPO);
   await box(page, 'api').click({ button: 'right' });
