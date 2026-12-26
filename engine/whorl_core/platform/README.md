@@ -15,6 +15,7 @@
 | [`objects.py`](objects.py) | Which Kubernetes objects have a box when Terraform makes them |
 | [`facts.py`](facts.py) | What is told about a part, and how a value is found with its line |
 | [`eviction.py`](eviction.py) | What a cache does when it is full |
+| [`lost.py`](lost.py) | Finds the databases, buckets and queues that a change would delete or replace |
 | [`idle.py`](idle.py) | Which parts have no CPU between requests |
 | [`patience.py`](patience.py) | How long a part waits for an answer, also when no file says it |
 | [`parts.py`](parts.py) | Turns resources into parts, and follows what leads where to join them |

@@ -14,8 +14,11 @@
 **No model draws or places anything.** Everything comes from the two maps, so the same two commits give the same file, byte for byte.
 What isn't committed yet isn't in it.
 
-**Two halves, or one.** A function or a loop has a half for before and one for after. A path, and the picture of who talks to whom, has
+**Two halves, or one.** A function or a loop has a half for before and one for after. A path, who talks to whom and what runs where have
 only the second when things came and nothing went or changed. So has anything that is new altogether.
+
+**What would be lost comes first.** Every run says which databases, buckets and queues the change would delete or replace, as
+[`platform/lost.py`](../platform/lost.py) finds them.
 
 **A big change is cut** to what moved and one step either side. On a path, replies that refuse go first.
 

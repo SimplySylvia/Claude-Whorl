@@ -296,7 +296,7 @@ whorl/
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
 │   │   ├── runtime/           #   what the app did while it ran, added up from traces
 │   │   ├── platform/          #   what the app is deployed on, from Terraform, Kubernetes, Cloud Run and Compose files
-│   │   ├── draw/              #   what a change does to a function, a loop, a path or the system, as a PNG for a pull request
+│   │   ├── draw/              #   what a change does to a function, a loop, a path, the system or the platform, as a PNG for a pull request
 │   │   ├── history/           #   the maps of past commits, as what each one changed
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
 │   │   └── …                  #   state joins them later
@@ -630,7 +630,7 @@ Gate:
 Goal: a pull request description gets a picture when the change is hard to follow in words.
 
 1. `whorl draw <node> --compare <ref> --png`, which draws one loop or function before and after. Built, in `engine/whorl_core/draw/`. It compares the last commit with the one where the branch parted from `<ref>`, so uncommitted work isn't in it. Without `<node>` it lists what changed. `resvg-py` makes the PNG, with the design system's fonts and none of the computer's, so the same commits give the same file. It is downloaded the first time a PNG is drawn. What is new altogether has one half.
-2. `whorl draw` for a new path (`whorl draw 'POST /orders'`), for who talks to whom (`whorl draw system`), and for a platform change. The first two are built. They have one half, unless something goes away or changes. If a store, bucket or queue would be deleted or replaced, the description says so first.
+2. `whorl draw` for a new path (`whorl draw 'POST /orders'`), for who talks to whom (`whorl draw system`), and for a platform change (`whorl draw platform`). They have one half, unless something goes away or changes. All built. Which settings make Terraform replace a store is a table in `engine/whorl_core/platform/lost.py`, taken from the source of both providers. If a store, bucket or queue would be deleted or replaced, the description says so first.
 3. `pr-diagram` skill: decide whether a picture helps, draw it, attach it, and redraw it when the branch changes. Its evals include changes that should get no picture.
 4. The three columns of proof: measured in production, checked on this branch, expected.
 

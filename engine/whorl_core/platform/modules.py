@@ -331,6 +331,27 @@ class Module:
                     config = settings_of(block, Scope(self, names), also=("source",))
                     yield Resource(child, "module", name, config, copies, True, self.prefix)
 
+    def renamed(self):
+        """
+        List what has another address than before, as ``moved`` and ``removed`` blocks say.
+
+        Yields
+        ------
+        tuple of (str, str)
+            The old address and the new one. The new one is empty for what these files let go of without deleting it.
+        """
+        for block in self.blocks.get("moved", ()):
+            if {"from", "to"} <= block.settings.keys():
+                yield tuple(self.prefix + block.settings[end].text.decode().strip() for end in ("from", "to"))
+        for block in self.blocks.get("removed", ()):
+            kept = [one.settings["destroy"].text for one in block.blocks if one.type == "lifecycle" and "destroy" in one.settings]
+            if "from" in block.settings and kept == [b"false"]:
+                yield self.prefix + block.settings["from"].text.decode().strip(), ""
+        for name in self.uses:
+            for child in self.child(name).values():
+                if isinstance(child, Module):
+                    yield from child.renamed()
+
 
 def _folder_of(folder, source, files):
     """

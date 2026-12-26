@@ -5,16 +5,20 @@ from difflib import SequenceMatcher
 from typing import NamedTuple
 
 from ..entries.find import TESTS
+from ..platform.draw import LISTED
 from .words import findings_in
 
 ALIKE = 0.6
 """How much two labels must look like each other, from 0 to 1, to be the same step with a change in it."""
 
-DRAWN = ("function", "loop", "flow", "system")
+DRAWN = ("function", "loop", "flow", "system", "platform")
 """The kinds of pictures that this compares."""
 
-WHOLE = ("flow", "system")
-"""Those that need no half for before when something only came: a path, and who talks to whom."""
+WHOLE = ("flow", "system", "platform")
+"""Those that need no half for before when something only came: a path, who talks to whom, and what runs where."""
+
+FEW = 3
+"""How many settings of a part are told when it changes."""
 
 LINE = re.compile(r"[^·]*\bL\d+(–\d+)?|:\d+")
 """The part of a box's second line that says where it is, and that changes when code moves."""
@@ -91,7 +95,7 @@ class Both(NamedTuple):
         Returns
         -------
         tuple of (str, int)
-            The file and the line. Empty and 0 for who talks to whom, which has no code of its own.
+            The file and the line. Empty and 0 for the system and the platform, which have no code of their own.
         """
         graph = self.after["graph"]
         file, _, line = (
@@ -111,7 +115,7 @@ class Both(NamedTuple):
             or changes.
         """
         ways = {step.how for step in self.steps.values()}
-        ways |= set(self.wires.values()) if self.kind == "system" else set()  # a step put into a path always cuts a wire
+        ways |= set(self.wires.values()) if self.kind != "flow" else set()  # a step put into a path always cuts a wire
         alone = not self.before or self.kind in WHOLE and ways <= {"same", "new"}
         return ("after",) if alone else ("before", "after")
 
@@ -149,11 +153,14 @@ def pair(maps, id):
             same = _looks(maps.before, before, was) == _looks(maps.after, after, box)
             steps[name] = Step(was, box, "same" if same else "changed")
     steps = {name: steps[name] for name in new}
+    if after["graph"]["kind"] == "platform":
+        steps = {name: _told(step, maps.lost) for name, step in steps.items()}
     kept = {was: name for name, was in names.items()}
     for name, box in old.items():
         if name not in kept:
             kept[name] = name if name not in steps else f"{name} before"
-            steps[kept[name]] = Step(box, None, "gone")
+            step = Step(box, None, "gone")
+            steps[kept[name]] = _told(step, maps.lost) if after["graph"]["kind"] == "platform" else step
     was, now = _wires(before, kept), _wires(after, {name: name for name in new})
     wires = {wire: "same" if wire in was else "new" for wire in now} | {wire: "gone" for wire in was if wire not in now}
     return Both(before, after, steps, wires)
@@ -176,7 +183,7 @@ def changed_pictures(maps):
     """
     found = []
     for id, picture in maps.after.pictures.items():
-        if picture["graph"]["kind"] in DRAWN and picture != maps.before.pictures.get(id):
+        if picture["graph"]["kind"] in DRAWN and id != LISTED and picture != maps.before.pictures.get(id):
             both = pair(maps, id)
             if both.changes and (both.before or both.kind in WHOLE) and not TESTS.search(both.place[0]):
                 same = findings_in(maps.before, both.before) == findings_in(maps.after, both.after)
@@ -336,11 +343,68 @@ def _looks(taken, picture, box):
     """
     if picture["graph"]["kind"] == "system":  # its second line counts routes and jobs
         return (box["label"],)
+    if picture["graph"]["kind"] == "platform":
+        return box["label"], _facts(box)
     if picture["graph"]["kind"] != "loop":  # there a box is a call, and what is done with its answer isn't drawn
         return box["label"], LINE.sub("", box.get("sub", ""))
     lines = taken.files.get(picture["graph"]["file"], [])
     code = () if "exit" in box.get("tags", ()) else [lines[at - 1].strip() for at in box.get("lines", ()) if at <= len(lines)]
     return box["label"], tuple(code)
+
+
+def _facts(box):
+    """
+    List what is told about a part of the platform.
+
+    Parameters
+    ----------
+    box : dict
+        Its box.
+
+    Returns
+    -------
+    dict of str to str
+        What each fact says, by its name. An image counts without its version. For a box that stands for several, their names.
+    """
+    about = box.get("resource", {})
+    found = {"": box.get("sub", "")} | {fact["about"]: fact["says"] for fact in about.get("says", ())}
+    if "copies" in about:
+        found["Copies"] = str(about["copies"])
+    for program in about.get("programs", ()):
+        found["Image"] = re.sub(r"(@|:(?!.*/)).*", "", program.get("image", ""))
+        found |= {f"reads {name}": "" for name in program.get("settings", ())}
+    return found | {one["name"]: "" for one in about.get("all", ())}
+
+
+def _told(step, lost):
+    """
+    Write on a part of the platform which of its settings change, and whether it would be lost.
+
+    Parameters
+    ----------
+    step : Step
+        The part.
+    lost : list of platform.lost.Lost
+        What would be deleted or replaced.
+
+    Returns
+    -------
+    Step
+        The same, with other second lines when it changed, and with ``fate`` in its boxes when it would be lost.
+    """
+    address = (step.before or {}).get("resource", {}).get("address")
+    fate = next((f"would be {one.how}" for one in lost if one.part.address == address), "")
+    how = "changed" if fate and step.how == "same" else step.how
+    boxes = [step.before, step.after]
+    if how == "changed":
+        facts = [_facts(box) for box in boxes]
+        for at, (own, other) in enumerate((facts, facts[::-1])):
+            differ = [f"{about} {says}".strip() for about, says in own.items() if about and other.get(about) != says]
+            more = [f"{len(differ) - FEW} more"] if len(differ) > FEW else []
+            boxes[at] = {**boxes[at], "sub": " · ".join([boxes[at].get("sub", ""), *differ[:FEW], *more])}
+    if fate:
+        boxes = [box and {**box, "fate": word} for box, word in zip(boxes, (fate, "new and empty"), strict=True)]
+    return Step(*boxes, how)
 
 
 def _wires(picture, names):

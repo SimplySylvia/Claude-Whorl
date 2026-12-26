@@ -60,6 +60,8 @@ class Platform(NamedTuple):
         What it is made of.
     wires : list of parts.Wire
         Who uses what in it.
+    renamed : tuple of (str, str)
+        The old and the new address of what these files say has another name now, from `modules.Module.renamed`.
     """
 
     folder: str
@@ -67,6 +69,7 @@ class Platform(NamedTuple):
     also: tuple
     parts: list
     wires: list
+    renamed: tuple = ()
 
 
 def platforms(texts):
@@ -97,7 +100,7 @@ def platforms(texts):
     compose = {path: text for path, text in read.items() if FILE.fullmatch(path.rpartition("/")[2])}
     found = []
     for module in open_modules(terraform):
-        found.append(Platform(module.folder, "Terraform", (), *read_parts([*module.resources()])))
+        found.append(Platform(module.folder, "Terraform", (), *read_parts([*module.resources()]), tuple(module.renamed())))
     for folder, by, parts, wires in read_kubernetes({path: read[path] for path in read.keys() - terraform.keys() - compose.keys()}):
         found.append(Platform(folder, by, (), parts, wires))
     for path, parts, wires in read_compose(compose):

@@ -331,7 +331,9 @@ def _half(canvas, both, side, at, texts, room):
         moved = both.wires[wire] == apart
         canvas.line(way, INK[side][0] if moved else "border-strong", 2.2 if moved else 1.4)
     for name, box in boxes.items():
-        _box(canvas, box, both.steps[name].how, side, texts[name][side])
+        step = both.steps[name]
+        word = getattr(step, side).get("fate") or SAID.get(step.how, "")
+        _box(canvas, box, word, side, texts[name][side])
     pills = list(boxes.values())
     for wire, way in drawn:
         if wire[2]:
@@ -342,7 +344,7 @@ def _half(canvas, both, side, at, texts, room):
             )
 
 
-def _box(canvas, box, how, side, texts):
+def _box(canvas, box, word, side, texts):
     """
     Draw a box.
 
@@ -352,14 +354,14 @@ def _box(canvas, box, how, side, texts):
         Where to.
     box : wires.Box
         Its place.
-    how : str
-        What became of it.
+    word : str
+        What became of it. Empty when it is the same.
     side : str
         The half it is in.
     texts : tuple of (list of str, list of str)
         Its words.
     """
-    ink = INK[side] if how != "same" else ()
+    ink = INK[side] if word else ()
     canvas.rect(box, "surface-2" if ink else "surface-1", ink[0] if ink else "border-strong", 2 if ink else 1, 10)
     y = box.y + 24
     for line in texts[0]:
@@ -369,7 +371,7 @@ def _box(canvas, box, how, side, texts):
         canvas.text(box.x + 12, y - 1, line, 11, "text-secondary", "mono")
         y += 15
     if ink:
-        canvas.text(box.x + 12, y, SAID[how], 12, ink[1], "600")
+        canvas.text(box.x + 12, y, word, 12, ink[1], "600")
 
 
 def _pill(canvas, words, way, others, room, ink):

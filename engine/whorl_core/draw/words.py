@@ -5,7 +5,7 @@ from ..layout.folders import counted
 SAID = {"new": "new", "gone": "goes away", "changed": "changed"}
 """The word on a box, by what became of it."""
 
-PARTS = {"system": "part"}
+PARTS = {"system": "part", "platform": "part"}
 """What a box is called, by the kind of picture. It is a step in all others."""
 
 
@@ -25,7 +25,7 @@ def title_of(both):
     """
     if both.kind == "system":
         return f"Who talks to whom in {both.after['graph']['title']}"
-    return both.after["graph"]["title"]
+    return f"Where it runs: {both.after['graph']['title']}" if both.kind == "platform" else both.after["graph"]["title"]
 
 
 def subtitle(both, maps, half):
@@ -49,6 +49,9 @@ def subtitle(both, maps, half):
     found = {side: findings_in(getattr(maps, side), getattr(both, side)) for side in ("before", "after")}
     if any(found.values()) and both.sides != ("after",):
         return f"Whorl finds: {', '.join(found[half])}" if found[half] else "Whorl finds nothing here"
+    fates = {} if half == "after" else _fates(both)
+    if fates:
+        return ". ".join(f"{fate[0].upper()}{fate[1:]}: {', '.join(names)}" for fate, names in fates.items())
     ways = ("gone", "changed") if half == "before" else ("new", "changed")
     many = sum(step.how in ways for step in both.steps.values())
     part = PARTS.get(both.kind, "step")
@@ -66,6 +69,27 @@ def subtitle(both, maps, half):
     if half == "after":
         return f"{counted(many, part)} new or changed"
     return f"{counted(many, part)} {'changes or goes away' if many == 1 else 'change or go away'}"
+
+
+def _fates(both):
+    """
+    Collect the parts of a platform that would be lost.
+
+    Parameters
+    ----------
+    both : changed.Both
+        The picture before and after.
+
+    Returns
+    -------
+    dict of str to list of str
+        Their names, by what would become of them.
+    """
+    found = {}
+    for step in both.steps.values():
+        if step.before and "fate" in step.before:
+            found.setdefault(step.before["fate"], []).append(step.before["label"])
+    return dict(sorted(found.items()))
 
 
 def findings_in(taken, picture):
@@ -115,9 +139,9 @@ def alt_text(both, names, titles):
         if half not in both.sides:
             continue
         steps = [(getattr(both.steps[name], half), both.steps[name].how) for name in names]
-        labels = [f"{box['label']}{f' ({SAID[how]})' if how in ways else ''}" for box, how in steps if box]
+        labels = [f"{box['label']}{f' ({box.get('fate') or SAID[how]})' if how in ways else ''}" for box, how in steps if box]
         parts.append(f"{'' if alone else f'{half.capitalize()}: '}{titles[half]}. The {part}s are {'; '.join(labels)}.")
-        if both.kind == "system":
+        if both.kind in PARTS:
             wires = [
                 f"{getattr(both.steps[start], half)['label']} to {getattr(both.steps[end], half)['label']}{f' ({SAID[how]})' if how in ways else ''}"
                 for (start, end, _), how in both.wires.items()
@@ -152,3 +176,27 @@ def left_out(both, names):
     if small.endswith(" not drawn"):  # the map leaves some out too
         said.append(small.removesuffix(" not drawn"))
     return f"Not drawn: {' and '.join(said)}" if said else ""
+
+
+def losses(lost):
+    """
+    Say which databases, buckets and queues a change would delete or make anew.
+
+    Parameters
+    ----------
+    lost : list of platform.lost.Lost
+        What would be lost.
+
+    Returns
+    -------
+    list of str
+        A sentence for each. A description of the change starts with them.
+    """
+    said = []
+    for one in lost:
+        what = f"the {one.part.sort} “{one.part.name}” ({one.part.about or one.part.sort})"
+        if one.how == "deleted":
+            said.append(f"This change would delete {what} and what is in it: {one.why} ({one.file}:{one.line}).")
+        else:
+            said.append(f"This change would replace {what} with an empty one: {one.why} ({one.file}:{one.line}).")
+    return list(dict.fromkeys(said))  # several environments can use the same files
