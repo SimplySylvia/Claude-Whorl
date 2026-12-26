@@ -61,7 +61,8 @@ class Carrier(NamedTuple):
     name : str
         What a person calls it, such as ``Order.status``.
     kind : str
-        ``field``, ``column`` for a field in the database, ``useState``, ``let`` or ``flags``.
+        ``field``, ``column`` for a field in the database, ``useState``, ``let``, ``loop`` for a variable that says
+        what the next turn of a loop does, or ``flags``.
     file : str
         Where it is made.
     line : int
@@ -72,6 +73,8 @@ class Carrier(NamedTuple):
         What the code does with it, by file and line.
     reads : int
         How many conditions read two of its flags or more. 0 for anything else.
+    asks : int
+        How many read one of its flags by itself.
     start : str or None
         What the database makes it for a new row, unless the code says otherwise.
     handed : bool
@@ -85,6 +88,7 @@ class Carrier(NamedTuple):
     declared: list
     uses: list
     reads: int = 0
+    asks: int = 0
     start: str = None
     handed: bool = False
 
@@ -252,7 +256,7 @@ def _columns(stored, unseen, texts):
         start = line and re.search(r"@default\(\s*\"?(\w+)\"?\s*\)", line[2])
         start = start and f'"{start[1]}"'
         place = (uses[0].file, uses[0].line)
-        carriers_.append(Carrier(f"{table}.{field}", "column", *place, declared or None, uses, 0, start, table in handed))
+        carriers_.append(Carrier(f"{table}.{field}", "column", *place, declared or None, uses, 0, 0, start, table in handed))
     return carriers_
 
 
@@ -308,7 +312,7 @@ def _flags(clue, functions):
         state = ", ".join(f"{flag} {'on' if on else 'off'}" for flag, on in values.items())
         uses.append(Use(clue.file, line, functions[clue.file, function], state, "sets"))
     name = f"{data['owner'].rpartition('/')[2]} flags"
-    return Carrier(name, "flags", clue.file, made, data["flags"], uses, data["reads"])
+    return Carrier(name, "flags", clue.file, made, data["flags"], uses, data["reads"], data["asks"])
 
 
 def _fixed(state):

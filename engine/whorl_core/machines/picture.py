@@ -5,7 +5,7 @@ from ..layout.sheets import Thing, draw_sheets
 from .diagram import draw_machine
 from .score import POSSIBLE, SURE, machines
 
-NAMES = {"useState": "React state", "let": "variable", "flags": "flags", "field": "field", "column": "database"}
+NAMES = {"useState": "React state", "let": "variable", "loop": "step of a loop", "flags": "flags", "field": "field", "column": "database"}
 """What a person calls each kind."""
 
 

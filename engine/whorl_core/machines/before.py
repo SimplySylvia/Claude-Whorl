@@ -70,6 +70,24 @@ class Value(NamedTuple):
     lasts: bool = False
 
 
+def fixed(value):
+    """
+    Read a value that is always the same.
+
+    Parameters
+    ----------
+    value : tree_sitter.Node
+        The value.
+
+    Returns
+    -------
+    str or None
+        As `rules.states.named` gives a name. A whole number is one too, in quotes: ``"1"``.
+    """
+    number = unwrapped(value)
+    return f'"{text(number)}"' if number.type == "number" and text(number).isdigit() else named(value)
+
+
 def before(place, function, value):
     """
     Find what a value can be at a place.
@@ -158,14 +176,14 @@ def _case(node, around):
     """
     cases = [part for part in around.parent.named_children if part.type == "switch_case"]
     if around.type == "switch_default":
-        return Before(None, frozenset(name for part in cases if (name := named(part.child_by_field_name("value")))))
+        return Before(None, frozenset(name for part in cases if (name := fixed(part.child_by_field_name("value")))))
     if around.child_by_field_name("value") == node:
         return NOTHING
     at = cases.index(around)
-    names = [named(around.child_by_field_name("value"))]
+    names = [fixed(around.child_by_field_name("value"))]
     while at and not _ends(cases[at - 1]):
         at -= 1
-        names.append(named(cases[at].child_by_field_name("value")))
+        names.append(fixed(cases[at].child_by_field_name("value")))
     return NOTHING if None in names else Before(frozenset(names))
 
 
@@ -211,7 +229,7 @@ def _sets(node, value):
     while waiting:
         part = waiting.pop()
         if part.type == "assignment_expression" and value.is_it(unwrapped(part.child_by_field_name("left"))):
-            name = named(part.child_by_field_name("right"))
+            name = fixed(part.child_by_field_name("right"))
             found.append(Before(frozenset([name])) if name else NOTHING)
         elif part.type == "call_expression" and (known := value.after(part)) is not None:
             found.append(known)
@@ -324,11 +342,11 @@ def _when(condition, holds, value):
             return Before(one.only | other.only) if one.only is not None and other.only is not None else NOTHING
         if sign in COMPARES:
             other = right if value.is_it(unwrapped(left)) else left if value.is_it(unwrapped(right)) else None
-            names, same = other is not None and [named(other)], holds == (sign[0] == "=")
+            names, same = other is not None and [fixed(other)], holds == (sign[0] == "=")
     elif condition.type == "call_expression" and text(condition.child_by_field_name("function")).endswith(".includes"):
         listed, asked = unwrapped(condition.child_by_field_name("function").child_by_field_name("object")), given(condition)
         if listed.type == "array" and len(asked) == 1 and value.is_it(unwrapped(asked[0])):
-            names = [named(part) for part in listed.named_children if part.type != "comment"]
+            names = [fixed(part) for part in listed.named_children if part.type != "comment"]
     if not names or None in names:
         return NOTHING
     return Before(frozenset(names)) if same else Before(None, frozenset(names))

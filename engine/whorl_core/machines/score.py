@@ -92,13 +92,17 @@ def _points(carrier):
     looks = carrier.reads if flags else len({(use.file, use.line) for use in carrier.uses if use.how == "compares"})
     named = any(FLAG.match(flag) for flag in carrier.declared) if flags else STATUS.search(carrier.name)
     loose = not carrier.declared and any(use.how == "sets" and not use.state for use in carrier.uses)
+    if flags and looks < 2 and sum("," in use.state for use in carrier.uses) > 1:  # set together, and each looked at by itself
+        looks += carrier.asks
+    read = "conditions that read them" + (" together" if looks == carrier.reads else "")
     signs = [
         (carrier.declared and not flags, f"a type with {len(carrier.declared or ())} names", 3),
         (len(fixed) > 1, f"{len(fixed)} {'combinations' if flags else 'names'} set", 2),
-        (looks > 1, f"{looks} conditions that read them together" if flags else f"{looks} comparisons", 2),
+        (looks > 1, f"{looks} {read if flags else 'comparisons'}", 2),
         (len(setters) > 1, f"set in {len(setters)} functions", 1),
         (carrier.kind == "column", "kept in the database", 2),
         (named, "named like a flag" if flags else "named like a status", 1),
+        (carrier.kind == "loop", "says what the next turn of a loop does", 1),
         (loose, "also set to other values", -4),
     ]
     return [(what, count) for there, what, count in signs if there]

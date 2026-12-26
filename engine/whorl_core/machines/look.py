@@ -9,6 +9,7 @@ from ..rules.flags import groups
 from ..rules.slow import chain
 from ..rules.states import TEXT, kind_of, named, parts, uses
 from .before import NOTHING, Before, Value, before
+from .steps import look_at_steps
 from .stored import stored, unseen
 
 NOTED_AS = "machines"
@@ -34,7 +35,8 @@ def look(seen):
         compares a field of a known type, which also has ``how``, and ``only`` and ``never`` as `before.Before` has them. One for
         each status in the database that a call sets: the same, with its ``table``, and ``picks`` when the query has a condition
         for it. One for each call that may set one without naming it: its ``table``, and ``unseen``, as `stored.unseen` has them.
-        One for each state variable: its ``name``, its type, and what each use of it does. And one for each group of ``flags``.
+        One for each state variable: its ``name``, its type, and what each use of it does. One for each variable that says what the
+        next turn of a loop does, in the same form. And one for each group of ``flags``.
     """
     variables, nodes = [], dict(seen.functions)
     for function, node in seen.functions:
@@ -58,6 +60,7 @@ def look(seen):
                 yield Clue(function, None, {"table": table, "unseen": field}, [call.start_point.row + 1])
     if variables:
         yield from _followed(seen, variables)
+    yield from look_at_steps(seen, _plain)
     names = {node.id: name for name, node in seen.functions}
     for group in groups(seen):
         yield from _flags(group, names)
@@ -105,7 +108,8 @@ def _of_types(seen, function, node):
         if not kind or not field or len(kind) != 1:
             continue
         words = text(value).replace("?", "")
-        known = before(value.parent, node, Value(lambda part, words=words: text(part).replace("?", "") == words, lasts=True)) if sets else None
+        same = Value(lambda part, words=words: text(part).replace("?", "") == words, lasts=True)
+        known = before(value.parent, node, same) if sets else None
         data = {"of": kind[0], "field": field, "state": state, "how": "sets" if sets else "compares", **(_plain(known) if sets else {})}
         yield Clue(function, None, data, [other.start_point.row + 1])
 
@@ -340,7 +344,7 @@ def _flags(group, names):
     ------
     facts.seen.Clue
         One for each set of flags that are set in one place or read by one condition: the flags, the function and the values of
-        each place, and how many conditions read them. The lines are the owner's, and then one for each place.
+        each place, how many conditions read several of them, and how many read one. The lines are the owner's, and then one for each place.
     """
     together = {flag: {flag} for flag in group.flags}
     for flags in [*(site.values for site in group.sites), *(read for read, _ in group.reads)]:
@@ -359,6 +363,7 @@ def _flags(group, names):
             "flags": flags,
             "sites": [[names[site.around.id], site.values] for site in sites],
             "reads": sum(not together[flag].isdisjoint(read) for read, _ in group.reads),
+            "asks": sum(one in together[flag] for one, _ in group.asks),
         }
         lines = [min(site.lines.values()) for site in sites]
         yield Clue(owner or "<file>", None, data, [group.owner.start_point.row + 1, *lines])

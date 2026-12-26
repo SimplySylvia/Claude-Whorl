@@ -664,7 +664,7 @@ Goal: the full States view and state lens, the remaining rules, and Python.
 
 Gate:
 
-- [ ] Candidate scoring finds every machine in the criteria doc's examples and no possible machine is raised as a finding
+- [ ] Candidate scoring finds every machine in the criteria doc's examples and no possible machine is raised as a finding (four of the six shapes are found, test: `engine/tests/machines/test_criteria.py`. The other two have no value that names the state: which data is there, and which times are set. The doc gives those to WH038 and WH039 and not to the score, so whether this is enough is for a person to say. No rule goes by the score, so being a possible machine is never a finding. A rule with its own proof can still report the same flags: WH030 does so once in Langfuse.)
 - [x] Python fixture repo passes the same determinism and false-positive bars as TypeScript (`fixtures/orders`, test: `engine/tests/export/test_orders.py`)
 
 On real repos the bars were tried on 26 December 2026. Of 200 commits each of FastAPI's full-stack template and Flask, forwards, backwards and at random, none of 1,200 updates differs from a map built from nothing, on Linux. Of 20 findings of WH015 picked at random from NetBox, Saleor, Polar and Superset, 19 were right, and the wrong one, a loop over `range(3)`, isn't reported any more. WH003 and WH007 find nothing on 8 repos, so their share isn't known.
