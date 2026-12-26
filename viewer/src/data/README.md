@@ -21,7 +21,8 @@ box anywhere on the map. Inside a picture, a box's id stands alone.
 | `F` | a list | The findings, below |
 | `RULES` | rule | `t`, its title, and `lim`, what it can't see |
 | `MARKS` | finding | The lines it points at: `f` file, `l` line or `span` from and to, `k` kind (`cause`, `effect`, `missing`, `guard`), `n` step, `t` the words, `note` |
-| `RTEV` | finding | What production showed about it |
+| `RTEV` | finding | What production showed about it, in the sample |
+| `SEEN` | finding | The same for a repo of your own: `says`, `seen`, and `flow` and `step`, the trace to draw and its box |
 | `CODE` | file | `start`, the number of its first line, and `lines` |
 | `BLAST` | picture | The boxes this branch touches |
 | `TECH` | service | What it is built with: `l` language, `s` stack, `rt` where it runs |

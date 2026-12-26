@@ -2,7 +2,10 @@
 
 import { esc } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
-import { MEASURED, PLAYFOR, RTEV, SAMPLE, TRACES } from '../data/index.js';
+import { MEASURED, PLAYFOR, RTEV, SAMPLE, SEEN, TRACES } from '../data/index.js';
+
+/** What the sample plays for each of its findings. The others play the declined payment. */
+const SAMPLE_PLAYS = { 'wh-2b77': 'replay', 'wh-e612': 'cart', 'wh-c3e8': 'approved', 'wh-d202': 'approved' };
 
 /**
  * Draw a small line for the last 24 hours.
@@ -73,7 +76,9 @@ export function waterfall(trace, here) {
  *     HTML. Nothing when there is no data on it.
  */
 export function runtimeEvidence(f) {
-  const ev = RTEV[f.id];
+  const ev = SEEN[f.id] ?? (RTEV[f.id] && { says: RTEV[f.id], seen: true });
   if (!ev) return '';
-  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span><span class="pill ver-ok">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall(TRACES[0]) : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
+  const trace = f.id === 'wh-7f3a' ? TRACES[0] : ev.flow && TRACES.find(t => t.flow === ev.flow),
+    play = !trace && PLAYFOR(f.stack[f.stack.length - 1][0]) && (SAMPLE_PLAYS[f.id] ?? 'declined');
+  return `<div class="fact${ev.seen ? ' rtev' : ''}"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span>${ev.seen ? '<span class="pill ver-ok">seen in production</span>' : ''}</div><ul class="why">${ev.says.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${trace ? waterfall(trace, ev.step) : ''}${play ? `<div class="acts"><button class="go2" data-play="${play}">▶ Play it through</button></div>` : ''}</div>`;
 }

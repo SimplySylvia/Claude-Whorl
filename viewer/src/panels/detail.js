@@ -84,7 +84,7 @@ function findingDetail(f) {
     dismissal(f),
     factCard(f),
     runtimeEvidence(f),
-    claudeCard(f.claude),
+    f.claude ? claudeCard(f.claude) : '',
     actionButtons(f),
     S.dis === f.id ? DISMISS_FORM : '',
     S.ask === f.id ? askClaude(f.qa || []) : '',

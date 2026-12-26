@@ -331,7 +331,7 @@ function finding(f) {
     id: f.id, rule: f.rule, title: f.title, file: f.at, stack: f.stack.map(s => [s.graph, s.nodes.map(local)]),
     path: f.path.map(p => [...split(p.node), p.text]), why: f.why, conf: f.confidence, reach: f.reach, base: f.base_severity,
     status: f.status, isNew: f.is_new, branchFixed: f.fixed_on_branch, beta: f.beta, dismiss: f.dismiss,
-    claude: tidy({ who: t.agent, text: t.explanation, fp: t.fp_reason, cites: (t.cites ?? []).map(cite) }),
+    claude: f.triage && tidy({ who: t.agent, text: t.explanation, fp: t.fp_reason, cites: (t.cites ?? []).map(cite) }),
     qa: t.answers?.map(a => [a.question, a.answer, a.cites.map(cite)]),
   });
 }
@@ -451,10 +451,10 @@ function machines(graph) {
  * Returns
  * -------
  * Object
- *     `RT`, `RTE`, `LOGS`, `DBQ`, `QCHIP`, `TABLES` and `TRACES`.
+ *     `RT`, `RTE`, `LOGS`, `DBQ`, `QCHIP`, `TABLES`, `TRACES` and `SEEN`, what it shows about each finding.
  */
 function production(rt) {
-  const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACES: [] };
+  const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACES: [], SEEN: {} };
   for (const m of rt.metrics ?? []) {
     out.RT[m.node] = tidy({ p95: m.p95_ms, rps: m.calls_per_s, err: m.error_pct, budget: m.budget_ms, note: m.note, trace: m.trace,
       over: m.over && { flow: m.over.graph, p95: m.over.p95_ms, budget: m.over.budget_ms } });
@@ -475,6 +475,7 @@ function production(rt) {
     out.QCHIP[c.node] = [c.text, { high: 'crit', med: 'warn' }[c.severity] ?? ''];
   }
   for (const t of rt.db_schema ?? []) out.TABLES[local(t.table)] = tidy({ cols: t.columns, idx: t.indexes, note: t.note, sm: t.machine });
+  for (const e of rt.evidence ?? []) out.SEEN[e.finding] = tidy({ says: e.says, seen: e.seen, flow: e.trace, step: e.step });
   for (const t of rt.traces ?? []) {
     out.TRACES.push(tidy({
       id: t.id, flow: t.graph, title: t.title, when: t.when, total: t.total_ms,

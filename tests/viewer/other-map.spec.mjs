@@ -214,11 +214,15 @@ test("Claude's explanation shows quoted code as code, and names the boxes it is 
   await expect.poll(() => where(page)).toMatchObject({ cur: 'lp-a', selNode: 'body' });
 });
 
-test('dismissing a finding on a repo of your own gives the line that keeps it', async ({ page }) => {
-  await page.addInitScript(() => {
-    const value = { writeText: async text => { window.copied = text; } };
-    Object.defineProperty(navigator, 'clipboard', { value });
-  });
+/**
+ * Give the small map a finding, ``wh-1``.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The map, which may be changed.
+ */
+function withFinding() {
   const map = structuredClone(TINY);
   map.findings.rules = { WH001: { title: 'Loop that never ends', limits: ['It may be meant.'] } };
   map.findings.findings = [{
@@ -226,6 +230,15 @@ test('dismissing a finding on a repo of your own gives the line that keeps it', 
     path: [{ node: 'lp-a#head', text: 'nothing leaves it' }], why: ['No way out.'], confidence: 'high', reach: 'entry', base_severity: 'med',
     severity: 'med', status: 'open', is_new: false, marks: [{ file: 'src/poll.ts', line: 2, kind: 'cause', note: 'no way out' }],
   }];
+  return map;
+}
+
+test('dismissing a finding on a repo of your own gives the line that keeps it', async ({ page }) => {
+  await page.addInitScript(() => {
+    const value = { writeText: async text => { window.copied = text; } };
+    Object.defineProperty(navigator, 'clipboard', { value });
+  });
+  const map = withFinding();
   await openMap(page, map);
   const copied = () => page.evaluate(() => window.copied);
   await page.locator('[data-f="wh-1"]').first().click();
@@ -287,4 +300,21 @@ test('a box that leads to a request over its budget is hot, and names it', async
   await page.keyboard.press('t');
   await expect(page.locator('#pHealth')).toContainText('while (true): p95 800 ms, 4× its 200 ms budget');
   await expect(page.locator('#pHealth')).toContainText('score 0-100 from p95 against budget, error rate and open findings');
+});
+
+test('a finding shows what production says about it, with the trace it was seen in', async ({ page }) => {
+  const step = (name, more) => ({ service: 'web', name, start_ms: 0, duration_ms: 10, error: false, depth: 0, ...more });
+  const runtime = {
+    source: 'OpenTelemetry', window: '24 h', edges: [], metrics: [],
+    traces: [{ id: '', graph: 'lp-a', title: 'GET /', when: 'today', total_ms: 40, spans: [step('GET /'), step('sleep', { node: 'lp-a#body', times: 3, depth: 1 })] }],
+    evidence: [{ finding: 'wh-1', says: ['In the slowest GET /, sleep ran 3 times.'], seen: true, trace: 'lp-a', step: 'lp-a#body' }],
+  };
+  const map = withFinding();
+  await openMap(page, { ...map, graph: { ...map.graph, runtime } });
+  await page.locator('[data-f="wh-1"]').first().click();
+  await expect(page.locator('.rtev')).toContainText('seen in production');
+  await expect(page.locator('.rtev')).toContainText('sleep ran 3 times');
+  await expect(page.locator('.rtev .wfr.here')).toHaveText(/3× sleep/);
+  await expect(page.locator('.rtev [data-play]')).toHaveCount(0);
+  await expect(page.locator('#detail .claude')).toHaveCount(0); // nothing explained it yet
 });

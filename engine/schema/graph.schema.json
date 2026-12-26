@@ -406,6 +406,22 @@
             }
           }
         },
+        "evidence": {
+          "type": "array",
+          "description": "What production shows about the findings. It never makes one.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["finding", "says", "seen"],
+            "properties": {
+              "finding": { "type": "string" },
+              "says": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+              "seen": { "type": "boolean", "description": "Whether the finding's own code was seen to run, and not only its table." },
+              "trace": { "$ref": "#/$defs/graphId", "description": "The flow whose slowest trace is shown with the finding." },
+              "step": { "$ref": "#/$defs/nodeId", "description": "The box of the finding's code in that trace." }
+            }
+          }
+        },
         "db_source": { "type": "string", "description": "What said the rest about the database, when that isn't the source of the other numbers." },
         "db_queries": {
           "type": "array",
