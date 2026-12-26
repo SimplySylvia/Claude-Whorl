@@ -45,6 +45,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
 | **Statuses and flags** | | |
+| [WH025](#wh025) | Query by a column without an index | Low |
 | [WH027](#wh027) | Status changed without a look at the one before | Medium |
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
 | [WH031](#wh031) | Flags that contradict each other | High |
@@ -534,6 +535,31 @@ export function Items() {
 
 ## Statuses and flags
 
+<a id="wh025"></a>
+
+### WH025: Query by a column without an index
+
+A query looks for rows by a column, and no index in the Prisma schema starts with it. The database may then go through the whole table each time.
+An index over two columns helps only who knows the first: here it finds the orders of a shop, and not those of a customer.
+
+```ts
+// file: schema.prisma
+model Order {
+  id         String @id
+  shopId     String
+  customerId String
+
+  @@index([shopId, customerId])
+}
+// file: orders.ts
+export const ordersOf = (customerId: string) => prisma.order.findMany({ where: { customerId } })
+```
+
+Each table and set of columns is told once, at the first query, which lists the others. It is Low, since the code can't say how big a table is.
+
+**Left alone:** a condition that has more than columns, such as `OR` or another table, one that is only about a true or false or a status, and code in
+folders for scripts, seeds and migrations. MySQL makes an index for each link between tables by itself, and Whorl counts it.
+
 <a id="wh027"></a>
 
 ### WH027: Status changed without a look at the one before
@@ -782,6 +808,5 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 3** | A slow query with no index |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
 | **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |
