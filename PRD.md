@@ -86,7 +86,7 @@ Whorl has five zoom layers, four views and four lenses. Platform arrives in Phas
 
 **Folders and files are a second way in.** The map starts with System, and each app there opens its lists of flows (web routes by their path, queue workers, timed jobs) and its folder. One more box leads to all folders at L0 and their files at L1, so every function is reached. A wire between two of them counts the calls. A repo with no app in it, such as a library, starts with its folders. Flows that no app reaches have their lists there.
 
-**Platform sits above L0.** It is stored as `platform`, so L0 to L3 keep their numbers in the schema and the rules. The map still opens on System, and Platform is one step up from there (Esc, the layer stepper, or zooming out). With several platforms, such as Terraform beside Docker Compose, the first picture has a box for each. A resource that runs an app opens System with that app selected. The findings of an app show on what runs it. All secrets share one box, with their names only. A service that can't be matched to a resource stays on the map with "where does this run?".
+**Platform sits above L0.** It is stored as `platform`, so L0 to L3 keep their numbers in the schema and the rules. The map still opens on System, and Platform is one step up from there (Esc, the layer stepper, or zooming out). With several platforms, such as Terraform beside Docker Compose, the first picture has a box for each. A resource that runs an app opens System with that app selected. The findings of an app show on what runs it. All secrets share one box, with their names only. A service without TypeScript, such as one in Java, isn't on the map, so the resource that runs it names its folder and says so. A resource that nothing can be matched to says that too. For an app with no resource, `whorl platform` asks "where does this run?" and its box says "not said in the repo".
 
 **Zoom contract.** A node may have several parents (a helper shared by three flows); the breadcrumb follows the path taken and a "shared by 3 flows" chip switches. Edges roll up into weighted edges; findings roll up as the worst computed severity beneath a node. Async edges match only on constant topic or key strings; unresolved topics are labelled, never guessed, and a loop that closes only through an async edge is an event loop, drawn dashed. Box positions follow the rules under "Same commit, same map".
 
@@ -616,13 +616,13 @@ Goal: a layer above System that shows where everything runs, on AWS or Google Cl
 2. Resource maps for AWS and Google Cloud: which resource types are services, workers, stores, queues, schedules, secrets (names only) and ways in and out. Built, in `aws.py`, `google.py` and `registry.py` there. A module from a registry is told by its address.
 3. Join each System-layer service to its resource by image name, folder or port; let a person point out a missing match once, in `.whorl/overrides.json`. Built, in `engine/whorl_core/platform/match.py`; `whorl platform --runs <part> <app>` writes the file. An app's box on System says where it runs.
 4. Platform layer in the viewer: network frames, the fifth step in the layer stepper, zoom from a resource to its service. Built, in `draw.py` and `arrange.py` of `engine/whorl_core/platform/`. There is no frame around an account, since the files seldom name one.
-5. Platform rules from WH042 up, one per PR, with `fire` and `nofire` fixtures on both clouds. Start with a job queue on a store that evicts keys, a platform timeout shorter than the code's wait, a worker with no CPU between requests, and a setting the code reads that nothing sets.
+5. Platform rules from WH042 up, one per PR, with `fire` and `nofire` fixtures on both clouds. The first four are built (WH042 to WH045): a job queue on a store that evicts keys, a worker with no CPU between requests, a platform timeout shorter than the code's wait, and a setting the code reads that nothing sets.
 
 Gate:
 
-- [ ] On 2 real repos, one on AWS and one on Google Cloud, every deployed service is matched to its resource or says "where does this run?", and no match is wrong
+- [x] On 2 real repos, one on AWS and one on Google Cloud, every deployed service is matched to its resource or says "where does this run?", and no match is wrong (2026-12-26: `aws-containers/retail-store-sample-app`, 20 of 20 on ECS, App Runner, EKS and Compose; `GoogleCloudPlatform/gcc-creative-studio`, 5 of 5, and 3 more services that run no code of the repo ask what they run)
 - [x] State, `.tfvars` and `.env` files are never opened (test: `engine/tests/commands/test_platform_command.py`)
-- [ ] Every platform rule names a line or a documented default on both sides
+- [x] Every platform rule names a line or a documented default on both sides (test: `engine/tests/rules/test_both_sides.py`)
 
 ### Phase 5: Pictures for pull requests
 

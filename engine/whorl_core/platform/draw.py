@@ -230,6 +230,8 @@ def _box(part, match, app):
         resource["made"] = False
     if match:
         resource["why"] = match.how
+        if not match.read:
+            resource["unread"] = match.app
     elif part.sort in RUNS and can_run_app(part):
         resource["unmatched"] = True
     box = _look(part, part.name, part.about or part.sort)

@@ -272,7 +272,7 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 
 ## Status
 
-Phases 0 to 2 are built: the map works on your own TypeScript repo, from the whole system down to a line of code. Phase 3 is built for OpenTelemetry and PostgreSQL, and Datadog comes next. The first release is phases 0 to 3, for TypeScript and JavaScript.
+Phases 0 to 2 are built: the map works on your own TypeScript repo, from the whole system down to a line of code. Phase 3 is built for OpenTelemetry and PostgreSQL, and Datadog comes next. Phase 4 is built too. The first release is phases 0 to 3, for TypeScript and JavaScript.
 
 **So far:**
 

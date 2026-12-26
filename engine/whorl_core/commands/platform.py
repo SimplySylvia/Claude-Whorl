@@ -4,11 +4,13 @@ import sqlite3
 
 from ..export.graph import app_name
 from ..packages import PackagesMissing
-from ..platform.match import place_apps
+from ..platform.match import can_run_app, place_apps
+from ..platform.sorts import RUNS
 from ..platform.facts import say
 from ..platform.said import PLACE, BadOverrides, read_said, say_runs
 from ..source.files import NotARepo, repo_root
 from ..store.update import update
+from ..system.apps import apps_beside
 from ..system.draw import apps_in
 from ..system.uses import settings_texts
 from .report import count, tell
@@ -52,9 +54,10 @@ def run(args):
         db = update(root, tell).db
         texts, apps, name = settings_texts(db), apps_in(db, app_name(root)), app_name(root)
         db.close()
-        placed = place_apps(texts, apps, name, read_said(root))
+        beside = apps_beside(texts, name, apps)
+        placed = place_apps(texts, apps, name, read_said(root), beside)
         if args.runs:
-            _say(root, placed, apps, *args.runs)
+            _say(root, placed, [*apps, *beside], *args.runs)
             return 0
     except (NotARepo, PackagesMissing, BadOverrides, OSError, sqlite3.Error) as e:
         tell(e)
@@ -128,7 +131,10 @@ def _show(platform, matches):
     for part in platform.parts:
         print(f"  {part.sort:<9} {part.name} ({part.about}){'' if part.made else ', made elsewhere'}  {part.file}:{part.line}")
         if part.address in matches:
-            print(f"            is {matches[part.address].app or 'the app'}: {matches[part.address].how}")
+            match = matches[part.address]
+            print(f"            is {match.app or 'the app'}{'' if match.read else ' (not on the map)'}: {match.how}")
+        elif part.sort in RUNS and can_run_app(part):
+            print("            what does this run?")
         for container in part.containers:
             if image := say(container.image):
                 print(f"            runs {image}")

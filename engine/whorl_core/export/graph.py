@@ -22,6 +22,7 @@ from ..platform.said import read_said
 from ..source.commits import is_edited, newest_commit
 from ..store.drawings import keep_drawings, kept_drawings
 from ..system.apps import named_in
+from ..system.apps import apps_beside
 from ..system.draw import apps_in, draw_system, lead_to_tables, put_folders_in
 from ..system.places import place_boxes, read_places
 from ..system.uses import settings_texts
@@ -56,7 +57,8 @@ def build_graph(db, root, places=None, said=None):
     flows = draw_flows(db, found, work, owners(db), set(drawn))
     lead_on(functions, flows, work)
     apps = apps_in(db, name)
-    platforms = place_apps(settings_texts(db), apps, name, read_said(root) if said is None else said)
+    texts = settings_texts(db)
+    platforms = place_apps(texts, apps, name, read_said(root) if said is None else said, apps_beside(texts, name, apps))
     system, app_lists, others = draw_system(db, name, flows, work, apps, runs_on(platforms))
     ways_in, lists = draw_lists(others)
     shown = {picture["graph"]["file"] for picture in functions}
@@ -72,7 +74,7 @@ def build_graph(db, root, places=None, said=None):
         place_boxes(system, read_places(root) if places is None else places)
     flows = [picture for _, picture in flows]
     lines_of = cache(lambda file: _lines(root / file))
-    data = draw_data(db, settings_texts(db), lines_of, functions)
+    data = draw_data(db, texts, lines_of, functions)
     if system and data:
         lead_to_tables(system, data[0]["graph"]["id"])
     own = {box["repo"]["path"]: box for box in system["nodes"] if box["kind"] == "service"} if system else {}

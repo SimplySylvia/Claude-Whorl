@@ -48,10 +48,13 @@ class Match(NamedTuple):
         The app's folder, as `system.apps.App` has it.
     how : str
         Why they belong together, in words.
+    read : bool
+        False when it isn't on the map, since there is no code in it that Whorl can read.
     """
 
     app: str
     how: str
+    read: bool = True
 
 
 class Placed(NamedTuple):
@@ -70,7 +73,7 @@ class Placed(NamedTuple):
     matches: dict
 
 
-def place_apps(texts, apps, title, said=None):
+def place_apps(texts, apps, title, said=None, beside=()):
     """
     Find what a repo is deployed on, and which app each part runs.
 
@@ -84,6 +87,8 @@ def place_apps(texts, apps, title, said=None):
         The repo's name.
     said : dict of str to (str or None), optional
         What people said, from `said.read_said`.
+    beside : list of system.apps.App, optional
+        Apps that aren't on the map, from `system.apps.apps_beside`. They only get the parts that no app on the map has.
 
     Returns
     -------
@@ -91,7 +96,12 @@ def place_apps(texts, apps, title, said=None):
         In the order of `find.platforms`.
     """
     found = platforms(texts)
-    return [Placed(one, match(one, found, apps, texts, title, said)) for one in found]
+    placed = []
+    for one in found:
+        matches = match(one, found, apps, texts, title, said)
+        others = match(one, found, beside, texts, title, said) if beside else {}
+        placed.append(Placed(one, {address: known._replace(read=False) for address, known in others.items()} | matches))
+    return placed
 
 
 def runs_on(placed):

@@ -48,6 +48,10 @@ const deployed = several => ({
         id: 'platform-1#mystery', kind: 'service', label: 'mystery', pos: { x: 0, y: 1 },
         resource: { sort: 'service', about: 'ECS service', says: [], unmatched: true },
       },
+      {
+        id: 'platform-1#ledger', kind: 'service', label: 'ledger', pos: { x: 0, y: 2 },
+        resource: { sort: 'service', about: 'ECS service', says: [], why: 'the image is called ledger', unread: 'src/ledger/' },
+      },
       { id: 'platform-1#db', kind: 'db', label: 'orders', pos: { x: 1, y: 0 }, resource: { sort: 'database', about: 'RDS', says: [] } },
     ],
     edges: [{ from: 'platform-1#shop-api', to: 'platform-1#db', kind: 'call', source: 'static' }],
@@ -94,6 +98,8 @@ test('a part says what the files say, where, and which app it runs', async ({ pa
   await expect(facts).toContainText('STRIPE_KEY');
   await box(page, 'mystery').click();
   await expect(facts).toContainText('No app on this map is known to run here');
+  await box(page, 'ledger').click();
+  await expect(facts).toContainText('It runs src/ledger/, since the image is called ledger. That');
 });
 
 test('the findings of an app show on what runs it, and on nothing else', async ({ page }) => {

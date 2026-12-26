@@ -146,6 +146,38 @@ def find_apps(texts, title):
     return found
 
 
+def apps_beside(texts, title, apps):
+    """
+    Find the parts of a repo that are started or deployed by themselves, and that aren't on the map since Whorl can't read them.
+
+    Parameters
+    ----------
+    texts : dict of str to str
+        What the settings files hold, by path.
+    title : str
+        The repo's own name.
+    apps : list of App
+        The apps on the map.
+
+    Returns
+    -------
+    list of App
+        By folder: an app without TypeScript, or a folder with a Dockerfile, such as a service in Java. None that is in an app
+        on the map, or around one.
+    """
+    others = {app.folder: app for app in find_apps(texts, title)}
+    for path in sorted(texts):
+        folder, name = posixpath.split(path)
+        if folder and _place(name) == DEPLOYED["Dockerfile"] and not ASIDE.search(folder):
+            others.setdefault(f"{folder}/", _app(folder, folder.rpartition("/")[2], [name], {}, frozenset()))
+    known = [app.folder for app in apps]
+    return [
+        others[folder]
+        for folder in sorted(others)
+        if not any(one.startswith(folder) or one and folder.startswith(one) for one in known)
+    ]
+
+
 def _is_app(folder, names, said, shared):
     """
     Tell whether a folder is an app.
