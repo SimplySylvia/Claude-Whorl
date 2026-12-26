@@ -44,7 +44,7 @@ def build_graph(db, root):
     work = handed_out(db, found)
     flows = draw_flows(db, found, work, owners(db), set(drawn))
     lead_on(functions, flows, work)
-    system, app_lists, others = draw_system(db, root, name, flows, work)
+    system, app_lists, others = draw_system(db, name, flows, work)
     ways_in, lists = draw_lists(others)
     shown = {picture["graph"]["file"] for picture in functions}
     (round_in, rounds), (hub_in, middles) = draw_circles(circles(db), shown), draw_hubs(hubs(db), shown)
@@ -57,7 +57,7 @@ def build_graph(db, root):
         place_boxes(system, read_places(root))
     flows = [picture for _, picture in flows]
     pictures = [*([system] if system else []), *places, *app_lists, *lists, *flows, *rounds, *functions, *loops, *draw_machines(db, functions)]
-    files = sorted({picture["graph"]["file"] for picture in functions} | {box["file"] for one in rounds for box in one["nodes"] if "file" in box})
+    files = sorted({picture["graph"]["file"] for picture in functions} | {box["file"] for one in [*rounds, *app_lists] for box in one["nodes"] if "file" in box})
     return {
         "schema_version": 1,
         "graph_rev": revision,

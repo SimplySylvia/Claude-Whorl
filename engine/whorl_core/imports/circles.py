@@ -74,6 +74,23 @@ def circles(db):
         known = leads.setdefault(file, {}).get(to)
         if known is None or (use == "load") > (known.use == "load"):
             leads[file][to] = Step(file, to, use, line)
+    return ways_round(leads)
+
+
+def ways_round(leads):
+    """
+    List the circles in anything that leads to more of its kind.
+
+    Parameters
+    ----------
+    leads : dict of str to dict of str to Step
+        What each one leads to.
+
+    Returns
+    -------
+    list of Circle
+        As `circles` gives them.
+    """
     found = [Circle(_way(leads, group), len(group)) for group in groups(leads)]
     return sorted(found, key=lambda circle: circle.way)
 
