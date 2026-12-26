@@ -3,11 +3,9 @@
 import re
 
 from ..platform.eviction import ABOUT, BY_ITSELF, DEFAULTS
-from ..system.apps import find_apps
 from ..system.known import service_of
-from ..system.uses import find_uses, folders_of, settings_texts
 from .boxes import call_box, function_picture
-from .deployed import deployed, first_call
+from .deployed import deployed, first_call, uses_of
 from .rule import Hit, Rule
 
 LIBRARY = re.compile(r"(@nestjs/)?bull(mq)?")
@@ -40,8 +38,7 @@ def _hits(db):
     found = [(place, app, *pair) for place in deployed(db) for app in sorted({*place.runs.values()}) for pair in _risky(place, app)]
     if not found:
         return
-    texts = settings_texts(db)
-    uses = find_uses(db, folders_of(texts, find_apps(texts, "")), texts)
+    uses = uses_of(db)
     for place, app, runner, cache in found:
         call = first_call(db, uses[app].nodes, LIBRARY, MADE) if app in uses else None
         if call:

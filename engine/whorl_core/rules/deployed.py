@@ -8,7 +8,7 @@ from ..platform.match import place_apps
 from ..platform.said import said_in
 from ..source.files import SAID
 from ..system.apps import find_apps, named_in
-from ..system.uses import settings_texts
+from ..system.uses import find_uses, folders_of, settings_texts
 
 
 class Deployed(NamedTuple):
@@ -113,6 +113,24 @@ def _deployed(texts):
         Deployed(platform, {address: match.app for address, match in matches.items()}, names, picture)
         for (platform, matches), picture in zip(placed, pictures, strict=True)
     )
+
+
+def uses_of(db):
+    """
+    Find what each app reaches. It takes seconds in a large repo, so a rule asks for it when the platform alone looks wrong.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    dict of str to system.uses.Uses
+        By the app's folder.
+    """
+    texts = settings_texts(db)
+    return find_uses(db, folders_of(texts, find_apps(texts, named_in(texts.get("package.json", "")))), texts)
 
 
 def first_call(db, nodes, package, names=()):

@@ -139,7 +139,11 @@ spec:
     (one,) = platforms({"apps/api/service.yaml": code})
     (part,) = one.parts
     assert (one.by, part.sort, part.about, part.name) == ("Cloud Run", "service", "Cloud Run", "api")
-    assert [(fact.about, fact.says, fact.line) for fact in part.facts] == [("Gives up after", "60", 9), ("At least", "1", 7)]
+    assert [(fact.about, fact.says, fact.line) for fact in part.facts] == [
+        ("Gives up after", "60", 9),
+        ("At least", "1", 7),
+        ("Between requests", "no CPU, the default", 2),
+    ]
 
 
 def test_kubernetes_made_by_terraform():

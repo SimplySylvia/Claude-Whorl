@@ -8,6 +8,7 @@ from .containers import containers_of
 from .eviction import when_full
 from .facts import Fact, get, line_at, say
 from .google import GOOGLE, LEADS
+from .idle import between_requests
 from .images import sort_of_image
 from .objects import KUBERNETES
 from .registry import sort_of_module
@@ -322,6 +323,8 @@ def _part(resource, sort, leads, by_address):
             facts.append(Fact(about, said, *line_at(config, way)))
     if sort.sort == "cache" and (full := when_full(resource.type, config, by_address)):
         facts.append(full)
+    if sort.sort in RUNS and (still := between_requests(resource.type, config)):
+        facts.append(still)
     behind = [
         by_address[other] for other, _ in leads.get(resource.address, ()) if by_address[other].type == "aws_ecs_task_definition"
     ]
