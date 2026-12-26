@@ -72,12 +72,33 @@ def read_settings(root):
     BadSettings
         When the file can't be read, or names something that doesn't exist.
     """
+    return choices(read_file(root))
+
+
+def read_file(root):
+    """
+    Read the settings file of a repo as it is.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    dict
+        What it holds. Nothing when there is none.
+
+    Raises
+    ------
+    BadSettings
+        When the file can't be read.
+    """
     place = root / PLACE
     try:
-        said = tomllib.loads(place.read_text(encoding="utf-8")) if place.exists() else {}
+        return tomllib.loads(place.read_text(encoding="utf-8")) if place.exists() else {}
     except (tomllib.TOMLDecodeError, UnicodeDecodeError) as e:
         raise BadSettings(f"{PLACE} can't be read: {e}") from e
-    return choices(said)
 
 
 def choices(said):
@@ -99,7 +120,7 @@ def choices(said):
     BadSettings
         When it names a rule, a word or a setting that doesn't exist. A typing mistake would else go unnoticed.
     """
-    _known(said, ("skip", "rules"), "")
+    _known(said, ("skip", "rules", "history"), "")
     everywhere, rules = _patterns(said, ""), said.get("rules", {})
     if not isinstance(rules, dict):
         raise BadSettings(f"{PLACE}: rules must be a section, [rules]")
