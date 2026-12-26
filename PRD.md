@@ -642,7 +642,7 @@ Gate:
 - [ ] On a test repo, a PR that changes a retry loop gets one before-and-after PNG in its description, a rename gets none, and drawing the same two commits twice gives a byte-identical PNG
 - [ ] A PR that sends a request somewhere new gets a picture of the new path in its description
 
-What the scripts do of both is tested, on the branches that the evals use too: which change is listed first, that a rename lists nothing, and that two runs give the same bytes. The boxes stay open until the three evals of `pr-diagram` have passed and one PNG was uploaded to a real pull request, since both need a signed-in computer.
+What the scripts do of both is tested, on the branches that the evals use too: which change is listed first, that a rename lists nothing, and that two runs give the same bytes. The three evals of `pr-diagram` passed on 26 December 2026. The boxes stay open until one PNG was uploaded to a real pull request, with the first change that is worth a picture.
 
 ### Phase 6: State machines and breadth
 
@@ -704,7 +704,7 @@ On real repos the bars were tried on 26 December 2026. Of 200 commits each of Fa
 - Express, Next.js and BullMQ as the first entry-point detectors.
 - Haiku for flow labels; Datadog first, ahead of OTel.
 - State candidate threshold 5; the 24 h runtime window; latency budgets per route in `config.toml` (built: `[budgets]`; without one, nothing is called slow).
-- How Python dependencies install on a user's machine: on first use, pinned and checked by hash, with pip or else `uv`, into `${CLAUDE_PLUGIN_DATA}`. Built in Phase 1, step 1; not yet tried on Windows.
+- How Python dependencies install on a user's machine: on first use, pinned and checked by hash, with pip or else `uv`, into `${CLAUDE_PLUGIN_DATA}`. Built in Phase 1, step 1; tried on Windows with Git Bash and Python 3.14 on 26 December 2026.
 
 ### Open questions
 

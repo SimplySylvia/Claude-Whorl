@@ -36,6 +36,13 @@ def test_it_lists_what_changed(changed, capsys):
     assert lines[1].endswith("Whorl finds something else in it") and len(lines) == 3
 
 
+def test_without_a_branch_it_takes_the_main_one(changed, git, capsys):
+    git("branch", "-M", "work")
+    assert main(["draw"]) == 1 and "no branch called main or master" in capsys.readouterr().err
+    git("branch", "main", "HEAD~1")
+    assert main(["draw"]) == 0 and "capture()" in capsys.readouterr().out
+
+
 def test_the_same_commits_give_the_same_file(changed, capsys):
     assert main(["draw", "pay.ts:3", "--compare", "HEAD~1", "--png"]) == 0
     said = capsys.readouterr().out.splitlines()

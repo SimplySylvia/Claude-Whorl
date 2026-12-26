@@ -61,6 +61,34 @@ def is_midway(root):
     return any((root / path).exists() for path in paths)
 
 
+def main_branch(root):
+    """
+    Find the branch that others go into.
+
+    Parameters
+    ----------
+    root : pathlib.Path
+        The top of the repo.
+
+    Returns
+    -------
+    str
+        The one that the server named when the repo was cloned, else ``main`` or ``master``, from the server if it is there.
+
+    Raises
+    ------
+    source.files.NotARepo
+        When the repo has none of them.
+    """
+    for name in ("origin/HEAD", "origin/main", "origin/master", "main", "master"):
+        try:
+            ask_git(root, "rev-parse", "--verify", "--quiet", f"{name}^{{commit}}")
+            return name
+        except NotARepo:
+            continue
+    raise NotARepo("no branch called main or master. Name the one that this branch goes into, with --compare")
+
+
 def describe(root, commit, before=None):
     """
     Say what a commit is, for the page.
