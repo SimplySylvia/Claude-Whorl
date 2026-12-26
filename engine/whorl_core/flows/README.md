@@ -4,6 +4,7 @@
 | --- | --- |
 | [`make.py`](make.py) | Draws every flow of a repo: one for each entry that [`entries/`](../entries/) finds |
 | [`replies.py`](replies.py) | Notes, while a file is read, where a function answers, redirects or gives up, and on what condition |
+| [`python.py`](python.py) | The same for Python: FastAPI, Flask, Django and Django REST framework |
 | [`effects.py`](effects.py) | Says which calls reach out of the app: a database, a network, a queue, an event |
 | [`steps.py`](steps.py) | Chooses the steps of a flow that matter |
 | [`draw.py`](draw.py) | Draws one flow |
@@ -30,6 +31,9 @@ also when the code only returns a value.
 
 **How a reply is known:** by the usual names, such as `res`, `reply`, `c` and `Response`, and by `throw`. There are no types to go by. A
 handler that ends in `return notFound()` answers if that function does.
+
+**Python code** often waits without an `await`. A call that is known for it counts as waited for: `requests`, `stripe`, a session or a cursor of a
+database, and everything on `Order.objects`. The list is in [`../facts/python/syntax.py`](../facts/python/syntax.py).
 
 **What is left out:** what runs only when something fails, except the reply; an answer sent by a function that a variable holds, such as
 `if (error) return error()`; an error that is thrown again with `throw error`; which of two branches a step is in. A way in that chooses from many functions,
