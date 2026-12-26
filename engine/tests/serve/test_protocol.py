@@ -72,7 +72,7 @@ def test_a_client_that_never_starts_is_answered_too(say):
 
 def test_every_tool_says_what_it_takes_and_whether_it_writes(say):
     tools = say("tools/list")["result"]["tools"]
-    assert [tool["name"] for tool in tools] == ["whorl_context", "callers", "impact", "path", "findings", "excerpt", "query", "unnamed", *WRITERS]
+    assert [tool["name"] for tool in tools] == ["whorl_context", "callers", "impact", "path", "findings", "excerpt", "query", "draw", "unnamed", *WRITERS]
     for tool in tools:
         assert tool["annotations"]["readOnlyHint"] is (tool["name"] not in WRITERS)
         assert set(tool["inputSchema"]["required"]) <= set(tool["inputSchema"]["properties"])

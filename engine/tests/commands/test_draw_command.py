@@ -32,7 +32,8 @@ def changed(git, commit, monkeypatch):
 def test_it_lists_what_changed(changed, capsys):
     assert main(["draw", "--compare", "HEAD~1"]) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert "src/pay.ts:3" in lines[1] and "capture()" in lines[2] and len(lines) == 3
+    assert lines[0].startswith("Worth a picture since") and "src/pay.ts:3" in lines[1] and "capture()" in lines[2]
+    assert lines[1].endswith("Whorl finds something else in it") and len(lines) == 3
 
 
 def test_the_same_commits_give_the_same_file(changed, capsys):
