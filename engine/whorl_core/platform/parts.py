@@ -61,6 +61,8 @@ class Part(NamedTuple):
         For how many it stands: an int, or `values.Unknown`.
     config : values.Config
         All its settings.
+    task : values.Config or None
+        For an ECS service, the settings of the task that it runs.
     """
 
     address: str
@@ -75,6 +77,7 @@ class Part(NamedTuple):
     made: bool
     copies: object
     config: Config
+    task: Config | None = None
 
 
 class Wire(NamedTuple):
@@ -344,6 +347,7 @@ def _part(resource, sort, leads, by_address):
         resource.made,
         resource.copies,
         config,
+        None if inside is config else inside,
     )
 
 

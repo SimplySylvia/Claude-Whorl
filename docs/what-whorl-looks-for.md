@@ -56,6 +56,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH042](#wh042) | Job queue on a store that removes keys when full | Medium |
 | [WH043](#wh043) | Worker that stands still between requests | High |
 | [WH044](#wh044) | Platform that gives up before the code does | Medium |
+| [WH045](#wh045) | Setting that the code reads and nothing sets | Medium |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -838,6 +839,38 @@ resource "aws_lambda_function" "rates" {
 
 **Left alone:** behind a load balancer or on Cloud Run, a wait that no request waits for. Also a setting whose value isn't known, and a `timeout` on a
 call that doesn't lead to a package for requests, since it may mean something else.
+
+<a id="wh045"></a>
+
+### WH045: Setting that the code reads and nothing sets
+
+The code reads a setting from `process.env` and counts on it, and the files that deploy the app never give it. It is undefined there, so the app
+may ask `https://undefined/today`. Whorl also says so when the code only hands the setting on, but the platform has one that is spelled nearly
+the same.
+
+```ts
+// an app, and what it runs on
+// file: fares/package.json
+{ "name": "fares", "scripts": { "start": "node main.js" }, "dependencies": { "express": "^5.0.0" } }
+// file: fares/Dockerfile
+FROM node:22
+// file: fares/main.ts
+export async function handler() {
+  const answer = await fetch(`https://${process.env.FARES_HOST}/${process.env.CURRENCY || 'EUR'}`)
+  return answer.json()
+}
+// file: fares/main.tf
+resource "aws_lambda_function" "fares" {
+  function_name = "fares"
+  image_uri     = "acme/fares:1"
+  environment {
+    variables = { CURRENCY = "USD" }
+  }
+}
+```
+
+**Left alone:** a setting with a fallback, or one that the code looks at first, also when it then refuses the request. One that a Dockerfile or a secret gives. Those that a cloud sets
+itself, such as `PORT` and `AWS_REGION`. And a whole app when some of its settings come from an `.env` file or a list that isn't in the files.
 
 ## Code that does nothing
 
