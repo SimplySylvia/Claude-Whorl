@@ -318,3 +318,21 @@ test('a finding shows what production says about it, with the trace it was seen 
   await expect(page.locator('.rtev [data-play]')).toHaveCount(0);
   await expect(page.locator('#detail .claude')).toHaveCount(0); // nothing explained it yet
 });
+
+test('the slowest trace of a repo of your own plays from the box it is shown with', async ({ page }) => {
+  const step = (name, more) => ({ service: 'web', name, start_ms: 0, duration_ms: 10, error: false, depth: 0, ...more });
+  const runtime = {
+    source: 'OpenTelemetry', window: '24 h', edges: [], metrics: [{ node: 'system#web', p95_ms: 22, calls_per_s: 4, error_pct: 0, trace: 'lp-a' }],
+    traces: [{ id: '', graph: 'lp-a', title: 'GET /', when: 'today', total_ms: 40, spans: [step('GET /', { node: 'lp-a#head' })] }],
+  };
+  const steps = [{ node: 'lp-a#head', at_ms: 0, text: 'web: GET / takes 40 ms in all.' }, { node: 'lp-a#body', from: 'lp-a#head', at_ms: 9, text: 'Done.' }];
+  const playthroughs = [{ id: 'lp-a', title: 'GET /', source: 'The slowest time in 24 h', starts_for: ['lp-a'], steps }];
+  await openMap(page, { ...TINY, graph: { ...TINY.graph, runtime, playthroughs } });
+  await box(page, 'web').click();
+  await page.getByRole('button', { name: '▶ Play through' }).click();
+  await expect(page.locator('#pTxt')).toHaveText('web: GET / takes 40 ms in all.');
+  await expect(page.locator('#pSel')).toHaveText('GET /');
+  await expect.poll(() => where(page)).toMatchObject({ cur: 'lp-a' });
+  await page.getByRole('button', { name: 'Next step' }).click();
+  await expect(page.locator('#pStep')).toHaveText('2 / 2');
+});

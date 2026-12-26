@@ -43,6 +43,9 @@ export function playOpen(k) {
   closeMenus();
   k = k || PLAYFOR(S.cur);
   if (!PLAY[k]) return toast('This map has nothing to play through yet.');
+  $('pSel').innerHTML = Object.entries(PLAY)
+    .map(([id, v]) => `<option value="${esc(id)}">${esc(v.title)}</option>`)
+    .join('');
   S.play = { k, i: -1, on: false, speed: 1 };
   S.selNode = null;
   app.classList.add('playing');
@@ -228,9 +231,7 @@ export function initPlayer() {
     d.setAttribute('role', 'region');
     d.setAttribute('aria-label', 'Play through');
     d.innerHTML = `<div class="pcap"><span class="pstep" id="pStep"></span><span class="ptxt" id="pTxt" aria-live="off"></span><span id="pSm"></span></div>
- <div class="prow"><select id="pSel" aria-label="Scenario">${Object.entries(PLAY)
-   .map(([k, v]) => `<option value="${k}">${esc(v.title)}</option>`)
-   .join('')}</select>
+ <div class="prow"><select id="pSel" aria-label="Scenario"></select>
  <button class="hb sm" id="pFirst" aria-label="First step" title="First step (Home)">⏮</button><button class="hb sm" id="pPrev" aria-label="Previous step" title="Previous step (←)">‹</button><button class="hb pp" id="pPlay" aria-label="Play" title="Play or pause (Space)">▶</button><button class="hb sm" id="pNext" aria-label="Next step" title="Next step (→)">›</button><button class="hb sm" id="pLast" aria-label="Last step" title="Last step (End)">⏭</button>
  <div class="ptrack"><div class="pticks" id="pTicks" aria-hidden="true"></div><input type="range" id="pRange" min="0" max="1" step="1" value="0" aria-label="Step"></div>
  <span class="ptime" id="pTime"></span><button class="hb sm spd" id="pSpeed" aria-label="Speed" title="Speed">1×</button><button class="hb sm" id="pX" aria-label="Close player" title="Close (Esc)">×</button></div>

@@ -15,6 +15,7 @@ import { layout } from '../shell/frame.js';
 import { indexBoxes } from '../shell/palette.js';
 import { drawTimeline } from '../shell/timeline.js';
 import { stay } from './follow.js';
+import { playClose } from './play.js';
 
 /** Where `whorl history` keeps its scripts, seen from the page. */
 const FOLDER = '../history';
@@ -169,6 +170,7 @@ async function show(at) {
     isSame = !S.marks[olderAt] || (!isComparing && S.marks[olderAt].same);
   const now = at ? await tablesAt(at) : live,
     older = olderAt && !isSame ? await tablesAt(olderAt).catch(e => (isComparing ? Promise.reject(e) : null)) : null;
+  if (S.play) playClose(); // its steps are boxes of the map that goes
   const from = S.past?.at ?? 0,
     before = showMap(now);
   // A finding that a person dealt with on this page is still dealt with on the way back.

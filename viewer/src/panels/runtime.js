@@ -2,7 +2,7 @@
 
 import { esc } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
-import { MEASURED, PLAYFOR, RTEV, SAMPLE, SEEN, TRACES } from '../data/index.js';
+import { MEASURED, PLAY, PLAYFOR, RTEV, SAMPLE, SEEN, TRACES } from '../data/index.js';
 
 /** What the sample plays for each of its findings. The others play the declined payment. */
 const SAMPLE_PLAYS = { 'wh-2b77': 'replay', 'wh-e612': 'cart', 'wh-c3e8': 'approved', 'wh-d202': 'approved' };
@@ -50,6 +50,7 @@ export function spark(seed, hot) {
  */
 export function waterfall(trace, here) {
   const { id, title, total, when, spans } = trace,
+    play = SAMPLE ? 'declined' : PLAY[trace.flow] && trace.flow,
     row = ([svc, name, st, dur, node, err, depth, times]) => {
       const text = `<span class="wfl" style="padding-left:${depth * 10}px"><small>${esc(svc)}</small> ${times ? `<b>${times}×</b> ` : ''}${esc(name)}</span>`,
         bar = `<span class="wft"><span class="wfb${err ? ' e' : ''}" style="left:${Math.min(99, (st / total) * 100).toFixed(2)}%;width:${Math.min(100, Math.max(0.8, (dur / total) * 100)).toFixed(2)}%"></span></span>`,
@@ -59,7 +60,7 @@ export function waterfall(trace, here) {
     };
   return `<div class="wf"><div class="wfh"><b>${esc(title)}</b><span class="meta">${id ? `trace ${esc(id)} · ` : ''}${formatMs(total)} · ${esc(when)}</span></div>
  ${spans.map(row).join('')}
- ${SAMPLE ? '<div class="acts"><button class="go2" data-play="declined">▶ Play this trace on the map</button><button class="go2" data-copy="ddq">Copy Datadog query</button></div>' : ''}</div>`;
+ ${play ? `<div class="acts"><button class="go2" data-play="${esc(play)}">▶ Play this trace on the map</button>${SAMPLE ? '<button class="go2" data-copy="ddq">Copy Datadog query</button>' : ''}</div>` : ''}</div>`;
 }
 
 /**
@@ -79,6 +80,6 @@ export function runtimeEvidence(f) {
   const ev = SEEN[f.id] ?? (RTEV[f.id] && { says: RTEV[f.id], seen: true });
   if (!ev) return '';
   const trace = f.id === 'wh-7f3a' ? TRACES[0] : ev.flow && TRACES.find(t => t.flow === ev.flow),
-    play = !trace && PLAYFOR(f.stack[f.stack.length - 1][0]) && (SAMPLE_PLAYS[f.id] ?? 'declined');
+    play = SAMPLE && !trace && PLAYFOR(f.stack[f.stack.length - 1][0]) && (SAMPLE_PLAYS[f.id] ?? 'declined');
   return `<div class="fact${ev.seen ? ' rtev' : ''}"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span>${ev.seen ? '<span class="pill ver-ok">seen in production</span>' : ''}</div><ul class="why">${ev.says.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${trace ? waterfall(trace, ev.step) : ''}${play ? `<div class="acts"><button class="go2" data-play="${play}">▶ Play it through</button></div>` : ''}</div>`;
 }

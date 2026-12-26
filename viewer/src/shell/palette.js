@@ -26,8 +26,15 @@ import { tour } from './tour.js';
 import { toggleWireMenu } from './wire-menu.js';
 import { zoomTo, zoomToSelection } from './zoom.js';
 
-/** Every command: its name, its shortcut and what it does. */
-const COMMANDS = [
+/**
+ * List every command. The play-throughs among them change with the map.
+ *
+ * Returns
+ * -------
+ * Array<Array>
+ *     The name, the shortcut and what it does, of each.
+ */
+const commands = () => [
   [
     'Zoom to fit',
     '⇧1',
@@ -141,7 +148,7 @@ function paletteItems(q) {
     s: `${f.rule} · ${f.file} · ${status(f)}`,
     sv: severityOf(f).s,
   }));
-  const cs = COMMANDS.map(c => ({ k: 'Command', t: c[0], s: '', kb: c[1], run: c[2] }));
+  const cs = commands().map(c => ({ k: 'Command', t: c[0], s: '', kb: c[1], run: c[2] }));
   if (!q)
     return [
       { h: 'Open findings' },
