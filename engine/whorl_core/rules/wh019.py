@@ -258,7 +258,8 @@ def _hit(db, way):
         when = "Each time the work fails" if send.fails else "Each time"
         starts = "which starts this work again" if step == len(way) else "which starts the next step"
         why.append(f"{when}, {send.name} ({send.file}:{send.line}) hands on {what}, {starts}.")
-        marks.append({"file": send.file, "line": send.line, "kind": "cause", "step": step, "note": f"hands on {what}"})
+        marks.append({"file": send.file, "line": send.line, "kind": "cause", "note": f"hands on {what}"})
+    marks[0]["step"] = 1  # the only one on the path: the picture shows one function
     why.append("Whorl saw no count, no pause and no condition on the way that could end it.")
     after = "after an error, " if first.fails else ""
     path = [(call_box(picture, first.line)["id"], f"{after}{first.name} hands on {first.to} (L{first.line})")]
