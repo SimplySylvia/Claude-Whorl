@@ -114,9 +114,9 @@ def _hits(db):
             "Nothing in the function makes the others wait or gives them an older answer.",
         ]
         marks = [
-            {"line": look, "kind": "span", "step": 1, "note": "finds nothing"},
+            {"line": look, "kind": "effect", "step": 1, "note": "finds nothing"},
             {"line": line, "kind": "cause", "step": 2, "note": "every request that found nothing asks this"},
-            {"line": write, "kind": "span", "step": 3, "note": "only now the others can find it"},
+            {"line": write, "kind": "effect", "step": 3, "note": "only now the others can find it"},
         ]
         yield Hit(picture, path, why, marks, "med")
 
