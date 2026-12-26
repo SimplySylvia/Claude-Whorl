@@ -5,7 +5,7 @@ import sqlite3
 from ..export.graph import app_name
 from ..packages import PackagesMissing
 from ..platform.match import place_apps
-from ..platform.parts import say
+from ..platform.facts import say
 from ..platform.said import PLACE, BadOverrides, read_said, say_runs
 from ..source.files import NotARepo, repo_root
 from ..store.update import update

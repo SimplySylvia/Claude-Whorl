@@ -4,9 +4,9 @@ import posixpath
 import re
 from typing import NamedTuple
 
+from .facts import say
 from .find import ENVIRONMENTS, platforms
 from .images import sort_of_image
-from .parts import say
 from .sorts import RUNS
 
 USUAL_PORTS = {80, 443, 3000, 5000, 8000, 8080}

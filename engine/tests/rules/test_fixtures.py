@@ -82,9 +82,11 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(git, found, rule):
     for finding in result["findings"]:
         assert any(mark["kind"] == "cause" for mark in finding["marks"])
         kinds = [stop["graph"].partition("-")[0] for stop in finding["stack"]]
-        if kinds in (["imports"], ["apps"]):
+        if kinds in (["imports"], ["apps"], ["platform", "fn"]):
             boxes = {box["id"] for box in build_graph(db, git.root)["nodes"]}
-            assert set(finding["stack"][0]["nodes"]) == {step["node"] for step in finding["path"]} <= boxes
+            assert (
+                {node for stop in finding["stack"] for node in stop["nodes"]} == {step["node"] for step in finding["path"]} <= boxes
+            )
             continue
         assert kinds in (["fn", "lp"], ["fn"])
         for stop in finding["stack"]:
@@ -96,9 +98,14 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(git, found, rule):
 
 def test_an_id_stays_when_code_moves_and_changes_with_the_loop(found):
     loop = "export function f() { while (true) { step() } }"
-    ids = [found({"a.ts": code})[1]["findings"][0]["id"] for code in (
-        loop, f"// moved\n\n{loop}\nexport function g() {{}}", loop.replace("step()", "leap()"),
-    )]
+    ids = [
+        found({"a.ts": code})[1]["findings"][0]["id"]
+        for code in (
+            loop,
+            f"// moved\n\n{loop}\nexport function g() {{}}",
+            loop.replace("step()", "leap()"),
+        )
+    ]
     assert ids[0] == ids[1] != ids[2]
 
 
@@ -106,7 +113,9 @@ def test_a_finding_in_a_test_is_less_serious(found):
     loop = "export function f() { while (true) { step() } }"
     _, result = found({"src/a.ts": loop, "src/a.test.ts": loop, "src/contest/a.ts": loop})
     assert {finding["at"]: finding["severity"] for finding in result["findings"]} == {
-        "src/a.ts:1": "high", "src/a.test.ts:1": "med", "src/contest/a.ts:1": "high",
+        "src/a.ts:1": "high",
+        "src/a.test.ts:1": "med",
+        "src/contest/a.ts:1": "high",
     }
 
 
@@ -120,6 +129,7 @@ def test_a_dismissed_finding_still_fits_the_format(found):
 
 def test_an_id_of_a_small_part_of_a_function_follows_only_that_part(found, monkeypatch):
     """Two hits on the same code in one function still get ids of their own."""
+
     def hits(db):
         """
         Hit every call to ``bad``.

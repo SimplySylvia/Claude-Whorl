@@ -11,7 +11,8 @@ class Hit(NamedTuple):
     Attributes
     ----------
     picture : dict
-        The picture of the loop or the function it is about, from `layout.loop.draw_loop` or `layout.function.draw_function`.
+        The picture of the loop or the function it is about, from `layout.loop.draw_loop` or `layout.function.draw_function`,
+        or one of those that show several files.
     path : list of tuple of (str, str)
         The boxes that show the problem, in order, each with what happens there.
     why : list of str
@@ -23,6 +24,8 @@ class Hit(NamedTuple):
     code : str
         A hash of the code it is about, for a hit on a small part of a function. The finding is then the same one until that
         part changes. By default, it is until the loop or the function does.
+    code_in : dict or None
+        For a hit on a picture that shows no code: the picture of the function where the code is. The path can go over both.
     """
 
     picture: dict
@@ -31,6 +34,7 @@ class Hit(NamedTuple):
     marks: list
     confidence: str = "high"
     code: str = ""
+    code_in: dict | None = None
 
 
 class Rule(NamedTuple):

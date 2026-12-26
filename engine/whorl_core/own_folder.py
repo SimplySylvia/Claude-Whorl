@@ -4,6 +4,10 @@
 IGNORED = "graph.db*\ngraph.json\nfindings.json\nview/\nhistory/\ndiagrams/\ningest.log\n"
 
 
+class BadSettings(Exception):
+    """The settings can't be used. The message says what is wrong, for the person to read."""
+
+
 def make_own_folder(folder):
     """
     Make the folder, with a ``.gitignore`` for the files that aren't for committing.

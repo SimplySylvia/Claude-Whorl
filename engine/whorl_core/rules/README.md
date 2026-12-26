@@ -8,6 +8,7 @@
 | [`dismissed.py`](dismissed.py) | Keeps what people say about findings that are wrong or meant |
 | [`switch.py`](switch.py) | Turns a rule on or off in that file |
 | [`rule.py`](rule.py) | What a rule is, and what it says when it fires |
+| [`deployed.py`](deployed.py) | What the rules about the platform have in common: which app runs where, and where it calls a package |
 | [`clues.py`](clues.py) | Gets back what a rule saw while the code was read |
 | [`severity.py`](severity.py) | How serious a finding is |
 | [`boxes.py`](boxes.py) | Finds the picture and the box that a line is drawn in |
@@ -56,6 +57,7 @@
 | [`wh034.py`](wh034.py) | A status that its type doesn't have, or that is spelled in two ways |
 | [`wh036.py`](wh036.py) | A branch that gives a value for most of a type's statuses, and none for the rest |
 | [`wh037.py`](wh037.py) | A status whose type is only a text |
+| [`wh042.py`](wh042.py) | A job queue in a Redis that removes keys when it is full |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.

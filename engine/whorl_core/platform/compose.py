@@ -4,9 +4,11 @@ import posixpath
 import re
 
 from .containers import Container, Setting
+from .eviction import in_command
+from .facts import Fact, get, say
 from .hosts import asked_by, wires_from
 from .images import sort_of_image, version_of
-from .parts import Fact, Part, get, say
+from .parts import Part
 from .sorts import Sort
 from .values import Config, Text, Unknown, join
 from .yaml_text import read_yaml
@@ -325,6 +327,8 @@ def _part(path, name, one, ends):
         facts.append(Fact("Copies", str(copies), *deploy.lines["replicas"]))
     settings, whole = _settings(one)
     command = _filled(one["command"]) if isinstance(one.get("command"), str) else one.get("command")
+    if sort.sort == "cache" and (full := in_command(command, one.lines.get("command", one.at))):
+        facts.append(full)
     container = Container(
         name, image, _ports(one), settings, command, whole, _built(_said_in(one, "build", path), one.get("build"))
     )

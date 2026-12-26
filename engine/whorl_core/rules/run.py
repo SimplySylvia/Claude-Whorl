@@ -5,6 +5,7 @@ import json
 from collections import Counter
 
 from ..layout.function import draw_function
+from ..mapfile.graph_links import picture_of
 from .dismissed import REASONS
 from .registry import RULES
 from .severity import reach_of, severity
@@ -100,12 +101,13 @@ def _said(db, finding, dismissed):
         said = dismissed[finding["id"]]
         return {"reason": REASONS[said["reason"]], "note": said["note"], "by": said["by"]}
     first = _code(db, finding["stack"][-1]["graph"])[0]
-    lines = {first, *(mark["line"] for mark in finding["marks"] if mark["kind"] == "cause")}
-    file = finding["marks"][0]["file"]
-    notes = db.execute("SELECT first_line, last_line, rules, reason FROM notes WHERE file = ? ORDER BY first_line", (file,))
-    for start, end, rules, reason in notes:
-        if reason and finding["rule"] in json.loads(rules) and lines & {start, end + 1}:
-            return {"reason": "Ignored in the code", "note": reason, "by": f"a comment on line {start}"}
+    causes = [(mark["file"], mark["line"]) for mark in finding["marks"] if mark["kind"] == "cause"]
+    for file in dict.fromkeys(file for file, _ in causes):
+        lines = {first, *(line for other, line in causes if other == file)}
+        notes = db.execute("SELECT first_line, last_line, rules, reason FROM notes WHERE file = ? ORDER BY first_line", (file,))
+        for start, end, rules, reason in notes:
+            if reason and finding["rule"] in json.loads(rules) and lines & {start, end + 1}:
+                return {"reason": "Ignored in the code", "note": reason, "by": f"a comment on line {start}"}
     return None
 
 
@@ -234,11 +236,14 @@ def _stack(db, hit):
     Returns
     -------
     list of dict
-        For a loop, its box on its function's picture and then the boxes on its own. For any other picture, the boxes of the path.
+        For a loop, its box on its function's picture and then the boxes on its own. For any other picture, the boxes of the path,
+        and the same for the function's when the hit has one.
     """
     here = hit.picture["graph"]["id"]
     if not here.startswith("lp-"):
-        return [{"graph": here, "nodes": list(dict.fromkeys(node for node, _ in hit.path))}]
+        pictures = [here, *([hit.code_in["graph"]["id"]] if hit.code_in else [])]
+        lit = {name: list(dict.fromkeys(node for node, _ in hit.path if picture_of(node) == name)) for name in pictures}
+        return [{"graph": name, "nodes": nodes} for name, nodes in lit.items()]
     home = hit.picture["graph"]["code_of"]
     function = draw_function(db, home.removeprefix("fn-"))
     links = {here, f"{here}#head"}

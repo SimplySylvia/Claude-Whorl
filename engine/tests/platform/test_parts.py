@@ -3,7 +3,7 @@
 import pytest
 
 from whorl_core.platform.find import platforms
-from whorl_core.platform.parts import say
+from whorl_core.platform.facts import say
 
 SHOP = """
   resource "aws_lb" "front" {
@@ -104,7 +104,7 @@ def test_facts_have_their_line():
     """Each fact says where it is written."""
     parts, _ = read(SHOP)
     assert [(fact.about, fact.says, fact.line) for fact in parts["front"].facts] == [("Gives up after", "60", 4)]
-    assert [fact.about for fact in parts["jobs"].facts] == ["Engine", "Size"]
+    assert [fact.about for fact in parts["jobs"].facts] == ["Engine", "Size", "When full"]
 
 
 def test_a_shop_on_google_cloud():

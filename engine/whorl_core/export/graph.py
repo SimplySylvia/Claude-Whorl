@@ -1,6 +1,5 @@
 """Put every folder, file, function, loop and line of code of a map into one graph.json."""
 
-import json
 from functools import cache
 
 from ..data.draw import draw_data
@@ -22,6 +21,7 @@ from ..platform.match import place_apps, runs_on
 from ..platform.said import read_said
 from ..source.commits import is_edited, newest_commit
 from ..store.drawings import keep_drawings, kept_drawings
+from ..system.apps import named_in
 from ..system.draw import apps_in, draw_system, lead_to_tables, put_folders_in
 from ..system.places import place_boxes, read_places
 from ..system.uses import settings_texts
@@ -142,12 +142,10 @@ def app_name(root):
         and when it is only ``root``, the folder's name.
     """
     try:
-        name = json.loads((root / "package.json").read_text(encoding="utf-8")).get("name")
-    except (OSError, ValueError, AttributeError):
-        name = None
-    if not name or not isinstance(name, str) or name == "root":
-        return root.name
-    return name.removeprefix("@").removesuffix("/root") if name.endswith("/root") else name
+        text = (root / "package.json").read_text(encoding="utf-8")
+    except (OSError, ValueError):
+        text = ""
+    return named_in(text) or root.name
 
 
 def _functions(db, loops, revision):

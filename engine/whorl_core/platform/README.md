@@ -13,6 +13,8 @@
 | [`registry.py`](registry.py) | What a module makes whose files aren't in the repo, by its address |
 | [`containers.py`](containers.py) | What runs on a part: its image, ports and settings |
 | [`objects.py`](objects.py) | Which Kubernetes objects have a box when Terraform makes them |
+| [`facts.py`](facts.py) | What is told about a part, and how a value is found with its line |
+| [`eviction.py`](eviction.py) | What a cache does when it is full |
 | [`parts.py`](parts.py) | Turns resources into parts, and follows what leads where to join them |
 | [`yaml_text.py`](yaml_text.py) | Reads YAML into settings that know their lines |
 | [`images.py`](images.py) | What an image is that many apps use, such as `postgres` |

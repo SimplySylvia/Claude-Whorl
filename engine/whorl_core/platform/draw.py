@@ -4,8 +4,8 @@ from ..layout.folders import counted
 from ..layout.words import Ids
 from ..store.ids import place_id
 from .arrange import arrange, frames, put_started_last, zone_of
+from .facts import say
 from .match import can_run_app
-from .parts import say
 from .sorts import RUNS, STORES, WORK
 from .values import Unknown
 
@@ -124,6 +124,30 @@ def _draw(platform, matches, apps):
     kinds = {key: parts[0].sort for key, parts in groups.items()}
     edges = [_wire(names[start], names[end], how, kinds[start], kinds[end]) for (start, end), how in sorted(wires.items())]
     return {"graph": graph, "nodes": nodes, "edges": edges}
+
+
+def box_of(picture, part):
+    """
+    Find the box of a part.
+
+    Parameters
+    ----------
+    picture : dict
+        The picture of its platform.
+    part : parts.Part
+        The part.
+
+    Returns
+    -------
+    str
+        The box's id. It can stand for other parts too.
+    """
+    line = f"{part.file}:{part.line}"
+    for box in picture["nodes"]:
+        about = box["resource"]
+        if about.get("address") == part.address or {"name": part.name, "at": line} in about.get("all", ()):
+            return box["id"]
+    raise KeyError(part.address)
 
 
 def _common_start(names):

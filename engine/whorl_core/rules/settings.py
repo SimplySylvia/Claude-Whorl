@@ -4,6 +4,7 @@ import re
 import tomllib
 from typing import NamedTuple
 
+from ..own_folder import BadSettings
 from .registry import RULES
 from .severity import LEVELS
 
@@ -12,10 +13,6 @@ PLACE = ".whorl/config.toml"
 
 WORDS = ("off", "on", *LEVELS)
 """What a rule can be set to. ``on`` keeps the rule's own level."""
-
-
-class BadSettings(Exception):
-    """The settings can't be used. The message says what is wrong, for the person to read."""
 
 
 class Choice(NamedTuple):

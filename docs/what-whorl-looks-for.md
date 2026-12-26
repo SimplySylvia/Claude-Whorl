@@ -52,6 +52,8 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH034](#wh034) | Status that its type doesn't have | High |
 | [WH036](#wh036) | Branch that forgets a status | Medium |
 | [WH037](#wh037) | Status that can be any text | Low |
+| **Where the app runs** | | |
+| [WH042](#wh042) | Job queue on a store that removes keys when full | Medium |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -731,6 +733,48 @@ export function mayStop(job: Job) {
 
 **Left alone:** a field whose name doesn't say that it holds a status, a kind or a mode, one that only one function looks at, and one that the
 code also sets to something other than a fixed text.
+
+## Where the app runs
+
+These look at the code and at the files that deploy it, so a finding has a line in both. They need to know which app each part runs, which
+`whorl platform` lists.
+
+<a id="wh042"></a>
+
+### WH042: Job queue on a store that removes keys when full
+
+BullMQ and Bull keep their jobs as keys in Redis. A Redis that is full either refuses new keys or removes old ones, as its `maxmemory-policy` says.
+With `allkeys-…`, a waiting job can be removed and nothing says so. With `volatile-…`, the mark of a job that is being done can be, and then
+the job runs twice. ElastiCache and Memorystore come with `volatile-lru`, so the finding is there when no file says anything, and links to
+where the cloud writes that down.
+
+```ts
+// an app, and what it runs on
+// file: mail/package.json
+{ "name": "mail", "scripts": { "start": "node main.js" }, "dependencies": { "bullmq": "^5.0.0" } }
+// file: mail/Dockerfile
+FROM node:22
+// file: mail/main.ts
+import { Worker } from 'bullmq'
+
+new Worker('mail', (job) => send(job.data), { connection: { host: process.env.REDIS_HOST } })
+// file: mail/main.tf
+resource "aws_elasticache_cluster" "jobs" {
+  cluster_id = "mail-jobs"
+  engine     = "redis"
+}
+
+resource "aws_lambda_function" "mail" {
+  function_name = "mail"
+  image_uri     = "acme/mail:1"
+  environment {
+    variables = { REDIS_HOST = aws_elasticache_cluster.jobs.cache_nodes[0].address }
+  }
+}
+```
+
+**Left alone:** a store with `noeviction`, one whose setting is made elsewhere, a Redis in a container without a limit, and an app that also
+uses a store that keeps all keys, since the queue may be in that one.
 
 ## Code that does nothing
 
