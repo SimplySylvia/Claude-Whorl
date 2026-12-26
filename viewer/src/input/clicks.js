@@ -43,6 +43,7 @@ const CLICKS = {
     if (i < 0 || i >= S.trail.length - 1) return;
     setGraph(S.trail[i], { trail: S.trail.slice(0, i + 1), keepFrom: true });
   },
+  place: ({ place: gid }) => setGraph(gid),
   f: ({ f: id }) => pickFinding(id),
   go: ({ go: to }) => goToBox(...to.split(':')),
   enter: ({ enter: id, into }) => enter(id, into),

@@ -145,7 +145,7 @@ def match(platform, others, apps, texts, title, said=None):
         By the address of the part. A part isn't in it when nothing says surely which app it runs.
     """
     said = said or {}
-    own = [part for part in platform.parts if _may_run(part) and said.get(part.name, "") is not None]
+    own = [part for part in platform.parts if can_run_app(part) and said.get(part.name, "") is not None]
     names = _Names(apps, own, title)
     built = _built_images(others)
     found = {}
@@ -161,7 +161,7 @@ def match(platform, others, apps, texts, title, said=None):
     return found
 
 
-def _may_run(part):
+def can_run_app(part):
     """
     Tell whether a part can run an app of the repo.
 

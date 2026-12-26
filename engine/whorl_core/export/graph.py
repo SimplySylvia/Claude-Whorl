@@ -17,6 +17,7 @@ from ..layout.function import draw_function
 from ..layout.loop import draw_loop
 from ..layout.places import draw_places
 from ..machines.picture import draw_machines
+from ..platform.draw import draw_platforms
 from ..platform.match import place_apps, runs_on
 from ..platform.said import read_said
 from ..source.commits import is_edited, newest_commit
@@ -74,6 +75,7 @@ def build_graph(db, root, places=None, said=None):
     data = draw_data(db, settings_texts(db), lines_of, functions)
     if system and data:
         lead_to_tables(system, data[0]["graph"]["id"])
+    own = {box["repo"]["path"]: box for box in system["nodes"] if box["kind"] == "service"} if system else {}
     pictures = [
         *([system] if system else []),
         *folders,
@@ -85,6 +87,7 @@ def build_graph(db, root, places=None, said=None):
         *loops,
         *data,
         *draw_machines(db, functions),
+        *draw_platforms(platforms, own),
     ]
     files = sorted(
         {picture["graph"]["file"] for picture in functions}

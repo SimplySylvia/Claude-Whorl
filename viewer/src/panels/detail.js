@@ -254,6 +254,21 @@ function answer(a) {
 }
 
 /**
+ * Name the app that a part of the platform runs.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box on a platform's picture, with `runs`.
+ *
+ * Returns
+ * -------
+ * string
+ *     The app's name.
+ */
+const appOf = n => G.system.nodes.find(app => app.id === n.runs).label;
+
+/**
  * Write everything about a box.
  *
  * Parameters
@@ -274,7 +289,7 @@ function boxDetail(n) {
    ${nameCard(saidOf(n))}<p>${d.length ? `In ${d.length} finding${d.length > 1 ? 's' : ''} at this layer: ` + d.map(x => `<button class="cite" data-f="${x.id}">${esc(x.title)}</button>`).join(', ') + '.' : 'No finding at this layer.'}${r ? ` Beneath it: ${r.high} high, ${r.med} medium.` : ''}</p>
    ${techCard(n)}${ps.length > 1 ? `<p class="note">Its flow is shared by ${ps.length} systems.</p>` : ''}${boxFacts(S.cur, n)}
    <div class="acts">${openings(n)
-     .map(id => `<button class="go" data-enter="${esc(n.id)}" data-into="${esc(id)}">${severityNote(worstUnder(id))}Open ${esc(G[id].title)}</button>`)
+     .map(id => `<button class="go" data-enter="${esc(n.id)}" data-into="${esc(id)}">${severityNote(worstUnder(id))}${n.runs ? `Show ${esc(appOf(n))} on the System layer` : `Open ${esc(G[id].title)}`}</button>`)
      .join('')}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
 }
 
@@ -298,6 +313,25 @@ function nameCard(said) {
 }
 
 /**
+ * Write links to what runs an app.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     The app's box on the System picture.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML: a link for each platform. Nothing when no file says where it runs.
+ */
+function homesOf(n) {
+  const homes = Object.entries(G).filter(([, gr]) => gr.layer < 0).flatMap(([gid, gr]) => gr.nodes.filter(part => part.runs === n.id).slice(0, 1).map(part => [gid, gr, part]));
+  if (!homes.length || S.cur !== 'system') return '';
+  return `<p>Runs on: ${homes.map(([gid, gr, part]) => `<button class="cite" data-go="${esc(gid)}:${esc(part.id)}" title="${esc(gr.title)}">${esc(part.res.about || part.label)}</button>`).join(' ')}</p>`;
+}
+
+/**
  * Write what a service is built with.
  *
  * Parameters
@@ -314,7 +348,7 @@ function techCard(n) {
   const t = techOf(S.cur, n);
   if (!t) return '';
   const L = LANGUAGES[t.l];
-  return `<div class="techs"><h3>Tech stack</h3><p class="meta">${LANGUAGE_LOGOS[t.l] ? logoTag(LANGUAGE_LOGOS[t.l]) : `<span class="ldot" style="background:${L[1]}"></span>`}${esc(L[0])} · ${esc(t.rt)}</p><ul class="tlist">${t.s.map(x => `<li>${logoFor(x) ? logoTag(logoFor(x)) : '<span class="lgt none"></span>'}${esc(x)}</li>`).join('')}</ul><p class="note">${SAMPLE ? 'From the lockfiles and manifests the indexer reads (package.json, go.mod, pyproject.toml) and, for runtime and hosting, from Datadog service tags.' : 'From the settings files in the repo and the packages the code calls.'} <button class="linkb" data-itab="stack">Whole stack, across repos →</button></p></div>`;
+  return `<div class="techs"><h3>Tech stack</h3><p class="meta">${LANGUAGE_LOGOS[t.l] ? logoTag(LANGUAGE_LOGOS[t.l]) : `<span class="ldot" style="background:${L[1]}"></span>`}${esc(L[0])} · ${esc(t.rt)}</p>${homesOf(n)}<ul class="tlist">${t.s.map(x => `<li>${logoFor(x) ? logoTag(logoFor(x)) : '<span class="lgt none"></span>'}${esc(x)}</li>`).join('')}</ul><p class="note">${SAMPLE ? 'From the lockfiles and manifests the indexer reads (package.json, go.mod, pyproject.toml) and, for runtime and hosting, from Datadog service tags.' : 'From the settings files in the repo and the packages the code calls.'} <button class="linkb" data-itab="stack">Whole stack, across repos →</button></p></div>`;
 }
 
 /**

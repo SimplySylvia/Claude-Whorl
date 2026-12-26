@@ -94,7 +94,7 @@ const inLoop = (gr, n) => gr.edges.some(e => (e.f === n.id || e.t === n.id) && L
  * number|undefined
  *     How many, or undefined when it opens none.
  */
-const boxesInside = n => G[kids(n)[0]]?.nodes?.length;
+const boxesInside = n => (n.runs ? undefined : G[kids(n)[0]]?.nodes?.length);
 
 /** The chip that says what is new about a box: a finding main doesn't have, or what the last commit did to it. */
 const MARK_CHIPS = { finding: { t: 'new', cl: 'nw' }, new: { t: 'new', cl: 'added' }, changed: { t: 'changed', cl: 'sm' } };

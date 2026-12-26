@@ -21,6 +21,8 @@
 | [`kubernetes.py`](kubernetes.py) | Reads Kubernetes objects from YAML, and Cloud Run's services and jobs |
 | [`find.py`](find.py) | Finds each platform in a repo, one for all its environments |
 | [`match.py`](match.py) | Finds which app of the repo each part runs, and why |
+| [`draw.py`](draw.py) | Draws a picture of each platform, and one that leads to them when there are several |
+| [`arrange.py`](arrange.py) | Gives its boxes their places, with a frame around each part of the network |
 | [`said.py`](said.py) | Keeps what people say about that, in `.whorl/overrides.json` |
 
 **It only reads files.** It never opens Terraform's state, `.tfvars` or `.env` files, never signs in to a cloud, and never runs Terraform. Of

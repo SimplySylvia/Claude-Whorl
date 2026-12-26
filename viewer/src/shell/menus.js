@@ -3,14 +3,14 @@
 import { $, MODK, app, esc } from '../core/dom.js';
 import { copy } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { APP, DATA_MAP, G, STATES_MAP, TOP } from '../data/index.js';
+import { APP, DATA_MAP, G, PLATFORM, STATES_MAP, TOP } from '../data/index.js';
 import { fit, fitView, putFitView, tween } from '../map/camera.js';
 import { enter, setGraph, up } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { severityIcon } from '../map/severity.js';
 import { svg } from '../map/surface.js';
 import { findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
-import { graphOf, kids, openings, layerName } from '../model/graph.js';
+import { above, graphOf, kids, openings, layerName } from '../model/graph.js';
 import { mermaid } from '../model/mermaid.js';
 import { selectFinding } from '../panels/finding-actions.js';
 import { showIntegrations } from '../views/integrations.js';
@@ -115,7 +115,7 @@ export function openBoxMenu(x, y, nid) {
     );
     h += `<button role="menuitem" data-cx="zoomsel">Zoom to box<kbd>⇧2</kbd></button><button role="menuitem" data-cx="ctxjson">What Claude sees</button><button role="menuitem" data-cx="copyref">Copy reference</button><hr>`;
   }
-  h += `<button role="menuitem" data-cx="fit">Zoom to fit<kbd>⇧1</kbd></button><button role="menuitem" data-cx="up" ${S.trail.length < 2 ? 'disabled' : ''}>Up one layer<kbd>Esc</kbd></button><button role="menuitemcheckbox" aria-checked="${S.only}" data-cx="only">Findings only</button><button role="menuitemcheckbox" aria-checked="${!!S.mod}" data-cx="mod">Modules</button><button role="menuitem" data-cx="mer">Copy Mermaid for this layer</button>`;
+  h += `<button role="menuitem" data-cx="fit">Zoom to fit<kbd>⇧1</kbd></button><button role="menuitem" data-cx="up" ${above() ? '' : 'disabled'}>Up one layer<kbd>Esc</kbd></button><button role="menuitemcheckbox" aria-checked="${S.only}" data-cx="only">Findings only</button><button role="menuitemcheckbox" aria-checked="${!!S.mod}" data-cx="mod">Modules</button><button role="menuitem" data-cx="mer">Copy Mermaid for this layer</button>`;
   if (!n) h += `<button role="menuitem" data-cx="pal">Search and commands<kbd>${MODK}K</kbd></button>`;
   const m = $('ctx');
   m.innerHTML = h;
@@ -163,6 +163,7 @@ export function openSystemMenu(x, y) {
     .join('');
   if (S.mobile) h += `<button role="menuitem" data-cx="tree">Layer tree</button>`;
   h += `<hr><div class="mlab">Other maps</div>`;
+  if (PLATFORM) h += `<button role="menuitem" data-cx="g:${PLATFORM}">Where it runs<kbd>Platform</kbd></button>`;
   if (STATES_MAP) h += `<button role="menuitem" data-cx="mode:states">◆ State machines<kbd>4</kbd></button>`;
   if (DATA_MAP)
     h += `<button role="menuitem" data-cx="mode:data">⛁ ${esc(G[DATA_MAP].title.split(' · ')[0])} data map<kbd>3</kbd></button>`;

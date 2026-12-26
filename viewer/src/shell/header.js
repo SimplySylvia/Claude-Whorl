@@ -2,11 +2,11 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { APP, BLAST, F, G, LAYERS } from '../data/index.js';
+import { APP, BLAST, F, G, LAYERS, PLATFORM, TOP } from '../data/index.js';
 import { severityNote } from '../map/severity.js';
 import { svg } from '../map/surface.js';
 import { isOpen, worstUnder } from '../model/findings.js';
-import { graphOf, layerName, parentsOf } from '../model/graph.js';
+import { above, depthOf, graphOf, layerName, parentsOf } from '../model/graph.js';
 import { drawCode } from '../panels/code.js';
 import { drawFindings } from '../panels/findings-list.js';
 import { drawOutline } from '../panels/outline.js';
@@ -47,7 +47,7 @@ export function refresh() {
   $('vsegc').innerHTML =
     viewTabs() +
     pastNote() +
-    `<span class="cap">${gr.lens ? '' : `layer ${gr.layer + 1} of 4 · `}${layerName(gr).toLowerCase()} · ${gr.nodes.length} box${gr.nodes.length === 1 ? '' : 'es'}</span>`;
+    `<span class="cap">${gr.lens ? '' : `layer ${depthOf(gr).join(' of ')} · `}${layerName(gr).toLowerCase()} · ${gr.nodes.length} box${gr.nodes.length === 1 ? '' : 'es'}</span>`;
   drawMinimap();
   drawLegend();
   drawCode();
@@ -65,7 +65,7 @@ export function fitCrumbs() {
 }
 
 /**
- * Draw the way from the top to this picture, and the four layers.
+ * Draw the way from the top to this picture, and the layers.
  *
  * Parameters
  * ----------
@@ -86,10 +86,12 @@ function drawCrumbs(gr) {
   };
   $('crumbs').innerHTML = S.trail.map(crumb).join(icon24('chev', 14));
   $('bTitle').innerHTML =
-    `<b>${esc(gr.title)}</b><small>${layerName(gr)}${gr.lens ? '' : ` · layer ${gr.layer + 1} of 4`} ${icon24('down', 12)}</small>`;
-  $('bUp').disabled = !last;
-  $('levels').innerHTML = LAYERS.map((name, layer) => {
+    `<b>${esc(gr.title)}</b><small>${layerName(gr)}${gr.lens ? '' : ` · layer ${depthOf(gr).join(' of ')}`} ${icon24('down', 12)}</small>`;
+  $('bUp').disabled = !above();
+  const top = PLATFORM ? `<button data-place="${PLATFORM}" aria-current="${gr.layer < 0}">Platform</button>` : '';
+  $('levels').innerHTML = top + LAYERS.map((name, layer) => {
     const at = S.trail.findIndex(id => G[id].layer === layer);
+    if (gr.layer < 0 && !layer) return `<button data-place="${TOP}" aria-current="false">${name}</button>`;
     return `<button data-trail="${at}" aria-current="${gr.layer === layer}" ${at < 0 ? 'disabled title="Open a box to reach this layer"' : ''}>${name}</button>`;
   }).join('');
 }

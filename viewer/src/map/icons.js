@@ -25,6 +25,7 @@ export const PICTOGRAMS = {
   folder: 'M3 6h6l2 2h10v11H3z',
   file: 'M6 3h8l4 4v14H6zM14 3v4h4',
   flow: 'M3 12h12M11 8l4 4-4 4M14 4h6v16h-6',
+  server: 'M4 4h16v7H4zM4 13h16v7H4zM7 7.5h.01M7 16.5h.01',
   bell: 'M6 16V11a6 6 0 1 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
 };
 
@@ -46,6 +47,8 @@ export const PICTOGRAMS = {
 export const pictogramFor = (gid, n) =>
   gid === 'system' && SYSICO[n.id]
     ? PICTOGRAMS[SYSICO[n.id]]
+    : n.icon
+      ? PICTOGRAMS[n.icon]
     : n.kind === 'db' || n.kind === 'table'
       ? PICTOGRAMS.db
       : n.kind === 'folder' || n.kind === 'file' || n.kind === 'flow'

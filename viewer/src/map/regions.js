@@ -22,10 +22,10 @@ import { textWidth } from './text.js';
  * Returns
  * -------
  * string
- *     SVG. Nothing on the System picture, which isn't inside anything.
+ *     SVG. Nothing on the System picture and above it, which aren't inside anything.
  */
 export function layerFrame({ gr, frames }) {
-  if (!gr.layer) return '';
+  if (gr.layer < 1) return '';
   const all = hullRect(gr, new Set(gr.nodes.map(n => n.id)), 44);
   frames.forEach(f => {
     const x1 = Math.max(all.x + all.w, f.r + 30),

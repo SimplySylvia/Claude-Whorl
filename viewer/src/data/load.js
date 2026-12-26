@@ -73,10 +73,12 @@ const NODE_KIND = { external: 'ext', queue: 'queue', db: 'db', table: 'table', s
 const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
 /** The tables' name for the kinds of wire that differ. */
 const EDGE_KIND = { http_call: 'http', async_call: 'async' };
+/** The number of each layer. That of the platform came last, and stands above the first. */
+const DEPTH = { platform: -1, L0: 0, L1: 1, L2: 2, L3: 3 };
 /** What a picture is called when that isn't its layer's name, which comes from the picture at the top of the map. */
 const NAMES = {
-  system: { folder: 'Folder', file: 'File', 'flows-index': 'Flows', imports: 'Imports' },
-  folder: { flow: 'Flow', 'flows-index': 'Flows', imports: 'Imports' },
+  system: { folder: 'Folder', file: 'File', 'flows-index': 'Flows', imports: 'Imports', platform: 'Platform' },
+  folder: { flow: 'Flow', 'flows-index': 'Flows', imports: 'Imports', platform: 'Platform' },
 };
 /** The lens each kind of picture is. The others are part of the logic map. */
 const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
@@ -208,7 +210,7 @@ function pictures(graph, top) {
   for (const g of graph.graphs) {
     const m = machines[g.id];
     G[g.id] = tidy({
-      layer: +g.layer[1], name: names[g.kind], title: g.title, lens: LENS[g.kind], seed: g.seed, note: g.note, file: g.file, start: g.start_line, codeOf: g.code_of,
+      layer: DEPTH[g.layer], name: names[g.kind], title: g.title, lens: LENS[g.kind], seed: g.seed, note: g.note, file: g.file, start: g.start_line, codeOf: g.code_of,
       comments: g.regions?.map(r => tidy({ id: r.id, title: r.title, ids: r.nodes.map(local), c: r.tint, src: r.source })),
       init: m?.initial, score: m?.score, scoreWhy: m?.score_why, flags: m?.flags,
       code: g.start_line && excerpt(graph.sources?.[g.file], g), nodes: [], edges: [],
@@ -219,9 +221,9 @@ function pictures(graph, top) {
     const state = machines[gid]?.states.find(s => s.name === id);
     g.nodes.push(tidy({
       id, label: n.label, sub: n.sub, x: n.pos?.x, y: n.pos?.y, kind: nodeKind(n), lines: n.lines,
-      ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }),
+      ...(gid === 'system' ? { flows: n.opens } : { child: n.opens?.[0] }), icon: gid === 'system' ? undefined : n.icon, ...(n.resource && placed(n)),
       io: flag(n.tags?.includes('io')), possible: flag(n.tags?.includes('possible')), traceOnly: flag(n.source === 'trace'),
-      said: n.llm_label && tidy({ name: n.llm_label, does: n.llm_summary, old: flag(n.llm_old) }), mod: n.module, go: n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate), table: n.table && tableOf(n.table),
+      said: n.llm_label && tidy({ name: n.llm_label, does: n.llm_summary, old: flag(n.llm_old) }), mod: n.module, go: n.resource ? undefined : n.same_as?.replace('#', ':'), cand: n.candidate && candidate(n.candidate), table: n.table && tableOf(n.table),
       terminal: flag(state?.terminal), dead: flag(state?.dead), unknown: flag(state?.unknown), writer: state?.writer,
     }));
   }
@@ -235,6 +237,22 @@ function pictures(graph, top) {
   }
   return G;
 }
+
+/**
+ * Read a part of a platform.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box in graph.json that has a `resource`.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `res`, what the files say about it, and for a part that runs an app `runs`, the app's box on the System
+ *     picture, which it opens. It then has no `go`, since that is the same way.
+ */
+const placed = n => (n.same_as ? { res: n.resource, child: 'system', runs: local(n.same_as) } : { res: n.resource });
 
 /**
  * Read what the code says about a table.

@@ -43,12 +43,12 @@ box anywhere on the map. Inside a picture, a box's id stands alone.
 | `PLAY` | play-through | `title`, `src`, `sm` and `steps` |
 | `INTEG` | a list | Where production data comes from |
 
-A **picture** has `layer` (0 System or a folder, 1 Flow or a file, 2 Function, 3 Loop), `title`, `nodes`, `edges`, and where they apply `name` (what the page calls it, when its layer doesn't say so), `note` (what isn't drawn), `lens` (`state`,
+A **picture** has `layer` (-1 Platform, 0 System or a folder, 1 Flow or a file, 2 Function, 3 Loop), `title`, `nodes`, `edges`, and where they apply `name` (what the page calls it, when its layer doesn't say so), `note` (what isn't drawn), `lens` (`state`,
 `index` or `data`), `file`, `start`, `codeOf` (the picture whose code it shares), `comments` (its groups) and, for a state
 machine, `init`, `score`, `scoreWhy` and `flags`.
 
 A **box** has `id`, `label`, `sub`, `kind`, `x` and `y` (its column and row), `lines` (from and to in the file), `child` or `flows`
-(what it opens), and flags such as `io`, `possible`, `terminal` and `dead`.
+(what it opens), `res` (on Platform, what the files say about a part) with `runs` (the app on System that it runs), and flags such as `io`, `possible`, `terminal` and `dead`.
 
 A **wire** has `f` and `t` (from and to), `k` (its kind), `l` (its label), `max` (a loop's limit) and flags such as `trace` and `ung`
 (unguarded).

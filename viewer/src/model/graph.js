@@ -1,6 +1,7 @@
 /** Questions about the pictures themselves: what is in them, what opens what, and where they loop. */
 
-import { G, LAYERS } from '../data/index.js';
+import { S } from '../core/state.js';
+import { G, LAYERS, PLATFORM, TOP } from '../data/index.js';
 import { layoutGraph } from '../layout/index.js';
 import { openersOf } from './openers.js';
 
@@ -102,7 +103,7 @@ export function indexPictures() {
 function under(id, seen = new Set()) {
   if (seen.has(id)) return seen;
   seen.add(id);
-  for (const n of G[id].nodes) for (const c of kids(n)) under(c, seen);
+  for (const n of G[id].nodes) if (!n.runs) for (const c of kids(n)) under(c, seen);
   return seen;
 }
 
@@ -140,6 +141,36 @@ export function parentBox(t) {
     n = G[p].nodes.find(m => kids(m).includes(t[t.length - 1]));
   return n ? { g: p, n: n.id } : null;
 }
+
+/**
+ * Find the way to the picture above the one that is open.
+ *
+ * Returns
+ * -------
+ * Array<string>|null
+ *     Ids of pictures from the top to that one. Above the top of the map is what the app runs on: the platform that was open
+ *     last, or else the first. Null when nothing is above.
+ */
+export function above() {
+  if (S.trail.length > 1) return S.trail.slice(0, -1);
+  if (!PLATFORM || S.cur !== TOP) return null;
+  return S.from && G[S.from.g]?.layer < 0 ? defaultTrail(S.from.g) : [PLATFORM];
+}
+
+/**
+ * Say how deep a picture is.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     A picture.
+ *
+ * Returns
+ * -------
+ * Array<number>
+ *     The number of its layer, from 1, and how many there are.
+ */
+export const depthOf = gr => (PLATFORM ? [gr.layer + 2, 5] : [gr.layer + 1, 4]);
 
 /**
  * Find a way down to a picture, for when nobody walked there.

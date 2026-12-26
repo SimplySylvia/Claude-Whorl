@@ -3,11 +3,11 @@
 import { reducedMotion } from '../core/dom.js';
 import { announce } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { F, G, LAYERS } from '../data/index.js';
+import { F, G, TOP } from '../data/index.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_H, BOX_W } from '../layout/sizes.js';
 import { boxesIn, isOpen } from '../model/findings.js';
-import { defaultTrail, graphOf, kids, parentBox } from '../model/graph.js';
+import { above, defaultTrail, graphOf, kids, layerName, parentBox } from '../model/graph.js';
 import { refresh } from '../shell/header.js';
 import { syncMode } from '../views/modes.js';
 import { boxRadius } from './boxes.js';
@@ -109,7 +109,7 @@ export function setGraph(id, o = {}) {
   const gr = graphOf(id),
     cnt = F.filter(f => isOpen(f) && boxesIn(f, id)).length;
   announce(
-    `${LAYERS[gr.layer]} layer: ${gr.title}. ${gr.nodes.length} boxes, ${cnt} finding${cnt === 1 ? '' : 's'} here.`,
+    `${layerName(gr)} layer: ${gr.title}. ${gr.nodes.length} boxes, ${cnt} finding${cnt === 1 ? '' : 's'} here.`,
   );
 }
 
@@ -131,7 +131,8 @@ export function enter(nid, into) {
   const n = graphOf(S.cur).nodes.find(m => m.id === nid);
   if (!n || !kids(n).length || busy) return;
   const target = into ?? kids(n)[0];
-  const go = () => setGraph(target, { how: 'in', trail: [...S.trail, target], from: { g: S.cur, n: nid } });
+  const from = { g: S.cur, n: nid },
+    go = () => setGraph(target, n.runs ? { how: 'in', node: n.runs, from } : { how: 'in', trail: [...S.trail, target], from });
   if (reducedMotion) {
     go();
     return;
@@ -169,11 +170,13 @@ export function enter(nid, into) {
  * This picture shrinks into the box it came from, and then the one above pulls back out around it.
  */
 export function up() {
-  if (S.trail.length < 2 || busy) return;
-  const t = S.trail.slice(0, -1),
-    p = t[t.length - 1],
+  const t = above();
+  if (!t || busy) return;
+  const p = t[t.length - 1],
     cur = S.cur;
-  const via = graphOf(p).nodes.find(n => kids(n).includes(cur))?.id;
+  const { nodes } = graphOf(p),
+    app = S.from?.g === p && S.from.n;
+  const via = cur === TOP ? (nodes.find(n => n.runs && n.runs === S.selNode)?.id ?? app) : nodes.find(n => kids(n).includes(cur))?.id;
   const prevFrom =
     t.length > 1 ? { g: t[t.length - 2], n: graphOf(t[t.length - 2]).nodes.find(n => kids(n).includes(p))?.id } : null;
   const go = () => setGraph(p, { how: 'out', via, trail: t, from: prevFrom || undefined, keepFrom: !prevFrom });
@@ -240,7 +243,7 @@ export function zoomAt(px, py, f, src) {
     }
   }
   if (k < widest) {
-    const canGoUp = S.trail.length > 1;
+    const canGoUp = !!above();
     if (canGoUp && !touch) {
       up();
       return;

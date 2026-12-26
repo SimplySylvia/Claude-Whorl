@@ -88,6 +88,8 @@ export let DATA_MAP;
 export let STATES_MAP;
 /** The picture at the top of the map: the System picture, or else the front page of folders and files. */
 export let TOP;
+/** The picture of what the app runs on, or the list of them. A repo whose files don't say has none. */
+export let PLATFORM;
 /** The picture the Logic view opens when it was never open before. */
 export let FIRST_FLOW;
 findWaysIn();
@@ -97,6 +99,7 @@ function findWaysIn() {
   DATA_MAP = first(g => g.lens === 'data');
   STATES_MAP = first(g => g.lens === 'index');
   TOP = G.system ? 'system' : (first(g => g.layer === 0 && !g.lens) ?? first(g => !g.lens));
+  PLATFORM = first(g => g.layer < 0);
   FIRST_FLOW = G.system ? (first(g => g.layer === 1 && !g.lens) ?? TOP) : TOP;
 }
 

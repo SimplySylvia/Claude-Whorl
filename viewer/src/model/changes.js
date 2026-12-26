@@ -59,6 +59,7 @@ export function compare(was, now, files, before = id => id) {
       joined = new Set(old.edges.map(wireKey));
     for (const n of gr.nodes) {
       if (!boxesOf.has(n.id)) mark(gid, n.id, 'new');
+      else if (gr.layer < 0 && JSON.stringify(boxesOf.get(n.id).res) !== JSON.stringify(n.res)) mark(gid, n.id, 'changed');
       else if (gr.layer >= 2 && looks(was.CODE, old, boxesOf.get(n.id)) !== looks(now.CODE, gr, n)) mark(gid, n.id, 'changed');
     }
     const added = gr.edges.map(wireKey).filter(key => !joined.has(key));
@@ -76,7 +77,7 @@ export function compare(was, now, files, before = id => id) {
   [...functions.new, ...functions.changed].forEach(markAbove);
   const above = openersOf(was.G);
   for (const f of functions.gone) for (const p of above[f.id] ?? []) if (now.G[p.g]) markAbove(p.g);
-  for (const [gid, gr] of Object.entries(now.G)) if (gr.layer === 3 && boxes[gid]) markAbove(gid);
+  for (const [gid, gr] of Object.entries(now.G)) if ((gr.layer === 3 || gr.layer < 0) && boxes[gid]) markAbove(gid);
   return { boxes, wires, functions, findings: compareFindings(was.F, now.F, before) };
 }
 
