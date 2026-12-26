@@ -3,6 +3,7 @@
 | File | What it does |
 | --- | --- |
 | [`tables.py`](tables.py) | Reads the tables, columns, indexes and links between tables from the repo's Prisma schemas |
+| [`keys.py`](keys.py) | Reads which columns an index can find a row by, for the rule WH025 |
 | [`queries.py`](queries.py) | Finds every call that asks a table for something or changes it |
 | [`draw.py`](draw.py) | Draws all tables as one picture, and each table with the functions that use it, for the page's Data view |
 

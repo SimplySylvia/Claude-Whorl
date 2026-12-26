@@ -4,11 +4,12 @@ import re
 
 from ..entries.find import entries
 from ..facts.seen import Clue
-from ..facts.syntax import given, text, unquoted, unwrapped
+from ..facts.syntax import given, text, unwrapped
 from ..facts.variables import FUNCTIONS
 from ..layout.contents import owners
 from .boxes import call_box, function_picture
 from .clues import clues
+from .objects import fields, name_of
 from .rule import Hit, Rule
 from .slow import chain
 from .states import named
@@ -130,7 +131,7 @@ def _named_fields(function):
     for node in _inside(function):
         part = node.child_by_field_name(READS[node.type]) if node.type in READS else node
         if part is not None and (node.type in READS or node.type.startswith("shorthand_property_identifier")):
-            name = _name(part)
+            name = name_of(part)
             if STATUS.fullmatch(name) and not _is_web(node):
                 yield name, part
         elif node.type in ("string", "template_string"):
@@ -162,23 +163,6 @@ def _is_web(node):
     return node.type == "member_expression" and around.type == "call_expression" and around.child_by_field_name("function") == node
 
 
-def _name(key):
-    """
-    Read the name of a field.
-
-    Parameters
-    ----------
-    key : tree_sitter.Node
-        The name as it is written, which may be in quotes.
-
-    Returns
-    -------
-    str
-        The name.
-    """
-    return unquoted(key) if key.type == "string" else text(key)
-
-
 def _changes(call):
     """
     Read what a call does to a status.
@@ -198,11 +182,11 @@ def _changes(call):
         return
     first = unwrapped(handed[0])
     if len(names) > 1 and names[-1] in SETS and first.type == "object":
-        parts = _fields(first)
+        parts = fields(first)
         where, data = parts.get("where"), parts.get("data")
         if where is None or data is None or data.type != "object":
             return
-        for field, value in _fields(data).items():
+        for field, value in fields(data).items():
             if STATUS.fullmatch(field) and (state := named(value)) and FIXED.match(state):
                 yield names[-2], field, state, where.type != "object" or _asks(where, field)
     elif first.type in ("string", "template_string") and (sql := SQL.match(text(first))):
@@ -227,30 +211,6 @@ def _asks(where, field):
         True also when a part of it comes from somewhere else.
     """
     return any(part.type == "spread_element" for part in where.named_children) or bool(re.search(rf"\b{field}\b", text(where)))
-
-
-def _fields(made):
-    """
-    Read an object.
-
-    Parameters
-    ----------
-    made : tree_sitter.Node
-        The object.
-
-    Returns
-    -------
-    dict of str to tree_sitter.Node
-        What each name stands for.
-    """
-    found = {}
-    for part in made.named_children:
-        if part.type == "pair":
-            key = part.child_by_field_name("key")
-            found[_name(key)] = unwrapped(part.child_by_field_name("value"))
-        elif part.type == "shorthand_property_identifier":
-            found[text(part)] = part
-    return found
 
 
 class _Ways:

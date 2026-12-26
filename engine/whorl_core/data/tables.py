@@ -61,13 +61,31 @@ def read_tables(texts):
     dict of str to Table
         The tables by name, in the order of the schemas. Where two schemas have one of the same name, the first counts.
     """
+    models = read_models(texts)
+    return {name: _table(name, body, models) for name, body in models.items()}
+
+
+def read_models(texts):
+    """
+    Find the models in the Prisma schemas of a repo.
+
+    Parameters
+    ----------
+    texts : dict of str to str
+        What the settings files hold, by path.
+
+    Returns
+    -------
+    dict of str to str
+        What each model says, without comments, by its name.
+    """
     models = {}
     for path in sorted(texts):
         if path.endswith(".prisma"):
             text = re.sub(r"//.*", "", texts[path].replace("\r\n", "\n"))
             for name, body in MODEL.findall(text):
                 models.setdefault(name, body)
-    return {name: _table(name, body, models) for name, body in models.items()}
+    return models
 
 
 def _table(name, body, models):

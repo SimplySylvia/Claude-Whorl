@@ -4,6 +4,7 @@ import pytest
 
 from whorl_core.__main__ import main
 from whorl_core.data.draw import MOST_FUNCTIONS
+from whorl_core.data.keys import read_keys
 from whorl_core.data.tables import Table, read_tables
 from whorl_core.mapfile.load import load
 
@@ -197,3 +198,22 @@ app.get("/orders", async (req, res) => { res.json(await pool.query("SELECT * FRO
     graph = data({"package.json": package, "main.ts": code})
     [database] = [box for box in graph["nodes"] if box["id"].startswith("system#") and box["kind"] == "db"]
     assert database["opens"] == ["db-map"]
+
+
+@pytest.mark.parametrize(
+    "source, first",
+    [
+        ('provider = "postgresql"', {"id"}),
+        ('provider = "mysql"', {"id", "shopId"}),
+        ('provider = "mysql"\n  relationMode = "prisma"', {"id"}),
+    ],
+)
+def test_only_mysql_makes_an_index_for_each_link(source, first):
+    schema = "\n".join([
+        "datasource db {", f"  {source}", "}",
+        "model Shop {", "  id String @id", "  orders Order[]", "}",
+        "model Order {", "  id String @id", "  shopId String", "  shop Shop @relation(fields: [shopId], references: [id])", "}",
+    ])
+    order = read_keys({"schema.prisma": schema})["order"]
+    assert order.first == first
+    assert order.columns == {"id": "String", "shopId": "String"}
