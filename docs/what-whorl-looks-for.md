@@ -55,6 +55,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | **Where the app runs** | | |
 | [WH042](#wh042) | Job queue on a store that removes keys when full | Medium |
 | [WH043](#wh043) | Worker that stands still between requests | High |
+| [WH044](#wh044) | Platform that gives up before the code does | Medium |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -808,6 +809,35 @@ resource "google_cloud_run_v2_service" "news" {
 
 **Left alone:** a Cloud Run service that keeps its CPU, one with `resources` that don't say it, since Terraform then keeps the CPU on, and an app
 that also runs somewhere that never stands still.
+
+<a id="wh044"></a>
+
+### WH044: Platform that gives up before the code does
+
+The code gives a request a time limit, and what it runs on, or the load balancer before it, has a shorter one. So the limit in the code is never
+reached. Whoever asked gets an error, and on Lambda the program ends before it can handle the failure. When no file has the setting, Whorl
+takes what the cloud does by itself: 3 seconds on Lambda, 60 on a load balancer, 30 on an HTTP API and 5 minutes on Cloud Run.
+
+```ts
+// an app, and what it runs on
+// file: rates/package.json
+{ "name": "rates", "scripts": { "start": "node main.js" }, "dependencies": { "express": "^5.0.0" } }
+// file: rates/Dockerfile
+FROM node:22
+// file: rates/main.ts
+export async function handler() {
+  const answer = await fetch('https://rates.example.com', { signal: AbortSignal.timeout(10_000) })
+  return answer.json()
+}
+// file: rates/main.tf
+resource "aws_lambda_function" "rates" {
+  function_name = "rates"
+  image_uri     = "acme/rates:1"
+}
+```
+
+**Left alone:** behind a load balancer or on Cloud Run, a wait that no request waits for. Also a setting whose value isn't known, and a `timeout` on a
+call that doesn't lead to a package for requests, since it may mean something else.
 
 ## Code that does nothing
 

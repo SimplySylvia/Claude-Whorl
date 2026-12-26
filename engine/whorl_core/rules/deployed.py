@@ -84,7 +84,7 @@ def deployed(db):
     Returns
     -------
     tuple of Deployed
-        In the order of the pictures. Empty for a repo without such files.
+        By folder. Empty for a repo without such files.
     """
     return _deployed(tuple(settings_texts(db).items()))
 
@@ -109,10 +109,11 @@ def _deployed(texts):
     apps = find_apps(texts, title)
     placed = place_apps(texts, apps, title, said_in(texts.get(SAID, "")))
     pictures, names = draw_platforms(placed, {})[-len(placed) :], {app.folder: app.name or "the app" for app in apps}
-    return tuple(
+    found = [
         Deployed(platform, {address: match.app for address, match in matches.items()}, names, picture)
         for (platform, matches), picture in zip(placed, pictures, strict=True)
-    )
+    ]
+    return tuple(sorted(found, key=lambda one: (one.platform.folder, one.platform.by)))
 
 
 def uses_of(db):
