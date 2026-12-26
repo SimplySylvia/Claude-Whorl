@@ -17,7 +17,7 @@ ANYWHERE = "*"
 EVENT = re.compile(r"<(on[A-Z]\w*)>")
 """How a function is named that is handed over to run when something happens."""
 
-NO_CHECK = ("useState", "let", "flags")
+NO_CHECK = ("useState", "let", "loop", "flags")
 """Kinds of values that aren't told off for a move that starts anywhere: a click only happens on what is on the screen."""
 
 

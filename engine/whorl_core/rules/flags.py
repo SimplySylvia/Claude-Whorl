@@ -46,12 +46,15 @@ class Group(NamedTuple):
         Where they are set, in the order of the code. A lone flag has a site too.
     reads : list of tuple of (list of str, int)
         The flags that one condition reads together, two or more, and its line.
+    asks : list of tuple of (str, int)
+        The flag that a condition reads by itself, and its line.
     """
 
     owner: object
     flags: list
     sites: list
     reads: list
+    asks: list
 
 
 def groups(seen):
@@ -146,7 +149,7 @@ def _group(owner, setters):
     Group
         The flags.
     """
-    sites, reads = [], []
+    sites, reads, asks = [], [], []
     names = {setter if setter.startswith("this.") else flag: flag for setter, flag in setters.items()}
     for node in _walk(owner):
         if node.type in ("statement_block", "switch_case", "switch_default"):
@@ -155,12 +158,17 @@ def _group(owner, setters):
             together = _reads(node, names)
             if len(together) > 1:
                 reads.append((together, node.start_point.row + 1))
+            asks += [(flag, node.start_point.row + 1) for flag in together if len(together) == 1]
+        elif node.type in ("if_statement", "ternary_expression"):
+            condition = unwrapped(node.child_by_field_name("condition"))
+            if condition.type != "binary_expression":  # that one is counted above
+                asks += [(flag, node.start_point.row + 1) for flag in _reads(condition, names)]
         change = _change(node, setters)
         if change is None or change[1] is None:
             continue
         if node.parent.type != "expression_statement" and _around(node) is not None:  # onClick={() => setOpen(true)}
             sites.append(Site({change[0]: change[1]}, {change[0]: node.start_point.row + 1}, _around(node)))
-    return Group(owner, list(setters.values()), sites, reads)
+    return Group(owner, list(setters.values()), sites, reads, asks)
 
 
 def _sites(block, setters):
