@@ -129,7 +129,7 @@ it when every box it cites and every line it quotes is really there.
 | Open the map, at a box, a finding or an earlier commit | `/whorl:open [node or finding] [--at commit]` |
 | Have Claude give the map's apps, flows and functions friendly names | `/whorl:label-clusters [how many functions]` |
 | Have Claude explain the findings and flag likely false alarms | `/whorl:audit [filter]` |
-| Lay production numbers over the map | `/whorl:ingest [file of OpenTelemetry traces]` |
+| Lay production numbers over the map | `/whorl:ingest [file of OpenTelemetry traces, or postgres]` |
 | Ask how something works | Just ask, such as "what happens when someone checks out?" |
 
 ## How it works

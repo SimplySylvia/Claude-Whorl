@@ -28,6 +28,9 @@ export const SAMPLE = map.rest.graph_rev === 'shopfront-1';
 /** Where the production numbers come from and the time they cover, or nothing when the map has none. */
 export let MEASURED = measured();
 
+/** What said the numbers of the Data view, when that isn't the same. */
+export let DB_SOURCE = map.rest.runtime?.db_source;
+
 /** How many loops the map has. */
 export let LOOPS = window.WHORL.graph.loops.length;
 
@@ -171,6 +174,7 @@ export function showMap(next) {
   ({ map, findings, tables } = next);
   APP = map.rest.app;
   MEASURED = measured();
+  DB_SOURCE = map.rest.runtime?.db_source;
   LOOPS = [...map.pictures.values()].filter(p => p.loop).length;
   LAYERS = layers();
   ({

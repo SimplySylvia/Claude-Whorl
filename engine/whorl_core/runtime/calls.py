@@ -2,6 +2,7 @@
 
 import re
 
+from ..data.queries import ASKS
 from ..flows.effects import effect
 from ..layout.contents import owners
 from ..layout.words import call_label
@@ -87,7 +88,7 @@ class Calls:
             owner = self.owners[caller]
             if to:
                 self.down.setdefault(owner, []).append(self.owners[to])
-            elif effect(name, leads, waits):
+            elif effect(name, leads, waits) or ASKS.search(name):  # a query can be returned without waiting for it here
                 lines = sources.get(files[caller], {}).get("lines", ())[line - 1 : line - 1 + LONGEST_CALL]
                 package = to_name if leads == "package" else ""
                 self.out.setdefault(owner, []).append(Call(owner, name, how, line, package, _one_call(lines)))
@@ -125,6 +126,17 @@ class Calls:
             if len(found) == 1:
                 return found.pop()
         return None
+
+    def functions(self):
+        """
+        List every function.
+
+        Returns
+        -------
+        list of str
+            The ids of those with a call that reaches out of the app.
+        """
+        return list(self.out)
 
     def reached(self, functions):
         """

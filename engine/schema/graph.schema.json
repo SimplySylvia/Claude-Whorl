@@ -406,18 +406,21 @@
             }
           }
         },
+        "db_source": { "type": "string", "description": "What said the rest about the database, when that isn't the source of the other numbers." },
         "db_queries": {
           "type": "array",
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["from", "to", "sql", "calls", "p95_ms", "plan", "logic"],
+            "required": ["to", "sql", "calls"],
             "properties": {
               "from": { "$ref": "#/$defs/nodeId" },
               "to": { "$ref": "#/$defs/nodeId" },
               "sql": { "type": "string" },
               "calls": { "type": "string" },
               "p95_ms": { "$ref": "#/$defs/count" },
+              "mean_ms": { "$ref": "#/$defs/count" },
+              "slowest_ms": { "$ref": "#/$defs/count" },
               "plan": { "type": "string" },
               "logic": { "type": "string" },
               "finding": { "type": "string" },

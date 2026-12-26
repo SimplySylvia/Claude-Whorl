@@ -17,7 +17,7 @@ ASKS = re.compile(r"(^|\.)(\w*[qQ]uery\w*|execute\w*|\$?(query|execute)Raw(Unsaf
 """How a call is named that may be handed SQL."""
 
 SQL = re.compile(
-    r"[\"'`(]\s*(?:--[^\n]*\n\s*)*(?=select\b.*?\bfrom\b|insert\s+into\b|update\s[^;]*?\sset\b|delete\s+from\b|with\s.*?\bas\b)"
+    r"(?:^|[\"'`(])\s*(?:--[^\n]*\n\s*)*(?=select\b.*?\bfrom\b|insert\s+into\b|update\s[^;]*?\sset\b|delete\s+from\b|with\s.*?\bas\b)"
     r"(\w+)(.*)",
     re.I | re.S,
 )
@@ -150,10 +150,29 @@ def _in_sql(lines, name, made):
     list of tuple of (str, str, bool)
         Each table, what is done with it, and whether that changes it. Empty when there is no SQL.
     """
-    code = _call("\n".join(lines), name)
+    return tables_in(_call("\n".join(lines), name), made)
+
+
+def tables_in(code, made=frozenset(NO_TABLES)):
+    """
+    Find the tables in some SQL.
+
+    Parameters
+    ----------
+    code : str
+        The SQL, or a call that has some.
+    made : collections.abc.Set of str, optional
+        Words that are no table, in lower case.
+
+    Returns
+    -------
+    list of tuple of (str, str, bool)
+        As `_in_sql` has them.
+    """
     sql = SQL.search(code)
     if not sql:
         return []
+    made = made | {one.lower() for one in MADE.findall(code)}
     does, text = sql[1].upper(), sql[1] + re.sub(r"--[^\n]*|\bextract\s*\([^)]*\)", "", sql[2], flags=re.I)
     found = {}
     for word, schema, table in NAMES.findall(text):

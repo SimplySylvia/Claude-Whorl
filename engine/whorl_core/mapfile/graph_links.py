@@ -208,11 +208,12 @@ class GraphLinks:
         for part, fields in RUNTIME_BOXES.items():
             for item in runtime.get(part, []):
                 for field in fields:
-                    self.need_box(f"runtime {part}", item[field])
+                    if field in item:
+                        self.need_box(f"runtime {part}", item[field])
         for q in runtime.get("db_queries", []):
             if "writes_state" in q:
                 write = q["writes_state"]
-                self.need_state(f"runtime db_queries {q['from']}", write["machine"], write["to"])
+                self.need_state(f"runtime db_queries {q.get('from', q['to'])}", write["machine"], write["to"])
         for table in runtime.get("db_schema", []):
             if "machine" in table:
                 self.need_state(f"runtime db_schema {table['table']}", table["machine"])

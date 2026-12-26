@@ -43,8 +43,16 @@ jobs:
         run: assets/src/release-notes.sh check
       - name: docstrings
         run: python -m numpydoc lint $(git ls-files "*.py")
+      - name: Start PostgreSQL
+        # The runner has one that is stopped. One test asks a real server what `whorl ingest postgres` asks.
+        run: |
+          sudo systemctl start postgresql.service
+          sudo -u postgres psql -c "ALTER SYSTEM SET shared_preload_libraries = 'pg_stat_statements'" -c "ALTER ROLE postgres PASSWORD 'test'"
+          sudo systemctl restart postgresql.service
       - name: pytest
         run: pytest engine/
+        env:
+          WHORL_TEST_POSTGRES: postgresql://postgres:test@localhost:5432/postgres
       - name: bats
         run: bats -r tests/
 

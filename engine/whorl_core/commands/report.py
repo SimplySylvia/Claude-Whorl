@@ -69,7 +69,8 @@ def count(n, word):
     str
         For example ``3 boxes``.
     """
-    return f"{n} {word if n == 1 else word + ('es' if word.endswith('x') else 's')}"
+    more = word[:-1] + "ies" if word.endswith("ry") else word + ("es" if word.endswith("x") else "s")
+    return f"{n} {word if n == 1 else more}"
 
 
 def tell(message):

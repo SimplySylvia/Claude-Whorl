@@ -66,7 +66,11 @@ export function syncMode() {
 export function setMode(m) {
   closeMenus();
   const missing = {
-    runtime: !Object.keys(RT).length && 'This map has no production data. Connect a source to see it here.',
+    runtime:
+      !Object.keys(RT).length &&
+      (MEASURED
+        ? `${MEASURED.split(' · ')[0]} says nothing about requests and jobs. Its numbers are in the Data view.`
+        : 'This map has no production data. Connect a source to see it here.'),
     data: !DATA_MAP && 'This map has no database in it.',
     states: !STATES_MAP && 'No state machines were found in this app.',
   }[m];
