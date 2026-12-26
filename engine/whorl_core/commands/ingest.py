@@ -4,9 +4,15 @@ import sqlite3
 from datetime import UTC, datetime
 from pathlib import Path
 
+from ..export.make import NothingToMap, make_map
 from ..packages import PackagesMissing
+from ..page.write import write_view
+from ..rules.dismissed import BadDismissal
+from ..rules.settings import BadSettings
+from ..runtime.measure import percent, share_on_map
 from ..runtime.otlp import NotTraces
 from ..runtime.read import read_traces
+from ..source.commits import describe
 from ..source.files import NotARepo, repo_root
 from ..store.update import update
 from .report import count, tell
@@ -76,12 +82,22 @@ def run(args):
             totals, found = read_traces(root, db, args.file, args.hours)
         finally:
             db.close()
-    except (NotARepo, PackagesMissing, NotTraces, OSError, sqlite3.Error) as e:
+        graph, findings = make_map(root, tell)
+        folder = root / ".whorl"
+        page = folder / "view" / "index.html"
+        if page.exists():  # a page that is open shows the numbers by itself
+            commit = graph["app"].get("commit")
+            write_view(folder, graph, findings, commit=describe(root, commit) if commit else None)
+        there, of = share_on_map(folder)
+    except (NotARepo, NothingToMap, BadSettings, BadDismissal, PackagesMissing, NotTraces, OSError, sqlite3.Error) as e:
         tell(e)
         return 1
     _print_read(totals, found)
     _print_most(found)
-    print(f"\nOnly these sums are kept, in {root / '.whorl' / 'runtime'}. The page doesn't show them yet.")
+    rest = f" The rest is named in {folder / 'ingest.log'}" if there < of else ""
+    print(f"\n{percent(there, of)}% of it is on the map.{rest}")
+    print(f"Only sums are kept, in {folder / 'runtime'}")
+    print("The map shows them under Runtime." if page.exists() else "Open the map to see them: whorl open")
     return 0
 
 

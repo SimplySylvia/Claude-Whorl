@@ -19,8 +19,8 @@ import { graphOf, kids } from './graph.js';
  * Returns
  * -------
  * Object
- *     `score` from 0 to 100, `bad` from 0 to 1, `b` the heat bucket from 0 to 4, `why` the reasons in words, and `rt`,
- *     whether production data went into it.
+ *     `score` from 0 to 100, `bad` from 0 to 1, `b` the heat bucket from 0 to 4, `why` the reasons in words, `rt`, whether
+ *     production data went into it, and `budget`, whether its p95 did.
  *
  * Notes
  * -----
@@ -71,8 +71,33 @@ export function healthOf(gid, n) {
     );
   const bad = 1 - (1 - rb) * (1 - 0.7 * fb),
     b = bad < 0.15 ? 0 : bad < 0.35 ? 1 : bad < 0.55 ? 2 : bad < 0.75 ? 3 : 4;
-  return { bad, b, score: Math.round(100 * (1 - bad)), why, rt: !!r };
+  return { bad, b, score: Math.round(100 * (1 - bad)), why, rt: !!r, budget: !!r?.budget };
 }
+
+/**
+ * Tell whether any box has a latency budget. Without one, no p95 is too slow.
+ *
+ * Returns
+ * -------
+ * boolean
+ *     Whether one has.
+ */
+export const anyBudget = () => Object.values(RT).some(r => r.budget);
+
+/**
+ * Say what the scores are made of.
+ *
+ * Returns
+ * -------
+ * string
+ *     Only what there is: without a budget, how long something takes doesn't count.
+ */
+export const scoredBy = () =>
+  anyBudget()
+    ? 'p95 against budget, error rate, queue lag and open findings'
+    : Object.keys(RT).length
+      ? 'error rate and open findings'
+      : 'open findings';
 
 /** What each heat bucket is called. */
 export const HEAT_WORDS = ['working well', 'minor issues', 'needs a look', 'struggling', 'failing'];

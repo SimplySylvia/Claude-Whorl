@@ -6,6 +6,7 @@ import { DATA_MAP, FIRST_FLOW, G, MEASURED, RT, SMW, STATES_MAP } from '../data/
 import { setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { defaultTrail } from '../model/graph.js';
+import { anyBudget } from '../model/health.js';
 import { refresh } from '../shell/header.js';
 import { closeMenus } from '../shell/menus.js';
 
@@ -84,7 +85,7 @@ export function setMode(m) {
       render();
       refresh();
     }
-    if (m === 'runtime' && was !== 'runtime') toast(`Runtime from ${MEASURED}. Boxes over their latency budget glow.`);
+    if (m === 'runtime' && was !== 'runtime') toast(`Runtime from ${MEASURED}.${anyBudget() ? ' Boxes over their latency budget glow.' : ''}`);
   }
 }
 

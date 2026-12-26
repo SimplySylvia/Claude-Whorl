@@ -586,13 +586,13 @@ Goal: Runtime and Data views, the heat map and play-through on real production d
 
 1. `ingest` skill and `whorl ingest` backed by the official Datadog MCP server (spans, traces, logs, DBM), writing `rt_*` and `db_*` tables with a 24 h default window.
 2. OpenTelemetry fallback (OTLP file or collector; reading a file is built, in `engine/whorl_core/runtime/`, before Datadog, since it can be tried without an account) and read-only Postgres (schema, `pg_stat_statements`, EXPLAIN).
-3. Span-to-box matching by route, span name and code location; unmatched resources to `ingest.log`.
+3. Span-to-box matching by route, span name and code location; unmatched resources to `ingest.log`. Built for OpenTelemetry, in `engine/whorl_core/runtime/match.py`. The page gets the numbers beside `graph.json` and not in it, since that file depends on the commit alone.
 4. Rules WH025 and WH027; "seen in production" blocks and trace waterfalls on findings.
 5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data. With no source connected, the map works in full; Heat scores findings only, says so, and offers to connect one. A box with no production data says so.
 
 Gate:
 
-- [ ] On a demo app with OTel, at least 90% of spans match a box
+- [ ] On a demo app with OTel, at least 90% of spans match a box (94% on 2026-12-26: an Express, PostgreSQL and BullMQ app; the rest is BullMQ's own scripts in Redis, and requests for addresses that no route has)
 - [ ] No raw log line or request value is stored (test over the database)
 - [ ] Runtime never creates a finding by itself (test)
 - [ ] With no source connected, every layer still works and nothing on the map looks measured (test)
