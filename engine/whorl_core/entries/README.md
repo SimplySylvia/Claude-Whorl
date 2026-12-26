@@ -46,7 +46,8 @@ only known when the code runs leads nowhere, and one whose job isn't known leads
 given starts with a path. A part that is only known when the code runs fits a part of a route that takes any text, and nothing else. A
 constant in front is looked up. A client often leaves out the start that most routes share, such as `/api`: it is put there when the
 address begins with its `/`, no route fits without it, and only one start fits. When two apps have the same route, the one in the app
-that asks counts, and else none. An address with somebody else's host is left alone.
+that asks counts, and else none. An address with somebody else's host is left alone. A host
+with no dot in it, such as `http://api:8000`, is a part of the same app, as Compose and Kubernetes name them.
 
 **What is left out:** routes in tests; functions that start a worker with code from two or more functions above; messages over
 sockets; events inside one app, such as `EventEmitter`; work handed out by a method that a class inherits; a path set in the client itself (`axios.create({ baseURL })`), and typed clients such as tRPC's; jobs that a host such as Vercel starts, which are web routes here; NestJS's `RouterModule`, GraphQL and controllers that inherit their routes; pages and server actions; paths made while the code runs, which show as they are written

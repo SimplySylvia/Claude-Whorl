@@ -56,7 +56,7 @@ def look_at_asks(seen, texts):
             if first.type == "object":  # axios({ url, method })
                 first, settings = pairs(first).get("url"), [first]
             address = _address(first) if first is not None else None
-            found = address and _split(address)
+            found = address and split(address)
             if found:
                 method = {"DEL": "DELETE"}.get(verb[2].upper(), verb[2].upper()) if verb else _method(settings)
                 data = {"is": "ask", "call": name, "method": method, "from": found[0], "path": found[1]}
@@ -127,7 +127,7 @@ def _address(node, depth=0):
     return HOLE
 
 
-def _split(address):
+def split(address):
     """
     Take an address apart.
 
