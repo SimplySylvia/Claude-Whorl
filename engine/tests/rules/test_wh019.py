@@ -89,5 +89,5 @@ async function back() { await teams.add(Jobs.One, {}) }
         "Each time the work fails, mails.add (a.ts:5) hands on mails · tell, which starts the next step.",
         "Each time, teams.add (a.ts:7) hands on teams · one-team, which starts this work again.",
     ]
-    assert [(mark["line"], mark["step"]) for mark in finding["marks"]] == [(5, 1), (7, 2)]
+    assert [(mark["line"], mark.get("step")) for mark in finding["marks"]] == [(5, 1), (7, None)]
     assert (finding["at"], finding["confidence"]) == ("a.ts:5", "med")
