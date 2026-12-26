@@ -10,9 +10,6 @@ from ..own_folder import make_own_folder
 from .spread import percentile
 from .things import Thing
 
-HOUR_MS = 3_600_000
-"""An hour, in milliseconds."""
-
 
 class Seen(NamedTuple):
     """
@@ -94,9 +91,10 @@ def keep(db, name, source, totals):
     totals : total.Totals
         What it adds up to.
     """
-    before = db.execute("SELECT first_hour FROM rt_reads WHERE name = ?", (name,)).fetchone()
-    first = min(totals.first_hour, *(before or (totals.first_hour,)))
-    db.execute("REPLACE INTO rt_reads VALUES (?, ?, ?, ?)", (name, source, first, totals.last // 1_000_000))
+    starts = totals.first_hour, totals.first // 1_000_000
+    before = db.execute("SELECT first_hour, first_ms FROM rt_reads WHERE name = ?", (name,)).fetchone()
+    first_hour, first_ms = map(min, starts, before or starts)
+    db.execute("REPLACE INTO rt_reads VALUES (?, ?, ?, ?, ?)", (name, source, first_hour, first_ms, totals.last // 1_000_000))
     for table in ("rt_numbers", "rt_links"):
         db.execute(f"DELETE FROM {table} WHERE read = ? AND hour >= ?", (name, totals.first_hour))
     ids = {thing: thing.id() for thing, _ in totals.numbers}

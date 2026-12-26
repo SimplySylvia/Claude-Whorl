@@ -4,7 +4,8 @@ CREATE TABLE IF NOT EXISTS rt_reads (
   name TEXT PRIMARY KEY,           -- the file the numbers came from
   source TEXT NOT NULL,            -- otel
   first_hour INTEGER NOT NULL,     -- the oldest hour there are numbers for, counted since 1970
-  last_ms INTEGER NOT NULL         -- when the newest span began, in milliseconds since 1970
+  first_ms INTEGER NOT NULL,       -- when the oldest span that counts began, in milliseconds since 1970
+  last_ms INTEGER NOT NULL         -- when the newest one did
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS rt_things (

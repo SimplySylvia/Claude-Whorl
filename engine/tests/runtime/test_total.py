@@ -133,6 +133,7 @@ def test_what_failed_is_counted_by_its_status_too(add):
 def test_only_the_hours_asked_for_count_from_the_newest_span(add):
     totals = add(span("a", "a"), span("a", "b", start=NOW - HOUR), span("a", "c", start=NOW - 3 * HOUR), hours=2)
     assert (sorted(hour for _, hour in totals.numbers), totals.first_hour, totals.old) == ([499_999, 500_000], 499_999, 1)
+    assert (totals.first, totals.last) == (NOW - HOUR, NOW)
 
 
 def test_too_many_names_are_left_out_and_counted(add, monkeypatch):

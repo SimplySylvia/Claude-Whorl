@@ -46,6 +46,8 @@ class Totals(NamedTuple):
         How often the second was done for the first, by hour.
     first_hour : int
         The oldest hour that counts, since 1970.
+    first : int
+        When the oldest span that counts began, in nanoseconds since 1970.
     last : int
         When the newest span began, in nanoseconds since 1970.
     spans : int
@@ -61,6 +63,7 @@ class Totals(NamedTuple):
     numbers: dict
     links: dict
     first_hour: int
+    first: int
     last: int
     spans: int
     inside: int
@@ -86,10 +89,11 @@ def total(spans, places, hours):
     Totals
         What they add up to.
     """
-    numbers, things, seen = {}, {}, {}
+    numbers, things, seen, began = {}, {}, {}, {}
     count = inside = crowded = last = 0
     for span in spans:
         count, last, hour = count + 1, max(last, span.start), span.start // HOUR
+        began[hour] = min(began.get(hour, span.start), span.start)
         thing = thing_of(span, places)
         if thing is not None:
             thing = things.setdefault(thing, thing) if thing in things or len(things) < MOST_THINGS else None
@@ -100,9 +104,10 @@ def total(spans, places, hours):
         if thing is not None:
             numbers.setdefault((thing, hour), Numbers()).add(span)
     first = (last - hours * HOUR) // HOUR + 1 if count else 0
+    since = min((start for hour, start in began.items() if hour >= first), default=0)
     old = sum(there.count for (_, hour), there in numbers.items() if hour < first)
     numbers = {key: there for key, there in numbers.items() if key[1] >= first}
-    return Totals(numbers, _links(seen, first), first, last, count, inside, old, crowded)
+    return Totals(numbers, _links(seen, first), first, since, last, count, inside, old, crowded)
 
 
 def _links(seen, first):
