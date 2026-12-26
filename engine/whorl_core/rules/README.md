@@ -19,6 +19,7 @@
 | [`promises.py`](promises.py) | Which lists are short, and which connections take one thing at a time |
 | [`retries.py`](retries.py) | What the rules about trying again have in common |
 | [`slow.py`](slow.py) | Tells which calls reach outside the program, by their names |
+| [`surely.py`](surely.py) | Notes the calls that a function makes each time it runs, for the rule about queues |
 | [`states.py`](states.py) | What the rules about statuses have in common: the names a type gives, and where the code uses them |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
 | [`wh002.py`](wh002.py) | A loop whose condition nothing can change |
@@ -35,6 +36,7 @@
 | [`wh016.py`](wh016.py) | A retry with no time limit on its request, or with the same waits for everybody |
 | [`wh017.py`](wh017.py) | A React effect that starts a timer or a listener and never takes it away |
 | [`wh018.py`](wh018.py) | A React effect that sets what makes it run again |
+| [`wh019.py`](wh019.py) | Work from a queue that always hands the same work on again |
 | [`wh021.py`](wh021.py) | A loop over pages that trusts the answer to end it |
 | [`wh022a.py`](wh022a.py) | Work in a loop that nothing waits for |
 | [`wh022b.py`](wh022b.py) | Questions asked one after the other though none needs the one before; off by default |

@@ -22,6 +22,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH003](#wh003) | List changed while looping over it | Medium |
 | [WH006](#wh006) | Nested loop over the same list | Low |
 | [WH008](#wh008) | Recursion with no base case | High |
+| [WH019](#wh019) | Queue or event that feeds itself | High |
 | **Slow or careless requests** | | |
 | [WH005](#wh005) | Slow call repeated in a loop when once would do | Medium |
 | [WH015](#wh015) | One query or request per item in a loop | Medium |
@@ -129,6 +130,31 @@ export function depth(tree) {
 ```
 
 **Left alone:** functions with one way through that doesn't call again.
+
+<a id="wh019"></a>
+
+### WH019: Queue or event that feeds itself
+
+A worker does a job and hands the same job on again, each time, so the queue never gets empty. Whorl also finds this when the way back leads
+through other functions, or through other queues and their workers. The same goes for a worker that hands on a job each time it fails: when it
+can't succeed, it tries for ever and never pauses. This works for Bull, BullMQ, NestJS, Trigger.dev and Inngest.
+
+```ts
+import { Queue, Worker } from 'bullmq'
+
+const orders = new Queue('orders')
+
+new Worker('orders', async (job) => {
+  try {
+    await pay(job.data)
+  } catch (error) {
+    await orders.add('pay', job.data)
+  }
+})
+```
+
+**Left alone:** work that is only handed on under a condition or for each item of a list, after a wait or with a delay, with a count of the attempts,
+or with an id that lets the queue drop what it has already.
 
 ## Slow or careless requests
 
@@ -589,7 +615,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, events that set themselves off again, and retries on top of retries |
+| **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
 | **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |
