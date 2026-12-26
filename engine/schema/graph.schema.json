@@ -118,7 +118,59 @@
         },
         "icon": { "type": "string" },
         "logo": { "type": "string" },
-        "same_as": { "$ref": "#/$defs/nodeId", "description": "The same code on another picture." },
+        "same_as": { "$ref": "#/$defs/nodeId", "description": "The same code on another picture. On a platform's picture, the app that the part runs." },
+        "resource": {
+          "type": "object",
+          "description": "For a box on a platform's picture: what the files say about it. Of settings and secrets only the names.",
+          "additionalProperties": false,
+          "required": ["sort", "about", "says"],
+          "properties": {
+            "sort": { "type": "string", "minLength": 1, "description": "service, database, queue, way in and so on, whichever cloud it is in." },
+            "about": { "type": "string", "description": "What its cloud calls it." },
+            "name": { "type": "string", "description": "Its own name, when the box leaves out what many names begin with." },
+            "address": { "type": "string", "description": "Its name in the files, in full." },
+            "at": { "type": "string", "description": "Where it is made, as file:line." },
+            "says": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["about", "says", "at"],
+                "properties": { "about": { "type": "string" }, "says": { "type": "string" }, "at": { "type": "string" } }
+              }
+            },
+            "programs": {
+              "type": "array",
+              "description": "What is started on it.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "image": { "type": "string" },
+                  "ports": { "type": "array", "items": { "type": "integer" } },
+                  "settings": { "type": "array", "items": { "type": "string" } },
+                  "secrets": { "type": "array", "items": { "type": "string" } }
+                }
+              }
+            },
+            "copies": { "type": "string", "description": "For how many it stands. Absent: one." },
+            "made": { "const": false, "description": "These files only look it up." },
+            "why": { "type": "string", "description": "Why it is known to run the app in same_as." },
+            "unmatched": { "const": true, "description": "It runs code, and nothing says which app that is." },
+            "read_by": { "type": "array", "items": { "type": "string" }, "description": "For secrets: the parts that read one." },
+            "all": {
+              "type": "array",
+              "description": "For a box that stands for several parts: each of them.",
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": ["name", "at"],
+                "properties": { "name": { "type": "string" }, "at": { "type": "string" } }
+              }
+            }
+          }
+        },
         "candidate": {
           "type": "object",
           "description": "For a box on the States index: a value that acts as a state, and what the code does with it.",

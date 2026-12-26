@@ -120,7 +120,7 @@ export function titleSVG(n, title, drop) {
     [first = '', ...rest] = lines;
   if (S.far) {
     const row = (text, i) =>
-      `<text class="t" x="${x + 12}" y="${(y + size * 1.1 * (i + 1)).toFixed(1)}" style="font-size:min(var(--fz),${size}px)">${esc(text)}</text>`;
+      `<text class="t" x="${x + 12}" y="${(y + drop + size * 1.1 * (i + 1)).toFixed(1)}" style="font-size:min(var(--fz),${size}px)">${esc(text)}</text>`;
     return (
       `<text class="t" x="${x + 40}" y="${y + drop}" style="font-size:min(var(--fz),${size}px)">${esc(first)}</text>` +
       rest.map(row).join('')

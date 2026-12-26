@@ -2,7 +2,7 @@
 
 import { $ } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { kids } from '../model/graph.js';
+import { above, depthOf, kids } from '../model/graph.js';
 import { boxes } from './boxes.js';
 import { applyView } from './camera.js';
 import { drawEffects } from './effects.js';
@@ -49,7 +49,7 @@ export function render() {
  *     The current picture.
  */
 function drawLayerSteps(gr) {
-  $('lvTxt').textContent = `${gr.layer != null ? gr.layer + 1 : S.trail.length}/4`;
-  $('bLUp').disabled = S.trail.length < 2;
+  $('lvTxt').textContent = depthOf(gr).join('/');
+  $('bLUp').disabled = !above();
   $('bLDn').disabled = !gr.nodes.some(n => kids(n).length);
 }

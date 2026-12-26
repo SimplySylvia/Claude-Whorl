@@ -98,6 +98,7 @@
 .fact,.claude{padding:12px 14px;margin:12px 0;border-radius:var(--radius-sm)}
 .lab{gap:8px;margin-bottom:8px}
 .why{margin:6px 0;padding-left:20px;line-height:1.55}.why li{margin:4px 0}
+.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 16px;margin:12px 0;font-size:14px}.facts dt{color:var(--text-secondary)}.facts dd{margin:0;overflow-wrap:anywhere}.facts code{color:var(--text-secondary);font-size:12.5px}
 .steps{margin:6px 0;padding-left:24px}.steps li{margin:6px 0}
 .stack{gap:6px;margin:12px 0}.stack button{padding:4px 10px}
 .acts{gap:8px;margin-top:14px}

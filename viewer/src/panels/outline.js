@@ -2,7 +2,7 @@
 
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
-import { G, LAYERS, SAMPLE, TOP } from '../data/index.js';
+import { G, LAYERS, PLATFORM, SAMPLE, TOP } from '../data/index.js';
 import { setGraph } from '../map/navigate.js';
 import { severityIcon } from '../map/severity.js';
 import { SEVERITIES, SEVERITY_NAMES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
@@ -57,7 +57,7 @@ function treeKids(item) {
       out.push({ type: 'n', gid: item.gid, nid: n.id, key: 'n:' + item.gid + ':' + n.id });
   } else {
     const n = G[item.gid].nodes.find(m => m.id === item.nid);
-    for (const c of kids(n)) out.push({ type: 'g', gid: c, key: 'g:' + c + ':' + item.key });
+    if (!n.runs) for (const c of kids(n)) out.push({ type: 'g', gid: c, key: 'g:' + c + ':' + item.key });
   }
   return out;
 }
@@ -123,6 +123,7 @@ export function drawOutline() {
     }
   };
   G[TOP].nodes.forEach(n => walk({ type: 'n', gid: TOP, nid: n.id, key: `n:${TOP}:${n.id}` }, 1, new Set()));
+  if (PLATFORM) walk({ type: 'g', gid: PLATFORM, key: `g:${PLATFORM}` }, 1, new Set());
   if (!rows.some(r => r.it.key === treeFocus)) treeFocus = rows[0].it.key;
   $('outline').innerHTML =
     `<p class="note">The map as a tree. Arrows move, Right opens, Enter shows it on the map.</p><ul role="tree" aria-label="Logic map outline" id="tree">${rows

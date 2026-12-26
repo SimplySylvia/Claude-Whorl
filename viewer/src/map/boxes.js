@@ -145,7 +145,8 @@ const kindClass = n =>
  *     For example QUEUE, or SERVICE or STEP for a box of no special kind.
  */
 export const kindBadge = (n, gr) =>
-  ({
+  n.res?.sort.toUpperCase() ||
+  {
     table: 'TABLE',
     entry: 'ENTRY',
     loop: 'LOOP',
@@ -161,7 +162,8 @@ export const kindBadge = (n, gr) =>
     folder: 'FOLDER',
     file: 'FILE',
     flow: 'FLOW',
-  })[n.kind] || (n.io ? 'I/O' : gr?.layer === 0 ? 'SERVICE' : 'STEP');
+  }[n.kind] ||
+  (n.io ? 'I/O' : gr?.layer === 0 ? 'SERVICE' : gr?.layer < 0 ? 'PLATFORM' : 'STEP');
 
 /**
  * List a box's classes from the play-through, production data and state machines.

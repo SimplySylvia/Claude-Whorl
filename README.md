@@ -214,7 +214,7 @@ in full, and heat uses the findings alone and says so.
 
 ## Coming next
 
-These two follow the first release.
+These two follow the first release. The first one is partly here.
 
 ### See where it all runs
 
@@ -225,6 +225,8 @@ and storage. Zoom into a resource to reach the service on it, and from there the
 <p align="center">
   <img src="assets/map-platform.png" alt="Design mockup of the Platform layer: the sample shop's services placed inside its AWS network, with a load balancer, private subnets, Postgres, Redis and S3. Redis is selected, and a panel shows what runs on it, who uses it, and three findings with the Terraform lines they come from." width="880">
 </p>
+
+The layer is on the map now, one step above System. The picture above is its design, with the rules that come next.
 
 Fixed rules then compare what the code needs with what the platform gives it, and point at the line on each
 side, or at the cloud provider's default when no file sets it:
@@ -290,6 +292,7 @@ Phases 0 to 2 are built: the map works on your own TypeScript repo, from the who
 - [x] Your database tables, and the code that reads or changes each
 - [x] Production numbers on the map and beside each finding, from OpenTelemetry traces and PostgreSQL
 - [x] Play a request through the map, from its slowest trace or from the code alone
+- [x] Where each app runs, from your Terraform, Kubernetes, Cloud Run or Docker Compose files
 
 | Phase | What works at the end |
 |---|---|

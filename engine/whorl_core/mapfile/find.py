@@ -1,6 +1,6 @@
 """Turn a name a person typed into ids on the map."""
 
-LAYERS = {"system": "L0", "flow": "L1", "folder": "L0", "file": "L1", "function": "L2", "loop": "L3"}
+LAYERS = {"platform": "platform", "system": "L0", "flow": "L1", "folder": "L0", "file": "L1", "function": "L2", "loop": "L3"}
 
 
 def find(target, graph, findings):

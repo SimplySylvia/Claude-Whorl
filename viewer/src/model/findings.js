@@ -1,7 +1,7 @@
 /** Questions about findings: how severe, whether open, and which boxes they touch. */
 
 import { S, STATUS } from '../core/state.js';
-import { F, MARKS, RULES } from '../data/index.js';
+import { F, G, MARKS, RULES } from '../data/index.js';
 import { graphsUnder, indexPictures, kids } from './graph.js';
 
 /**
@@ -144,6 +144,7 @@ function countOpen(gids) {
  *     `high`, `med` and `low`.
  */
 export function findingsBeneath(n) {
+  if (n.runs) return findingsBeneath(G.system.nodes.find(app => app.id === n.runs) ?? {});
   const set = new Set();
   for (const c of kids(n)) graphsUnder(c).forEach(x => set.add(x));
   return countOpen(set);

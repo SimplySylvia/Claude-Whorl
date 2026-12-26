@@ -59,6 +59,7 @@ export function boxFacts(gid, n) {
     stateNotes(n),
     candidateScore(gr, n),
     candidateUses(n),
+    platformFacts(gr, n),
     flagTable(gr),
     functionMachines(gid),
     boxMachines(gid, n),
@@ -151,6 +152,77 @@ function candidateUses(n) {
     placeList('Set in', uses.filter(u => u.sets).map(row)) +
     placeList('Compared in', uses.filter(u => !u.sets).map(row))
   );
+}
+
+/**
+ * Write a row for each fact about something.
+ *
+ * Parameters
+ * ----------
+ * rows : Array<Array<string>>
+ *     What each is about, what it says, and where that is written or nothing.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Rows that say nothing are left out.
+ */
+const factRows = rows =>
+  `<dl class="facts">${rows
+    .filter(([, says]) => says)
+    .map(([about, says, at]) => `<dt>${esc(about)}</dt><dd>${esc(says)}${at ? ` <code>${esc(at)}</code>` : ''}</dd>`)
+    .join('')}</dl>`;
+
+/**
+ * Say what the files tell about a part of the platform.
+ *
+ * Parameters
+ * ----------
+ * gr : Object
+ *     The picture.
+ * n : Object
+ *     The box.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML. Nothing on other pictures. Of settings and secrets it has only the names.
+ */
+function platformFacts(gr, n) {
+  const { res } = n;
+  if (!res) return '';
+  const labels = ids => [...new Set(ids)].map(id => gr.nodes.find(m => m.id === id).label).join(', ');
+  const rows = [
+    ['Called', res.name],
+    ['What it is', res.about],
+    ...res.says.map(fact => [fact.about, fact.says, fact.at]),
+    ['Copies', res.copies],
+    ['Used by', labels(gr.edges.filter(e => e.t === n.id).map(e => e.f))],
+    ['Uses', labels(gr.edges.filter(e => e.f === n.id).map(e => e.t))],
+    ['Read by', res.read_by?.join(', ')],
+    ['Runs the app', n.runs && `${G.system.nodes.find(app => app.id === n.runs).label}, since ${res.why}`],
+    [res.made === false ? 'Looked up in' : 'Written in', res.at],
+  ];
+  const unmatched = res.unmatched ? '<p class="note">No app on this map is known to run here.</p>' : '';
+  return factRows(rows) + unmatched + (res.programs ?? []).map(programFacts).join('') + placeList('Stands for', (res.all ?? []).map(one => `<li>${esc(one.name)} <code>${esc(one.at)}</code></li>`));
+}
+
+/**
+ * Describe a program that is started on a part of the platform.
+ *
+ * Parameters
+ * ----------
+ * program : Object
+ *     An entry of `programs`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
+function programFacts({ name, image, ports, settings, secrets }) {
+  const names = (title, list) => placeList(title, (list ?? []).map(one => `<li><code>${esc(one)}</code></li>`));
+  return heading(esc(name || 'Program')) + factRows([['Image', image], ['Listens on', ports?.join(', ')]]) + names('Settings', settings) + names('Settings from a secret', secrets);
 }
 
 /**
