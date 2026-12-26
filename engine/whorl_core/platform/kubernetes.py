@@ -6,6 +6,7 @@ from .containers import Container, Setting
 from .eviction import in_command
 from .facts import Fact, get, line_at, say
 from .hosts import asked_by, wires_from
+from .idle import by_note
 from .images import sort_of_image, version_of
 from .parts import Part
 from .sorts import RUNS, Sort
@@ -224,6 +225,8 @@ def _part(kind, name, one, sort, maps):
         for about, note in (("At least", "autoscaling.knative.dev/minScale"), ("At most", "autoscaling.knative.dev/maxScale")):
             if note in grows:
                 facts.append(Fact(about, str(grows[note]), *grows.lines[note]))
+    if kind == "Service" and sort.about == "Cloud Run" and (still := by_note(one, RUN_SCALE)):
+        facts.append(still)
     sort = known or sort
     return Part(f"{kind}.{name}", sort.sort, sort.about, name, *one.at, tuple(facts), boxes, "", True, 1, one)
 

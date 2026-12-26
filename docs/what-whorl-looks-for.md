@@ -54,6 +54,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH037](#wh037) | Status that can be any text | Low |
 | **Where the app runs** | | |
 | [WH042](#wh042) | Job queue on a store that removes keys when full | Medium |
+| [WH043](#wh043) | Worker that stands still between requests | High |
 | **Code that does nothing** | | |
 | [WH004](#wh004) | Code that can never run | Low |
 | [WH009](#wh009) | Function that nothing uses | Low |
@@ -775,6 +776,38 @@ resource "aws_lambda_function" "mail" {
 
 **Left alone:** a store with `noeviction`, one whose setting is made elsewhere, a Redis in a container without a limit, and an app that also
 uses a store that keeps all keys, since the queue may be in that one.
+
+<a id="wh043"></a>
+
+### WH043: Worker that stands still between requests
+
+A queue's worker or a timer starts its work by itself. On Lambda, and on Cloud Run as it comes, a program only has a CPU while it answers a request.
+So the worker stops in the middle of a job, the timer doesn't go off, and both go on when the next request happens to come. Whorl knows the
+workers of BullMQ, Bull, NestJS, pg-boss, Graphile Worker, Temporal and Agenda, and the timers of `node-cron`, `cron` and `node-schedule`.
+
+```ts
+// an app, and what it runs on
+// file: news/package.json
+{ "name": "news", "scripts": { "start": "node main.js" }, "dependencies": { "node-cron": "^4.0.0" } }
+// file: news/Dockerfile
+FROM node:22
+// file: news/main.ts
+import cron from 'node-cron'
+
+cron.schedule('0 6 * * *', () => sendNews())
+// file: news/main.tf
+resource "google_cloud_run_v2_service" "news" {
+  name = "news"
+  template {
+    containers {
+      image = "acme/news:1"
+    }
+  }
+}
+```
+
+**Left alone:** a Cloud Run service that keeps its CPU, one with `resources` that don't say it, since Terraform then keeps the CPU on, and an app
+that also runs somewhere that never stands still.
 
 ## Code that does nothing
 

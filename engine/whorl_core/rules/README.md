@@ -58,6 +58,7 @@
 | [`wh036.py`](wh036.py) | A branch that gives a value for most of a type's statuses, and none for the rest |
 | [`wh037.py`](wh037.py) | A status whose type is only a text |
 | [`wh042.py`](wh042.py) | A job queue in a Redis that removes keys when it is full |
+| [`wh043.py`](wh043.py) | A worker or a timer on a part that has no CPU between requests |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.
