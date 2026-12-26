@@ -3,6 +3,7 @@
 | File | What it does |
 | --- | --- |
 | [`apps.py`](apps.py) | Finds the apps: the parts of a repo that are started or deployed by themselves |
+| [`python.py`](python.py) | Reads the lists of Python packages: what an app is built on, and the database it speaks to |
 | [`known.py`](known.py) | The table of packages and the databases, queues and outside services they lead to |
 | [`uses.py`](uses.py) | Follows the calls of each app to those services |
 | [`asks.py`](asks.py) | Finds which apps ask each other for something, and draws the circles they make |
@@ -13,6 +14,9 @@
 a script that starts it (`next start`, `node server.js`, …), or a folder that Nx calls an application. A package that others in the repo
 need is a part of those, and so are tests, examples and templates. The repo itself is an app when its own script starts one and doesn't pass
 the command on to a workspace. A library has no app: its map starts with the folders.
+
+**A Python app** is a folder with a `pyproject.toml`, a `requirements.txt` or a `Pipfile` that is deployed by a file in it, or that needs a framework such as Django,
+FastAPI, Flask or Celery. One that another part of the repo needs isn't. The database is told by its driver, such as `psycopg`.
 
 **What an app uses** is read from calls, not from the list of dependencies. They are followed from the app's own code into the packages it
 shares with others, and end at a package in the table. A client that another file makes counts with the calls on it, as in

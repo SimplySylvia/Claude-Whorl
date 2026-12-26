@@ -17,7 +17,7 @@ SETTINGS = re.compile(r"package\.json|[tj]sconfig(\.[\w.-]+)?\.json")
 
 SYSTEM = re.compile(
     r"project\.json|pnpm-workspace\.yaml|Dockerfile(\.[\w-]+)?|wrangler\.(toml|jsonc?)|vercel\.json|fly\.toml|Procfile|serverless\.ya?ml|[\w-]+\.prisma"
-    r"|[\w.-]+\.(tf|tofu)|(docker-|podman-)?compose([.-][\w.-]+)?\.ya?ml"
+    r"|pyproject\.toml|Pipfile|requirements([.-][\w.-]+)?\.txt|[\w.-]+\.(tf|tofu)|(docker-|podman-)?compose([.-][\w.-]+)?\.ya?ml"
 )
 """
 The names of files that say what a repo is made of: its apps, where they run, and its database.

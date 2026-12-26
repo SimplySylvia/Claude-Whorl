@@ -4,15 +4,20 @@ import re
 from typing import NamedTuple
 
 from ..entries.find import TESTS
+from ..facts.python.syntax import DATABASE
 from .known import ENGINES, ORMS, database, service_of
+from .python import driven_by, python_parts
 
 WRITES = re.compile(
     r"(create|update|upsert|delete|insert|save|set|add|push|remove|destroy|replace|increment|decrement|expire|hset|del|incr|decr"
-    r"|lpush|rpush|[sz]add|\$execute|bulkWrite|index|put)", re.IGNORECASE
+    r"|lpush|rpush|[sz]add|\$execute|bulk|commit|index|put)", re.IGNORECASE
 )  # fmt: skip
 """How the name of a call begins that changes what is kept."""
 
-READS = re.compile(r"(find|get|select|query|count|aggregate|groupBy|read|list|search|hget|mget|lrange|exists|scan|\$query|from|join)", re.IGNORECASE)
+READS = re.compile(
+    r"(find|get|select|query|count|aggregate|groupBy|read|list|search|hget|mget|lrange|exists|scan|\$query|from|join)",
+    re.IGNORECASE,
+)
 """How the name of a call begins that only looks."""
 
 HANDS_OUT = re.compile(r"(add|send|publish|trigger|enqueue|dispatch|emit|schedule|create|batch|notify)", re.IGNORECASE)
@@ -104,6 +109,11 @@ def find_uses(db, folders, texts):
     for caller, name, to in db.execute("SELECT DISTINCT caller, name, to_name FROM calls WHERE leads = 'package'"):
         if to in known:
             packages.setdefault(caller, []).append((name, to))
+    # A session of SQLAlchemy is mostly handed to a function, so nothing leads from it to the package, which stays unsaid.
+    for caller, name in db.execute("SELECT DISTINCT caller, name FROM calls WHERE leads IN ('unresolved', 'value') AND await"):
+        if files.get(caller, "").endswith(".py") and DATABASE.search(name):
+            packages.setdefault(caller, []).append((name, ""))
+            known[""] = None
     owners = {file: owner_of(file, folders) for file in outside}
     engines = _engines(texts)
     found = {}
@@ -186,12 +196,30 @@ def _services(app, nodes, leads, packages, known, engines):
             said, through = calls.setdefault(service, (set(), set()))
             said.update(unnamed)
             through.update(orms)
-    return Uses(nodes, {service: about[0] for service, about in calls.items()}, {service: about[1] for service, about in calls.items()})
+    ways, through = ({service: about[at] for service, about in calls.items()} for at in (0, 1))
+    return Uses(nodes, ways, {service: _outermost(names) for service, names in through.items()})
+
+
+def _outermost(packages):
+    """
+    Leave out the parts of a Python package that is named itself.
+
+    Parameters
+    ----------
+    packages : set of str
+        The names, such as ``django.db`` and ``django.db.models``.
+
+    Returns
+    -------
+    set of str
+        Only the outer ones: ``django.db``.
+    """
+    return {name for name in packages if name and not any(name.startswith(f"{other}.") for other in packages if other)}
 
 
 def _engines(texts):
     """
-    Read which databases Prisma is set up for.
+    Read which databases Prisma is set up for, and which one the packages of a Python app speak to.
 
     Parameters
     ----------
@@ -201,9 +229,10 @@ def _engines(texts):
     Returns
     -------
     dict of str to str
-        The name of each database, by the folder of its schema.
+        The name of each database, by the folder of its schema or of the app.
     """
-    found = {}
+    parts = python_parts(texts).values()
+    found = {f"{part.folder}/" if part.folder else "": name for part in parts if (name := driven_by(part.needs))}
     for path in sorted(texts):
         if path.endswith(".prisma") and (said := PROVIDER.search(texts[path])) and said[1] in ENGINES:
             found[path.rpartition("/")[0].removesuffix("prisma")] = ENGINES[said[1]]
@@ -254,7 +283,7 @@ def folders_of(texts, apps):
     """
     found = {app.folder: True for app in apps}
     if list(found) != [""]:
-        manifests = [path for path in texts if path.rpartition("/")[2] in ("package.json", "project.json")]
+        manifests = [path for path in texts if path.rpartition("/")[2] in ("package.json", "project.json", "pyproject.toml")]
         found = dict.fromkeys((path.rpartition("/")[0] + "/" if "/" in path else "" for path in manifests), False) | found
     return found
 
