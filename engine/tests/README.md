@@ -25,6 +25,7 @@
 | `export/` | That the files hold the whole map, pass the checks, and are the same on every machine |
 | `page/` | That an open page is given what changed, and nothing else |
 | `rules/` | That each rule fires on its own bad code, and stays quiet on code that looks alike. Also that the page on what Whorl looks for has every rule, and that its examples work |
+| `test_only_shows.py` | That nothing in the plugin can change code, and that no finding says what to write |
 | `test_packages.py` | Installing the packages. The tests install them once in a folder that goes away, so the first run needs the internet. |
 | `tiny_map.py` | The smallest valid map. A test breaks one thing in it and expects to be told. |
 | `parts.py` | Cuts an example that needs several files into those files |

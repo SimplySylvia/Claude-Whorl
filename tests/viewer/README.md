@@ -25,6 +25,7 @@
 | [`past.test.mjs`](past.test.mjs) | One step back gives the map of the commit before, and what the marks of the timeline say. |
 | [`walk-code.test.mjs`](walk-code.test.mjs) | A request walked through its flow from the code alone, and on into the job it hands out. |
 | [`timeline.spec.mjs`](timeline.spec.mjs) | Going back to old commits and coming back, with no box out of place. |
+| [`no-source.spec.mjs`](no-source.spec.mjs) | The map without production data: every picture opens, and nothing on it looks measured. |
 | [`other-map.spec.mjs`](other-map.spec.mjs) | The viewer works on a map that isn't the sample. |
 | [`pages.mjs`](pages.mjs) | Opens the built viewer, and the demo it was ported from, on the Shopfront map. |
 | [`playwright.config.mjs`](playwright.config.mjs) | How Playwright runs the viewer's tests. |

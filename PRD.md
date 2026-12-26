@@ -592,16 +592,16 @@ Goal: Runtime and Data views, the heat map and play-through on real production d
 
 Gate:
 
-- [ ] On a demo app with OTel, at least 90% of spans match a box (94% on 2026-12-26: an Express, PostgreSQL and BullMQ app; the rest is BullMQ's own scripts in Redis, and requests for addresses that no route has)
-- [ ] No raw log line or request value is stored (test over the database)
-- [ ] Runtime never creates a finding by itself (test)
-- [ ] With no source connected, every layer still works and nothing on the map looks measured (test)
+- [x] On a demo app with OTel, at least 90% of spans match a box (94% on 2026-12-26: an Express, PostgreSQL and BullMQ app; the rest is BullMQ's own scripts in Redis, and requests for addresses that no route has)
+- [x] No raw log line or request value is stored (test over the database, the page and what is printed, with values in every part of a span that has some: `engine/tests/runtime/test_nothing_kept.py`. A plain word that an app puts in a span's name can't be told from a name, so it stays)
+- [x] Runtime never creates a finding by itself (test: the findings file stays the same, byte for byte, and the page has the same findings)
+- [x] With no source connected, every layer still works and nothing on the map looks measured (test: every picture of the sample, without its numbers, in `tests/viewer/no-source.spec.mjs`)
 
 MVP gate, on top of the phase gates:
 
 - [ ] On one real repo that Sylvia picks, Sylvia can go from the whole system to a line of code using only the page, and can say what each service does and what a request touches on its way
 - [ ] The same repo with a production source connected shows where it is slow or failing
-- [ ] Nothing in the plugin changes code or proposes a change (test over tool lists, commands and finding text)
+- [x] Nothing in the plugin changes code or proposes a change (test over tool lists, commands and finding text: `engine/tests/test_only_shows.py`)
 
 ### Phase 4: Platform
 
