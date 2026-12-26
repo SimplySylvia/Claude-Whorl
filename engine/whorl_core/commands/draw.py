@@ -9,6 +9,7 @@ from ..draw.proof import PROOF
 from ..mapfile.schema import errors
 from ..packages import PackagesMissing
 from ..rules.settings import BadSettings
+from ..source.commits import main_branch
 from ..source.files import NotARepo, repo_root
 from .report import tell
 
@@ -29,7 +30,7 @@ def add_command(commands):
         help="a function, a file and line such as pay.ts:4, a path such as 'POST /pay', a status such as "
         "Order.status, system or platform (default: list what changed)",
     )
-    parser.add_argument("--compare", required=True, metavar="REF", help="the branch that this one goes into, such as main")
+    parser.add_argument("--compare", metavar="REF", help="the branch that this one goes into (default: the repo's main branch)")
     parser.add_argument("--png", nargs="?", const="", metavar="FILE", help="write the picture (default: into .whorl/diagrams/)")
     parser.add_argument("--mermaid", action="store_true", help="write it as Mermaid, for where a PNG can't be uploaded")
     parser.add_argument("--title", help="what the picture shows, in a few words")
@@ -57,7 +58,8 @@ def run(args):
     titles = {"title": args.title, "before": args.before, "after": args.after}
     try:
         proof = _read_proof(args.proof) if args.proof else None
-        print(answer(repo_root("."), args.compare, Wanted(args.target or "", form, args.png or "", titles, proof), tell))
+        root = repo_root(".")
+        print(answer(root, args.compare or main_branch(root), Wanted(args.target or "", form, args.png or "", titles, proof), tell))
     except (CantDraw, NotARepo, BadSettings, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)
         return 1

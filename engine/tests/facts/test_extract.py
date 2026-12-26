@@ -94,6 +94,14 @@ def test_a_call_says_what_it_calls_and_how(code, call):
     assert read(code)["functions"]["<file>"]["calls"] == [{**call, "loop": None}]
 
 
+@pytest.mark.parametrize(
+    ("code", "waits"),
+    [("await Promise.all([a(), 2])", True), ("Promise.all([a()])", False), ("await keep([a()])", False)],
+)
+def test_a_call_in_a_list_is_waited_for_when_the_whole_list_is(code, waits):
+    assert [call["await"] for call in read(code)["functions"]["<file>"]["calls"] if call["to"] == "a"] == [waits]
+
+
 def test_a_call_on_the_result_of_another_call_has_no_known_start():
     assert [call["to"] for call in read("make().run()")["functions"]["<file>"]["calls"]] == ["?.run", "make"]
 

@@ -117,6 +117,10 @@ def given(call):
     return [part for part in handed.named_children if part.type != "comment"]
 
 
+WAITS_FOR_ALL = {"Promise.all", "Promise.allSettled"}
+"""The calls that wait for each one in a list."""
+
+
 def is_awaited(call):
     """
     Tell whether the code waits for what a call gives.
@@ -129,7 +133,8 @@ def is_awaited(call):
     Returns
     -------
     bool
-        Whether it does, also when the call has types, as in ``await load<Row>(id)``.
+        Whether it does, also when the call has types, as in ``await load<Row>(id)``, or is one of a list that it waits for, as
+        in ``await Promise.all([load(1), load(2)])``.
     """
     before = call.child_by_field_name("function")
     if before is not None and before.type == "await_expression":
@@ -137,7 +142,10 @@ def is_awaited(call):
     around = call.parent
     while around is not None and around.type in ("parenthesized_expression", "non_null_expression"):
         around = around.parent
-    return around is not None and around.type == "await_expression"
+    if around is None or around.type != "array":
+        return around is not None and around.type == "await_expression"
+    whole = around.parent.parent  # the call that gets the list
+    return whole is not None and whole.type == "call_expression" and dotted(called(whole)) in WAITS_FOR_ALL and is_awaited(whole)
 
 
 def dotted(node):
