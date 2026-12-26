@@ -7,9 +7,15 @@ from ..syntax import text
 
 HOLDS = re.compile(
     r"^(time\.sleep|requests\.\w+|httpx\.(get|post|put|patch|delete|head|request|stream)|subprocess\.(run|call|check_\w+)"
-    r"|urllib\.request\.\w+|urlopen|socket\.create_connection)$"
+    r"|urllib\.request\.\w+|urlopen|socket\.create_connection|stripe(\.\w+){2,})$"
 )
 """Calls that let the code around them wait without an ``await``."""
+
+DATABASE = re.compile(
+    r"(^|\.)(\w*session|db|database|conn|connection|cursor|cur|engine)\.(exec|execute|executemany|scalars?|scalar_one\w*|query|commit"
+    r"|fetch(one|all|many)|bulk_\w+)$|\.objects\.\w+$"
+)
+"""The same for a database, by the names that SQLAlchemy, Django and the drivers have for what asks it."""
 
 
 def dotted(node, itself=None):
@@ -81,9 +87,16 @@ def is_awaited(call):
     Returns
     -------
     bool
-        True with an ``await``, and for the few calls that are known to hold the code up without one.
+        True with an ``await``, and for the calls that are known to hold the code up without one.
     """
-    return call.parent.type == "await" or HOLDS.match(dotted(call.child_by_field_name("function"))) is not None
+    name = dotted(call.child_by_field_name("function"))
+    if call.parent.type == "await" or HOLDS.match(name) or DATABASE.search(name):
+        return True
+    handed = [part for part in call.child_by_field_name("arguments").named_children if part.type != "comment"]
+    if name.endswith(".save"):  # order.save(update_fields=["status"]), and not picture.save("a.png")
+        return all(part.type == "keyword_argument" for part in handed)
+    is_get = name.endswith("session.get") and len(handed) > 1  # session.get(Order, id), and not session.get("user")
+    return is_get and text(handed[0])[:1].isupper()
 
 
 def token_hash(node):

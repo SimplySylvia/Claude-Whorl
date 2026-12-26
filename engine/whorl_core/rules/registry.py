@@ -8,6 +8,7 @@ from pathlib import Path
 
 from ..entries import look as entries
 from ..entries.python import look as python_entries
+from ..flows import python as python_replies
 from ..flows import replies
 from ..machines import look as states
 
@@ -46,7 +47,7 @@ LOOKS = {**{rule.id: rule.look for rule in RULES if rule.look}, states.NOTED_AS:
 LOOKS[replies.NOTED_AS] = replies.look
 """What each rule does with a TypeScript file while it is read, for the rules that need it. The States view and the flows need one too."""
 
-PYTHON_LOOKS = {entries.NOTED_AS: python_entries.look}
+PYTHON_LOOKS = {entries.NOTED_AS: python_entries.look, replies.NOTED_AS: python_replies.look}
 """The same for a Python file."""
 
 HERE = tuple(Path(module).parent for module in (__file__, states.__file__, entries.__file__, python_entries.__file__, replies.__file__))
