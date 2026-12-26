@@ -193,9 +193,10 @@ class GraphLinks:
         for m in self.graph["machines"]:
             where, writers = f"machine {m['id']}", m.get("writers", [])
             self.need_picture(where, m["id"])
-            used = [m["initial"]] + [t[end] for t in m["transitions"] for end in ("from", "to")]
+            used = [m["initial"]] if "initial" in m else []
+            used += [t[end] for t in m["transitions"] for end in ("from", "to")]
             used += [w["to"] for w in writers]
-            known = self.states[m["id"]]
+            known = {*self.states[m["id"]], "*"}  # * is any state
             self.found += [f"{where}: no state is called {s}" for s in dict.fromkeys(used) if s not in known]
             for node_id in m.get("services", []) + [w["node"] for w in writers]:
                 self.need_box(where, node_id)

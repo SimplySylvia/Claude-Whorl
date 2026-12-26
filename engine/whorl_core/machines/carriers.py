@@ -1,13 +1,21 @@
 """Put together what every file does with one value that may act as a state."""
 
+import re
 from typing import NamedTuple
 
+from ..entries.find import TESTS
+from ..data.tables import read_enums, read_models, stored_name
 from ..rules.clues import clues
 from ..rules.states import TEXT, names_of, nearest
+from ..system.uses import settings_texts
 from .look import NOTED_AS
 
 TYPES_FROM = "WH034"
-"""The rule whose clues hold the types, and where a field of one is set or compared."""
+"""The rule whose clues hold the types."""
+
+
+SEEDS = re.compile(r"(^|/)seeds?(/|[-.\w]*\.\w+$)", re.I)
+"""Files that fill an empty database. What they set is no step of the app."""
 
 
 class Use(NamedTuple):
@@ -26,6 +34,10 @@ class Use(NamedTuple):
         The name, as the code has it. None when it is set to anything else.
     how : str
         ``sets``, ``makes`` for a value in a new object, or ``compares``.
+    only : tuple of str or None
+        For a use that sets it: the names that it can have just before. None when the function doesn't say.
+    never : tuple of str
+        The names that it can't have just before.
     """
 
     file: str
@@ -33,6 +45,8 @@ class Use(NamedTuple):
     node: str
     state: str | None
     how: str
+    only: tuple = None
+    never: tuple = ()
 
 
 class Carrier(NamedTuple):
@@ -44,7 +58,7 @@ class Carrier(NamedTuple):
     name : str
         What a person calls it, such as ``Order.status``.
     kind : str
-        ``field``, ``useState``, ``let`` or ``flags``.
+        ``field``, ``column`` for a field in the database, ``useState``, ``let`` or ``flags``.
     file : str
         Where it is made.
     line : int
@@ -55,6 +69,8 @@ class Carrier(NamedTuple):
         What the code does with it, by file and line.
     reads : int
         How many conditions read two of its flags or more. 0 for anything else.
+    start : str or None
+        What the database makes it for a new row, unless the code says otherwise.
     """
 
     name: str
@@ -64,6 +80,7 @@ class Carrier(NamedTuple):
     declared: list
     uses: list
     reads: int = 0
+    start: str = None
 
 
 def carriers(db):
@@ -78,28 +95,50 @@ def carriers(db):
     Returns
     -------
     list of Carrier
-        Fields first, and then variables and flags by file.
+        Fields first, and then variables and flags by file. What tests do isn't counted, nor what fills an empty database.
     """
-    types, shaped, places = {}, {}, []
+    types, shaped, places, stored = {}, {}, [], {}
     for clue in clues(db, TYPES_FROM):
         if "type" in clue.data:
             types.setdefault(clue.data["type"], []).append((clue.file, clue.data["gives"], clue.lines[0]))
         elif "shape" in clue.data:
             shaped.setdefault(clue.data["shape"], []).append((clue.file, clue.data["fields"], clue.lines[0]))
-        elif clue.data["field"] and len(clue.data["of"]) == 1:
-            how = "sets" if clue.data["sets"] else "compares"
-            places.append((clue.data["of"][0], clue.data["field"], clue, how))
     others = []
     functions = {(file, name): node for node, file, name in db.execute("SELECT id, file, name FROM nodes")}
     owners = {node: name for (_, name), node in functions.items()}
     for clue in clues(db, NOTED_AS):
-        if "field" in clue.data:
-            places.append((clue.data["of"], clue.data["field"], clue, "makes"))
+        if TESTS.search(clue.file) or SEEDS.search(clue.file):
+            continue
+        if "table" in clue.data:
+            stored.setdefault((clue.data["table"], clue.data["field"]), []).append(clue)
+        elif "field" in clue.data:
+            places.append((clue.data["of"], clue.data["field"], clue, clue.data.get("how", "makes")))
         elif "flags" in clue.data:
             others.append(_flags(clue, functions))
         else:
             others.append(_variable(clue, functions, types, owners))
-    return [*_fields(places, shaped, types), *others]
+    found = [*_fields(places, shaped, types), *_columns(stored, settings_texts(db)), *others]
+    return [_with_its_type(carrier) for carrier in found]
+
+
+def _with_its_type(carrier):
+    """
+    Take away a type that is another one with the same name.
+
+    Parameters
+    ----------
+    carrier : Carrier
+        The value.
+
+    Returns
+    -------
+    Carrier
+        The value, without the names of its type when the code uses other names and none of those.
+    """
+    used = {use.state for use in carrier.uses if use.state}
+    if carrier.kind == "flags" or not carrier.declared or not used or used & set(carrier.declared):
+        return carrier
+    return carrier._replace(declared=None)
 
 
 def _fields(places, shaped, types):
@@ -124,13 +163,82 @@ def _fields(places, shaped, types):
         if len(made) != 1 or field not in made[0][1]:
             continue
         file, fields, line = made[0]
-        use = Use(clue.file, clue.lines[0], clue.node, _fixed(clue.data["state"]), how)
+        use = _use(clue, how)
         if use.state or how == "sets":
             found.setdefault((file, line, f"{owner}.{field}", tuple(fields[field])), []).append(use)
     return [
         Carrier(name, "field", file, line, _declared(list(kind), file, types), sorted(uses, key=lambda use: use[:2]))
         for (file, line, name, kind), uses in sorted(found.items())
     ]
+
+
+def _use(clue, how):
+    """
+    Read a use of a field.
+
+    Parameters
+    ----------
+    clue : clues.Kept
+        What `look.look` noted of it.
+    how : str
+        What it does.
+
+    Returns
+    -------
+    Use
+        The use.
+    """
+    return Use(clue.file, clue.lines[0], clue.node, _fixed(clue.data["state"]), how, *_known(clue.data))
+
+
+def _known(data):
+    """
+    Read what is known of a value before it is set.
+
+    Parameters
+    ----------
+    data : dict
+        A clue's ``only`` and ``never``.
+
+    Returns
+    -------
+    tuple of (tuple of str or None, tuple of str)
+        As `Use` has them. A name that isn't always the same one says nothing.
+    """
+    only, never = data.get("only"), data.get("never", ())
+    return tuple(only) if only and all(map(_fixed, only)) else None, tuple(filter(_fixed, never))
+
+
+def _columns(stored, texts):
+    """
+    Put together what the code does with each status in the database.
+
+    Parameters
+    ----------
+    stored : dict of tuple of (str, str) to list of clues.Kept
+        The places that set it, by the table and the field as the code has them.
+    texts : dict of str to str
+        What the settings files hold, by path. The Prisma schemas are among them.
+
+    Returns
+    -------
+    list of Carrier
+        One for each field, by name. A model that both Prisma and SQL change is one.
+    """
+    models, enums, found = read_models(texts), read_enums(texts), {}
+    names = {name.lower(): name for name in models} | {stored_name(name, body).lower(): name for name, body in models.items()}
+    for (table, field), clues_of in stored.items():
+        found.setdefault((names.get(table.lower(), table), field), []).extend(clues_of)
+    carriers_ = []
+    for (table, field), clues_of in sorted(found.items()):
+        uses = sorted((_use(clue, clue.data["how"]) for clue in clues_of), key=lambda use: use[:2])
+        line = re.search(rf"^\s*{field}\s+(\w+)(.*)$", models.get(table, ""), re.M)
+        declared = [f'"{name}"' for name in enums.get(line[1], ())] if line else []
+        start = line and re.search(r"@default\(\s*\"?(\w+)\"?\s*\)", line[2])
+        carriers_.append(
+            Carrier(f"{table}.{field}", "column", uses[0].file, uses[0].line, declared or None, uses, 0, start and f'"{start[1]}"')
+        )
+    return carriers_
 
 
 def _variable(clue, functions, types, owners):
@@ -155,9 +263,9 @@ def _variable(clue, functions, types, owners):
     """
     data, [made, *lines] = clue.data, clue.lines
     uses = [Use(clue.file, made, clue.node, data["start"], "makes")] if _fixed(data["start"]) else []
-    for (function, state, sets), line in zip(data["uses"], lines, strict=True):
+    for (function, state, sets, known), line in zip(data["uses"], lines, strict=True):
         if sets or _fixed(state):
-            uses.append(Use(clue.file, line, functions[clue.file, function], _fixed(state), "sets" if sets else "compares"))
+            uses.append(Use(clue.file, line, functions[clue.file, function], _fixed(state), "sets" if sets else "compares", *_known(known)))
     owner = owners[clue.node]
     name = data["name"] if owner == "<file>" else f"{owner.rpartition('/')[2]} {data['name']}"
     return Carrier(name, data["how"], clue.file, made, _declared(data["type"], clue.file, types), uses)
@@ -224,4 +332,7 @@ def _declared(kind, file, types):
         The names. None when it is only a text, or isn't sure.
     """
     found = None if kind == TEXT else names_of(kind, file, types)
+    members = nearest(types.get(kind[0], ()), file) if len(kind) == 1 else ()
+    if not found and len(members) == 1 and isinstance(members[0][1], list):  # an enum, whose names aren't texts
+        return members[0][1] if len(members[0][1]) > 1 else None
     return found[0] if found and len(found[0]) > 1 else None

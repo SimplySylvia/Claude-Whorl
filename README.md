@@ -282,6 +282,7 @@ Phases 0 to 2 are built: the map works on your own TypeScript repo, from the who
 - [x] Find problems with loops, requests, retries and React effects ([36 rules](docs/what-whorl-looks-for.md))
 - [x] Turn rules on or off for a team, and dismiss a finding with a reason
 - [x] Rules about statuses and flags
+- [x] Each status as a picture: its states, and which code moves it from one to the next
 - [x] Your own code on the map, with its findings
 - [x] Claude can ask the map questions, and Whorl checks each edit Claude makes
 - [x] The open map follows each commit

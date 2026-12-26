@@ -7,7 +7,9 @@ from ..facts.syntax import given, text, unwrapped
 from ..facts.variables import FUNCTIONS
 from ..rules.flags import groups
 from ..rules.slow import chain
-from ..rules.states import TEXT, named, parts, uses
+from ..rules.states import TEXT, kind_of, named, parts, uses
+from .before import NOTHING, Before, Value, before
+from .stored import stored
 
 NOTED_AS = "machines"
 """What the clues are kept under, where a rule has its id."""
@@ -28,11 +30,14 @@ def look(seen):
     Yields
     ------
     facts.seen.Clue
-        One for each status in a new object of a known type: ``of``, ``field`` and ``state``. One for each state variable:
-        its ``name``, its type, and what each use of it does. And one for each group of ``flags``.
+        One for each status in a new object of a known type: ``of``, ``field`` and ``state``. One for each place that sets or
+        compares a field of a known type, which also has ``how``, and ``only`` and ``never`` as `before.Before` has them. One for
+        each status in the database that a call sets: the same, with its ``table``. One for each state variable: its ``name``, its
+        type, and what each use of it does. And one for each group of ``flags``.
     """
-    variables = []
+    variables, nodes = [], dict(seen.functions)
     for function, node in seen.functions:
+        yield from _of_types(seen, function, node)
         for part in _inside(node):
             if part.type == "variable_declarator":
                 variables += _variable(function, part)
@@ -42,11 +47,63 @@ def look(seen):
                     if state:
                         data = {"of": owner, "field": text(pair.child_by_field_name("key")), "state": state}
                         yield Clue(function, None, data, [pair.start_point.row + 1])
+    for function, calls in seen.calls.items():
+        for _, call in calls:
+            for table, field, state, makes, known in stored(call, nodes[function]):
+                data = {"table": table, "field": field, "state": state, "how": "makes" if makes else "sets", **_plain(known)}
+                yield Clue(function, None, data, [call.start_point.row + 1])
     if variables:
         yield from _followed(seen, variables)
     names = {node.id: name for name, node in seen.functions}
     for group in groups(seen):
         yield from _flags(group, names)
+
+
+def _plain(known):
+    """
+    Write down what is known of a value before it is set.
+
+    Parameters
+    ----------
+    known : before.Before
+        What is known.
+
+    Returns
+    -------
+    dict of str to list of str
+        ``only`` and ``never``, each in order. One that says nothing isn't there.
+    """
+    only = {} if known.only is None else {"only": sorted(known.only)}
+    return only | ({"never": sorted(known.never)} if known.never else {})
+
+
+def _of_types(seen, function, node):
+    """
+    Find what a function does with the fields of known types.
+
+    Parameters
+    ----------
+    seen : facts.seen.Seen
+        The file.
+    function : str
+        The function's full name.
+    node : tree_sitter.Node
+        Its code.
+
+    Yields
+    ------
+    facts.seen.Clue
+        One for each place that sets a field, or compares it with a name.
+    """
+    for value, other, sets in uses(node):
+        value, state = unwrapped(value), named(other)
+        kind, field = kind_of(value, seen.variables) if sets or state else (None, None)
+        if not kind or not field or len(kind) != 1:
+            continue
+        words = text(value).replace("?", "")
+        known = before(value.parent, node, Value(lambda part, words=words: text(part).replace("?", "") == words, lasts=True)) if sets else None
+        data = {"of": kind[0], "field": field, "state": state, "how": "sets" if sets else "compares", **(_plain(known) if sets else {})}
+        yield Clue(function, None, data, [other.start_point.row + 1])
 
 
 def _inside(function):
@@ -146,15 +203,53 @@ def _followed(seen, variables):
     Yields
     ------
     facts.seen.Clue
-        One for each: ``uses`` has the function, the name and whether it is set, for each use. The name is None for something
+        One for each: ``uses`` has the function, the name, whether it is set, and what is known of it before, for each use. The name is None for something
         that isn't a fixed name. The lines are the variable's own, and then one for each use.
     """
     found = [([], []) for _ in variables]
-    names = {}
+    names, nodes = {}, dict(seen.functions)
     for at, (_, name, setter, _, _) in enumerate(variables):
         names.setdefault(text(name), []).append((at, name, False))
         if setter is not None:
             names.setdefault(text(setter), []).append((at, setter, True))
+
+    def follow(at):
+        """
+        Say how a variable is found in the code.
+
+        Parameters
+        ----------
+        at : int
+            Its number.
+
+        Returns
+        -------
+        before.Value
+            The variable.
+        """
+        name, setter = text(variables[at][1]), variables[at][2]
+
+        def after(call):
+            """
+            Read a call of what sets the variable.
+
+            Parameters
+            ----------
+            call : tree_sitter.Node
+                The call.
+
+            Returns
+            -------
+            before.Before or None
+                What it is then.
+            """
+            called, handed = call.child_by_field_name("function"), given(call)
+            if setter is None or called is None or text(called) != text(setter):
+                return None
+            state = named(handed[0]) if len(handed) == 1 else None
+            return Before(frozenset([state])) if state else NOTHING
+
+        return Value(lambda part: part.type == "identifier" and text(part) == name, after)
 
     def note(node, function, state, sets, calls):
         """
@@ -175,7 +270,8 @@ def _followed(seen, variables):
         """
         for at, name, setter in names.get(text(node), ()) if node.type == "identifier" else ():
             if setter == calls and seen.variables.same(node, name):
-                found[at][0].append([function, state, sets])
+                known = _plain(before(node.parent, nodes[function], follow(at))) if sets else {}
+                found[at][0].append([function, state, sets, known])
                 found[at][1].append(node.start_point.row + 1)
 
     for function, node in seen.functions:

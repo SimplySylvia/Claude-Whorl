@@ -1,10 +1,11 @@
-"""Draw the list of what acts as a state, which the page shows under States."""
+"""Draw what the page shows under States: the list of what acts as a state, and a picture of each."""
 
 from ..layout.contents import drawn_in
 from ..layout.sheets import Thing, draw_sheets
+from .diagram import draw_machine
 from .score import POSSIBLE, SURE, machines
 
-NAMES = {"useState": "React state", "let": "variable", "flags": "flags", "field": "field"}
+NAMES = {"useState": "React state", "let": "variable", "flags": "flags", "field": "field", "column": "database"}
 """What a person calls each kind."""
 
 
@@ -23,7 +24,7 @@ def draw_machines(db, functions):
     -------
     list of dict
         ``graph``, ``nodes`` and ``edges`` of each picture, as graph.json holds them. The surest come first. No picture when
-        nothing was found.
+        nothing was found. A picture of a machine also has ``machine``. Only the sure ones have one of their own.
     """
     found = machines(db)
     if not found:
@@ -33,8 +34,15 @@ def draw_machines(db, functions):
     seed = f"{sure} state machine{'' if sure == 1 else 's'} (score {SURE} or more)"
     seed += f" · {len(found) - sure} possible ({POSSIBLE} to {SURE - 1})" if len(found) > sure else ""
     graph = {"id": "sm-index", "title": "State machines", "layer": "L0", "kind": "states-index", "seed": seed}
-    things = [Thing(str(at), 0, _box(db, machine, pictures)) for at, machine in enumerate(found)]
-    return draw_sheets(graph, things, {}, more=("state", "with the same score or a lower one"))
+    drawn = [
+        machine.score >= SURE and draw_machine(db, machine, pictures, lambda use: _place(db, pictures, use)) for machine in found
+    ]
+    things = []
+    for at, (machine, picture) in enumerate(zip(found, drawn, strict=True)):
+        box = _box(db, machine, pictures)
+        things.append(Thing(str(at), 0, box | ({"opens": [picture["graph"]["id"]]} if picture else {})))
+    sheets = draw_sheets(graph, things, {}, more=("state", "with the same score or a lower one"))
+    return [*sheets, *(picture for picture in drawn if picture)]
 
 
 def _box(db, machine, pictures):

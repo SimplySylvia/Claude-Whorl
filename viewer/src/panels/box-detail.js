@@ -71,7 +71,7 @@ export function boxFacts(gid, n) {
 
 /** What the special kinds of state are. */
 const STATE_NOTES = {
-  terminal: 'Terminal state (double border): nothing should move an order out of it.',
+  terminal: 'Terminal state (double border): no code moves it on from here.',
   dead: 'Dead state (dashed grey): declared but never written (WH035).',
   unknown:
     'Unknown state (red dashed): written by code but not in the declared set (WH034), or an impossible flag combination (WH031).',

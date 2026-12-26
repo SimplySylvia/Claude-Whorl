@@ -379,7 +379,7 @@ standard for doc comments.
 - **Edge**: `from`, `to`, `kind` (next, call, async\_call, http\_call, emits, subscribes, reads, writes, throws, retry, continue, back, effect, transition, refers), `source` (static or trace), `topic?`, `max?`, `backoff?`, `jitter?`, `timeout?`, `count`.
 - **Loop**: `id`, `kind`, `witnesses {L0..L3}`, `exits[]`, `async` (sync, async, mixed), `implemented_by`, `realizes`.
 - **Finding**: `id` (fingerprint), `rule`, `loop`, `path[]`, `why[]`, `assumptions[]`, `confidence`, `base_severity`, `severity`, `status`, `dismiss {reason, note, by}`, `triage {fp_reason?, explanation, agent, graph_rev}`, `marks[] {file, line, col_start, col_end, kind, step?, note}`, `runtime?`.
-- **Machine**: `id`, `carrier`, `score`, `states[] {name, initial, terminal, dead, unknown}`, `transitions[] {from, to, writer, guarded, seen_in}`, `flags?`.
+- **Machine**: `id`, `carrier`, `score`, `initial?`, `states[] {name, terminal, dead, unknown}`, `transitions[] {from, to, writer, guarded, seen_in}`, `flags?`.
 - **Runtime**: `rt_metrics`, `rt_edges`, `traces`, `log_patterns`, `db_queries`, `db_plans`, `db_schema`, each with source and time window.
 
 ### Files Whorl writes in a repo
@@ -645,7 +645,7 @@ What the scripts do of both is tested, on the branches that the evals use too: w
 
 Goal: the full States view and state lens, the remaining rules, and Python.
 
-1. Machine extraction from React useState plus effects and SQL status updates; transitions labelled by writer; vendor machines (Stripe PaymentIntent).
+1. Machine extraction from React useState plus effects and SQL status updates; transitions labelled by writer; vendor machines (Stripe PaymentIntent). Built for typed fields, enums, React state, flags, and statuses that Prisma or SQL sets, in `engine/whorl_core/machines/`. A move starts where the function's own conditions or the query say, and else from "any state". Still open: vendor machines, and the effects that watch a React state.
 2. State lens and the States view on real data; rules WH013, WH032, WH033, WH035, WH038–WH041.
 3. WH024 cache stampede (opt-in).
 4. `whorl draw` for a state change.

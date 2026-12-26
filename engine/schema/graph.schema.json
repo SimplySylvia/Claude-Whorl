@@ -274,13 +274,13 @@
     "machine": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "carrier", "score", "initial", "states", "transitions"],
+      "required": ["id", "carrier", "score", "states", "transitions"],
       "properties": {
         "id": { "$ref": "#/$defs/graphId", "description": "Also the id of the graph that draws it." },
         "carrier": { "type": "string", "minLength": 1 },
         "score": { "type": "integer", "minimum": 0 },
         "score_why": { "type": "string" },
-        "initial": { "type": "string", "minLength": 1 },
+        "initial": { "type": "string", "minLength": 1, "description": "The state it starts in. Absent: the code doesn't say." },
         "services": { "type": "array", "items": { "$ref": "#/$defs/nodeId" } },
         "states": {
           "type": "array",
@@ -305,7 +305,7 @@
             "additionalProperties": false,
             "required": ["from", "to", "guarded"],
             "properties": {
-              "from": { "type": "string" },
+              "from": { "type": "string", "description": "A state. * is any state." },
               "to": { "type": "string" },
               "writer": { "type": "string" },
               "guarded": { "type": "boolean" },
