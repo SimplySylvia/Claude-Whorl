@@ -12,6 +12,12 @@ SETTING = re.compile(r"^\$\{\w+\}(?=\w)")
 PARAMETER = re.compile(r":[\w]+(\{.*\})?\??|\[\w+\]|\{\w+(:\w+)?\}|<(\w+:)?\w+>")
 """How the frameworks write one part of a path that stands for many."""
 
+ELSEWHERE = re.compile(r"\w+://[^/]*[.*]")
+"""The start of an address on the internet, or of one that isn't known.
+
+One with no dot, such as ``http://api:8000``, is another part of the same app.
+"""
+
 REST = re.compile(r"\[\[?\.\.\..*\]|\*.*|\{\*.*\}|\(\.\*\)")
 """How they write that any parts may follow."""
 
@@ -146,7 +152,8 @@ def answered(noted, found, packages):
             base = meanings.of(clue.file, base)
             before, path = ("", base.rstrip("/") + path) if base.startswith("/") else (base if "://" in base else before, path)
         asked, here = _parts(path), set_up.get((clue.file, clue.lines[0]), ())
-        if "://" in before or any(_fit(asked, theirs[-len(asked) :]) for theirs in here):  # somebody else's, or a route being set up
+        # Somebody else's, or a route being set up.
+        if ELSEWHERE.match(before) or any(_fit(asked, theirs[-len(asked) :]) for theirs in here):
             continue
         if answer := routes.answer(clue.file, clue.data["method"], path, not before):
             yield clue, answer

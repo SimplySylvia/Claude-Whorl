@@ -1,5 +1,6 @@
 """Note, while a Python file is read, the code in it that lets work into the app, and that hands work on."""
 
+from .asks import look_at_asks
 from .django import look_at_django
 from .tasks import look_at_tasks
 from .values import Values
@@ -24,4 +25,5 @@ def look(seen):
     yield from look_at_web(seen, values)
     yield from look_at_django(seen, values)
     yield from look_at_tasks(seen, values)
+    yield from look_at_asks(seen, values)
     yield from values.clues()

@@ -1,10 +1,14 @@
 """Find out which code goes on with the work of a call: a worker, or a route of an app in the repo."""
 
+import re
 from typing import NamedTuple
 
 from .answers import answered
 from .find import noted_in
 from .texts import Meanings
+
+PACKAGE = re.compile(r"(.*/)?(package\.json|pyproject\.toml|Pipfile|requirements\.txt)")
+"""A file that lists what a package needs, with its folder."""
 
 
 class Handed(NamedTuple):
@@ -70,7 +74,7 @@ def handed_out(db, found):
         if job is not None and data["call"].rpartition(".")[2] in ("add", "addBulk"):
             starts = [entry for entry in starts if entry.method in ("", "*", job)]
         work.setdefault((clue.file, clue.lines[0], data["call"]), []).append(Handed(clue.node, to, job or "", tuple(starts)))
-    packages = [path.removesuffix("package.json") for (path,) in db.execute("SELECT path FROM files WHERE path LIKE '%package.json'")]
+    packages = [listed[1] or "" for (path,) in db.execute("SELECT path FROM files") if (listed := PACKAGE.fullmatch(path))]
     for clue, routes in answered(noted, found, packages):
         name = f"{clue.data['method'] or routes[0].method} {routes[0].path}"
         handed = Handed(clue.node, name, "", tuple(routes), "http_call")

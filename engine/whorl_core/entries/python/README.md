@@ -6,6 +6,7 @@
 | [`web.py`](web.py) | FastAPI, Flask and others that set up a route with a decorator or a call, and which router is put on which |
 | [`django.py`](django.py) | Django: the lists in `urls.py`, and the views of Django REST framework |
 | [`tasks.py`](tasks.py) | Celery, Dramatiq and Huey: tasks, what runs at set times, and the calls that hand out a task |
+| [`asks.py`](asks.py) | The calls that ask for a web address, with `requests`, `httpx` or a client of the app's own |
 | [`values.py`](values.py) | What a call is given, and which text a name stands for |
 
 What is noted has the same shape as in TypeScript code ([the README above](../README.md)), so [`../find.py`](../find.py) lists the entries of both.

@@ -9,13 +9,13 @@ from .known import ENGINES, ORMS, database, service_of
 from .python import driven_by, python_parts
 
 WRITES = re.compile(
-    r"(create|update|upsert|delete|insert|save|set|add|push|remove|destroy|replace|increment|decrement|expire|hset|del|incr|decr"
-    r"|lpush|rpush|[sz]add|\$execute|bulk|commit|index|put)", re.IGNORECASE
+    r"(create(?!_\w*engine)|update|upsert|delete|insert|save|set|add|push|remove|destroy|replace|increment|decrement|expire"
+    r"|hset|del|incr|decr|lpush|rpush|[sz]add|\$execute|bulk|commit|index|put)", re.IGNORECASE
 )  # fmt: skip
 """How the name of a call begins that changes what is kept."""
 
 READS = re.compile(
-    r"(find|get|select|query|count|aggregate|groupBy|read|list|search|hget|mget|lrange|exists|scan|\$query|from|join)",
+    r"(find|get|select|query|count|aggregate|groupBy|read|list|search|hget|mget|lrange|exists|scan|\$query|from|join|filter|values|scalar)",
     re.IGNORECASE,
 )
 """How the name of a call begins that only looks."""

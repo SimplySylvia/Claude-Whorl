@@ -75,6 +75,8 @@ def answers(git, write):
         ("fetch(`${BASE}/api/users/me`)", "GET /api/users/me"),
         ("import { API } from './env'\nconst root = `${API}/users`\naxios.get(`${root}/me`)", "GET /api/users/me"),
         ("fetch('https://api.acme.com/api/users')", None),
+        ("fetch('http://server:3000/api/users')", "GET /api/users"),
+        ("fetch(`https://${host}/api/users`)", None),
         ("api.get('/teams/7/users')", "GET /api/teams/:team/users"),
         ("fetch(`${ACME}/users`)", None),
         ("api.get('/users/me')", "GET /api/users/me"),
