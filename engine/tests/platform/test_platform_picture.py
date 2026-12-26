@@ -9,7 +9,7 @@ from whorl_core.mapfile.load import load
 from whorl_core.platform.arrange import arrange, put_started_last
 from whorl_core.platform.draw import MOST, draw_platforms
 from whorl_core.platform.match import place_apps
-from whorl_core.system.apps import find_apps
+from whorl_core.system.apps import apps_beside, find_apps
 
 AWS = """
 resource "aws_lb" "front" {
@@ -64,9 +64,8 @@ def pictures(**files):
     """
     texts = {"apps/api/package.json": PACKAGE, **{name.replace("__", "."): text for name, text in files.items()}}
     apps = find_apps(texts, "shop")
-    return draw_platforms(
-        place_apps(texts, apps, "shop"), {app.folder: {"id": f"system#{app.name}", "label": app.name} for app in apps}
-    )
+    placed = place_apps(texts, apps, "shop", beside=apps_beside(texts, "shop", apps))
+    return draw_platforms(placed, {app.folder: {"id": f"system#{app.name}", "label": app.name} for app in apps})
 
 
 def by_label(picture):
@@ -129,6 +128,14 @@ def test_what_runs_nothing_known_says_so():
     [picture] = pictures(main__tf=AWS.replace("shop/api", "shop/ledger").replace("shop-prod-api", "shop-prod-ledger"))
     ledger = by_label(picture)["ledger"]
     assert ledger["resource"]["unmatched"] and "same_as" not in ledger
+
+
+def test_what_runs_something_that_is_not_on_the_map_names_its_folder():
+    changed = AWS.replace("shop/api", "shop/ledger").replace("shop-prod-api", "shop-prod-ledger")
+    [picture] = pictures(main__tf=changed, **{"services/ledger/Dockerfile": "FROM golang:1.25"})
+    ledger = by_label(picture)["ledger"]
+    assert ledger["resource"]["unread"] == "services/ledger/"
+    assert "unmatched" not in ledger["resource"] and "same_as" not in ledger
 
 
 def test_a_map_has_the_platform_above_the_apps(git, write):

@@ -47,7 +47,7 @@ def matched(texts, said=None, title="shop"):
     apps = {"apps/api/package.json": app(), "apps/web/package.json": app("next"), **texts}
     (first, *_) = place_apps(apps, find_apps(apps, title), title, said)
     names = {part.address: part.name for part in first.platform.parts}
-    return {names[address]: tuple(one) for address, one in first.matches.items()}
+    return {names[address]: tuple(one)[:2] for address, one in first.matches.items()}
 
 
 def compose(**services):

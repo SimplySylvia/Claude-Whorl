@@ -157,6 +157,7 @@
             "copies": { "type": "string", "description": "For how many it stands. Absent: one." },
             "made": { "const": false, "description": "These files only look it up." },
             "why": { "type": "string", "description": "Why it is known to run the app in same_as." },
+            "unread": { "type": "string", "minLength": 1, "description": "The folder of what runs here, when there is no code in it that Whorl can read. It isn't on the map." },
             "unmatched": { "const": true, "description": "It runs code, and nothing says which app that is." },
             "read_by": { "type": "array", "items": { "type": "string" }, "description": "For secrets: the parts that read one." },
             "all": {

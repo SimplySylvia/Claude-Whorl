@@ -29,6 +29,7 @@ def test_it_lists_what_the_app_runs_on(git, write, capsys):
         "  queue     jobs (SQS)  infra/main.tf:2",
         "            sends to mail",
         "  function  mail (Lambda)  infra/main.tf:3",
+        "            what does this run?",
         "            runs shop/mail:1",
         "  2 parts, 1 wire",
     ]
@@ -68,6 +69,16 @@ def test_files_with_passwords_are_never_opened(git, write):
     said = [str(args[0]) if event == "open" else str(args[1]) for event, args in seen]
     assert any(path.endswith("infra/main.tf") for path in said)
     assert not [path for path in said for name in closed if path.endswith(name) or f"/{name}" in path or f"'{name}'" in path]
+
+
+def test_a_service_that_whorl_can_not_read_is_named_too(git, write, capsys):
+    """A folder with a Dockerfile and no TypeScript is what the part runs, and isn't asked for as an app of the map."""
+    write({"src/mail/Dockerfile": "FROM golang:1.25", "src/mail/main.go": "package main", "infra/main.tf": CODE})
+    assert main(["platform", str(git.root)]) == 0
+    said = capsys.readouterr().out
+    assert "is src/mail/ (not on the map): the image is called mail" in said
+    assert "does this run" not in said
+    assert main(["export", str(git.root)]) == 0
 
 
 def test_a_person_fills_in_a_missing_match(git, write, capsys):
