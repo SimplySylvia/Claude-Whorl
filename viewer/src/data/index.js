@@ -7,27 +7,29 @@
  * a `fetch()`, because a page opened from disk may not fetch its neighbours.
  */
 
-import { applyChange } from './apply.js';
-import { load } from './load.js';
+import { applyChange, takeApart } from './apply.js';
+import { load, loadFrom } from './load.js';
 
-/** Both files of the map, as they were read. */
-let { graph, findings } = window.WHORL;
+/** The map as it was read, taken apart: `rest`, `pictures` and `sources`. */
+let map = takeApart(window.WHORL.graph);
+/** Its findings, as they were read. */
+let { findings } = window.WHORL;
 /** Every table, from `load`. */
-let tables = load(graph, findings);
+let tables = load(window.WHORL.graph, findings);
 
 /** The app the map is of: its name, commit and branch. */
-export let APP = graph.app;
+export let APP = map.rest.app;
 /** Where to start: the id of a picture, a box or a finding. */
 export const START = window.WHORL.at;
 /** Which map of the repo this is, for a page that keeps up with it: `run`, `number` and `commit`. Else nothing. */
 export const LIVE = window.WHORL.live;
 /** Whether this is the demo's sample app, which also gets the demo's invented notes. */
-export const SAMPLE = graph.graph_rev === 'shopfront-1';
+export const SAMPLE = map.rest.graph_rev === 'shopfront-1';
 /** Where the production numbers come from and the time they cover, or nothing when the map has none. */
 export let MEASURED = measured();
 
 /** How many loops the map has. */
-export let LOOPS = graph.loops.length;
+export let LOOPS = window.WHORL.graph.loops.length;
 
 /** The names of the four layers, from the top. A map with no System picture has folders and files there. */
 export let LAYERS = layers();
@@ -103,7 +105,8 @@ function findWaysIn() {
  *     The source and the time, or nothing.
  */
 function measured() {
-  return graph.runtime ? `${graph.runtime.source} · ${graph.runtime.window}` : '';
+  const { runtime } = map.rest;
+  return runtime ? `${runtime.source} · ${runtime.window}` : '';
 }
 
 /**
@@ -136,16 +139,39 @@ function layers() {
  * A picture that is the same, and whose code is, stays the same object, with the layout it already has.
  */
 export function replaceMap(change) {
-  const was = tables,
-    differs = new Set(change.pictures.map(p => p.graph.id)),
-    files = new Set(Object.keys(change.sources));
-  graph = applyChange(graph, change);
-  findings = change.findings;
-  tables = load(graph, findings);
-  for (const [id, gr] of Object.entries(tables.G)) if (was.G[id] && !differs.has(id) && !files.has(gr.file)) tables.G[id] = was.G[id];
-  APP = graph.app;
+  const next = applyChange(map, change);
+  return showMap({ map: next, findings: change.findings, tables: loadFrom(next, change.findings, [shownMap()]) });
+}
+
+/**
+ * Get the map that every table is of now, to come back to it with `showMap`.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `map`, taken apart, `findings` and `tables`.
+ */
+export const shownMap = () => ({ map, findings, tables });
+
+/**
+ * Put another map in the place of this one. Whatever imports a table sees the new one from then on.
+ *
+ * Parameters
+ * ----------
+ * next : Object
+ *     The map, as `shownMap` gives it.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The tables as they were before.
+ */
+export function showMap(next) {
+  const was = tables;
+  ({ map, findings, tables } = next);
+  APP = map.rest.app;
   MEASURED = measured();
-  LOOPS = graph.loops.length;
+  LOOPS = [...map.pictures.values()].filter(p => p.loop).length;
   LAYERS = layers();
   ({
     G,

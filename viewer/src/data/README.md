@@ -8,6 +8,7 @@ the tables the rest of the viewer works from. Nothing here imports from another 
 | [`index.js`](index.js) | The map this page shows, as the tables the viewer reads. `README.md` says what each one holds. |
 | [`load.js`](load.js) | Turn graph.json and findings.json into the short-keyed tables the viewer reads. |
 | [`apply.js`](apply.js) | Add a change to a map: the pictures and files of code that differ, as `whorl` writes them for a page that is open. |
+| [`past.js`](past.js) | Turn a map into the map of an older commit, from what `whorl history` keeps of each one. |
 
 ## The tables
 
@@ -54,7 +55,7 @@ A **wire** has `f` and `t` (from and to), `k` (its kind), `l` (its label), `max`
 A **finding** has `id`, `rule`, `title`, `file`, `stack` (the boxes it touches on each layer), `path` (its steps), `why`, `conf`, `reach`,
 `base` (its severity before those two count), `status`, `isNew` and `claude` (what the agent wrote).
 
-`replaceMap` in `index.js` puts the next map in the place of this one while the page is open. Every table is a new object then, so read a
+`replaceMap` in `index.js` puts the next map in the place of this one while the page is open, and `showMap` one of any commit. Every table is a new object then, so read a
 table when you need it, and don't keep a part of one from when the page loaded.
 
 Names that begin with `_`, such as `_lay` on a picture or `_pts` on a wire, aren't data. `layout/` adds them once it has worked

@@ -18,9 +18,11 @@ import { closeMenus } from '../shell/menus.js';
 import { closePalette, openPalette } from '../shell/palette.js';
 import { showShortcuts } from '../shell/shortcuts.js';
 import { drawTabs, openConsole } from '../shell/tabs.js';
+import { filmStop, toggleTimeline } from '../shell/timeline.js';
 import { tour } from '../shell/tour.js';
 import { viewCentre, zoomTo, zoomToSelection } from '../shell/zoom.js';
 import { MODES, setMode } from '../views/modes.js';
+import { stepMark } from '../views/past.js';
 import { playClose, playGo, playOpen, playToggle } from '../views/play.js';
 
 /**
@@ -69,6 +71,20 @@ const setTool = tool => {
  */
 const press = id => $(id).click();
 
+/**
+ * Go one commit further on the timeline, and stop the film.
+ *
+ * Parameters
+ * ----------
+ * by : number
+ *     1 for the older one, -1 for the newer one.
+ */
+function walk(by) {
+  if (S.marks.length < 2) return;
+  filmStop();
+  stepMark(by);
+}
+
 /** What a single key does, when nothing else wants it. */
 const KEYS = {
   '?': () => showShortcuts(),
@@ -89,6 +105,9 @@ const KEYS = {
     S.rp = !S.rp;
     layout(true);
   },
+  l: () => toggleTimeline(),
+  ',': () => walk(1),
+  '.': () => walk(-1),
   m: () => press('bMiniT'),
   f: () => press('bOnly'),
   t: () => press('bHeat'),

@@ -16,7 +16,7 @@
 const pictureOf = id => id.slice(0, id.indexOf('#'));
 
 /**
- * Put everything about each picture together.
+ * Take a map apart, so that a part of it can be replaced without a look at the others.
  *
  * Parameters
  * ----------
@@ -25,15 +25,17 @@ const pictureOf = id => id.slice(0, id.indexOf('#'));
  *
  * Returns
  * -------
- * Map<string, Object>
- *     By the picture's id: `graph`, `nodes`, `edges`, and `loop` when it is of a loop.
+ * Object
+ *     `pictures`, a map in graph.json's order from a picture's id to its `graph`, `nodes`, `edges` and, when it is of a loop, `loop`.
+ *     `sources`, the code by file. `rest`, everything else.
  */
-function takeApart(graph) {
-  const pictures = new Map(graph.graphs.map(g => [g.id, { graph: g, nodes: [], edges: [] }]));
-  for (const n of graph.nodes) pictures.get(pictureOf(n.id)).nodes.push(n);
-  for (const e of graph.edges) pictures.get(pictureOf(e.from)).edges.push(e);
-  for (const l of graph.loops) pictures.get(l.id).loop = l;
-  return pictures;
+export function takeApart(graph) {
+  const { graphs, nodes, edges, loops, sources = {}, ...rest } = graph;
+  const pictures = new Map(graphs.map(g => [g.id, { graph: g, nodes: [], edges: [] }]));
+  for (const n of nodes) pictures.get(pictureOf(n.id)).nodes.push(n);
+  for (const e of edges) pictures.get(pictureOf(e.from)).edges.push(e);
+  for (const l of loops) pictures.get(l.id).loop = l;
+  return { rest, pictures, sources };
 }
 
 /**
@@ -41,26 +43,21 @@ function takeApart(graph) {
  *
  * Parameters
  * ----------
- * graph : Object
- *     The parsed graph.json that the page has.
+ * map : Object
+ *     The map that the page has, from `takeApart`.
  * change : Object
  *     What the next map changes, from `engine/whorl_core/page/parts.py`.
  *
  * Returns
  * -------
  * Object
- *     The next graph.json. The old one stays as it was.
+ *     The next map, in the same form. The old one stays as it was, and what is the same is the same object in both.
  */
-export function applyChange(graph, change) {
-  const pictures = takeApart(graph);
-  for (const picture of change.pictures) pictures.set(picture.graph.id, picture);
-  const kept = change.order.map(id => pictures.get(id));
+export function applyChange(map, change) {
+  const given = new Map(change.pictures.map(picture => [picture.graph.id, picture]));
   return {
-    ...change.rest,
-    graphs: kept.map(p => p.graph),
-    nodes: kept.flatMap(p => p.nodes),
-    edges: kept.flatMap(p => p.edges),
-    loops: kept.flatMap(p => p.loop ?? []),
-    sources: Object.fromEntries(change.files.map(file => [file, change.sources[file] ?? graph.sources[file]])),
+    rest: change.rest,
+    pictures: new Map(change.order.map(id => [id, given.get(id) ?? map.pictures.get(id)])),
+    sources: Object.fromEntries(change.files.map(file => [file, change.sources[file] ?? map.sources[file]])),
   };
 }

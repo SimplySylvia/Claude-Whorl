@@ -90,16 +90,18 @@ const LENS = { states: 'state', 'states-index': 'index', data: 'data' };
  *     The parsed graph.json.
  * findings : Object
  *     The parsed findings.json.
+ * top : string, optional
+ *     The kind of the map's first picture, when `graph` only has some of its pictures.
  *
  * Returns
  * -------
  * Object
  *     The tables, by name.
  */
-export function load(graph, findings) {
+export function load(graph, findings, top = graph.graphs[0]?.kind) {
   const runtime = graph.runtime ?? {};
   return {
-    G: pictures(graph),
+    G: pictures(graph, top),
     F: findings.findings.map(finding),
     RULES: Object.fromEntries(Object.entries(findings.rules).map(([id, r]) => [id, { t: r.title, lim: r.limits }])),
     MARKS: marks(graph, findings),
@@ -115,20 +117,64 @@ export function load(graph, findings) {
 }
 
 /**
+ * Turn a map into tables, reading only what no other map has.
+ *
+ * Parameters
+ * ----------
+ * map : Object
+ *     The map, from `takeApart` in `apply.js`.
+ * findings : Object
+ *     Its findings, the parsed findings.json.
+ * others : Array<Object>
+ *     Maps that are read already: `map` and `tables` of each. A picture is taken from the first that has the same one, with the
+ *     layout it has there.
+ *
+ * Returns
+ * -------
+ * Object
+ *     The tables, by name.
+ */
+export function loadFrom(map, findings, others) {
+  const taken = {},
+    fresh = [];
+  for (const [id, picture] of map.pictures) {
+    const { file } = picture.graph,
+      other = others.find(o => o.map.pictures.get(id) === picture && (!file || o.map.sources[file] === map.sources[file]));
+    if (!other) fresh.push(picture);
+    taken[id] = other?.tables.G[id]; // each id gets its place in the map's order
+  }
+  const graph = {
+    ...map.rest,
+    graphs: fresh.map(p => p.graph),
+    nodes: fresh.flatMap(p => p.nodes),
+    edges: fresh.flatMap(p => p.edges),
+    loops: fresh.flatMap(p => p.loop ?? []),
+    sources: map.sources,
+  };
+  const tables = load(graph, findings, map.pictures.values().next().value?.graph.kind);
+  const system = map.pictures.get('system'),
+    same = system && !tables.G.system && others.find(o => o.map.pictures.get('system') === system);
+  if (same) for (const name of ['TECH', 'REPO', 'SYSLOGO', 'SYSICO']) tables[name] = same.tables[name];
+  return { ...tables, G: Object.assign(taken, tables.G) };
+}
+
+/**
  * Read the pictures, with their boxes and wires.
  *
  * Parameters
  * ----------
  * graph : Object
  *     The parsed graph.json.
+ * top : string
+ *     The kind of the map's first picture.
  *
  * Returns
  * -------
  * Object
  *     `G`.
  */
-function pictures(graph) {
-  const G = {}, names = NAMES[graph.graphs[0]?.kind] ?? NAMES.folder, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
+function pictures(graph, top) {
+  const G = {}, names = NAMES[top] ?? NAMES.folder, machines = Object.fromEntries((graph.machines ?? []).map(m => [m.id, m]));
   for (const g of graph.graphs) {
     const m = machines[g.id];
     G[g.id] = tidy({

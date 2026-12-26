@@ -103,7 +103,18 @@
  * stops : Array<Object>
  *     The newer maps this page has caught up with, newest first: `commit`, and what `compare` in `model/changes.js` found.
  * lit : boolean
- *     Whether the map shows what the newest of them changed.
+ *     Whether the map shows what the newest of them changed, or the old commit it is of.
+ * marks : Array<Object>
+ *     What the timeline has a mark for, from `marksOf` in `model/timeline.js`. The first is the newest map.
+ * past : Object|null
+ *     The old commit the page shows, or null: `at`, its place in `marks`, `id`, its hash, `stop`, what it changed, in the form that
+ *     `stops` has, and `isKnown`, whether that is known.
+ * address : Array<string>
+ *     What the page's address named when it was opened, from `readAddress`.
+ * tl : boolean
+ *     Whether the timeline is open.
+ * film : boolean
+ *     Whether it goes on from commit to commit by itself.
  * following : boolean
  *     Whether the page looks for newer ones.
  * _hide : Set<string>

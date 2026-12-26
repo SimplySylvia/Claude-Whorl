@@ -118,7 +118,7 @@ export function playChanges() {
  * has the camera's own move, and nothing plays here.
  */
 function playExit(before, now) {
-  const place = [S.cur, S.mode, !!S.diff, !!S.far, !!S.vfar, S.stops.length, S.lit].join('|'),
+  const place = [S.cur, S.mode, !!S.diff, !!S.far, !!S.vfar, S.stops.length, S.past?.id, S.lit].join('|'),
     lens = [!!S.heat, !!S.mod, S.modF || '', !!S.only, [...(S.wHide || [])].join(',')].join('|'),
     was = look;
   look = { graph: S.cur, place, lens };

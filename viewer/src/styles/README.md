@@ -13,6 +13,7 @@ Whorl's look.
 | [`map.css`](map.css) | The map as the demo drew it. `drawing.css` comes later and gives it its look. |
 | [`drawing.css`](drawing.css) | The map: boxes, wires, groups, chips and what each view lays over them. Boxes are tinted by kind and outlined by finding; wires are grey, dotted for events, and red or amber only where they close a suspect loop. |
 | [`controls.css`](controls.css) | How bars, panels, tabs, buttons, cards and dialogs look. Where they sit and how they move is in the other files. |
+| [`timeline.css`](timeline.css) | The timeline above the tools, its marks, and how the page looks while it shows the past. |
 | [`motion.css`](motion.css) | How things move: one set of speeds and curves, and how every floating surface comes and goes. |
 
 No file here may hold a colour, font, corner or shadow of its own: each is a `var(--…)` from the design folder, and

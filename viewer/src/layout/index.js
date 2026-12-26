@@ -2,6 +2,7 @@
 
 import { app } from '../core/dom.js';
 import { placeBoxes } from './grid.js';
+import { keepPlaces } from './keep.js';
 import { route } from './router.js';
 import { SPACE } from './sizes.js';
 
@@ -34,12 +35,17 @@ export function viewKey() {
  *
  * Notes
  * -----
+ * A picture of an old commit has `_today`, the same picture on the newest map, and each box they share stands where it stands there.
  * On an upright phone both directions are tried, and top to bottom wins when it can be shown at least 8% larger.
  */
 export function layoutGraph(gr, gid) {
   if (!gr?.nodes) return gr;
   const vk = viewKey();
   if (gr._lay && gr._vk === vk) return gr;
+  if (gr._today) {
+    keepPlaces(layoutGraph(gr._today, gid), gr);
+    gr._today = null;
+  }
   gr._gid = gid;
   gr._vk = vk;
   // On a phone the width decides how large the map can be, so columns stand closer together.

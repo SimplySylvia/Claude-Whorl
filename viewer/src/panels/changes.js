@@ -7,6 +7,7 @@ import { goToBox, setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { severityOf } from '../model/findings.js';
 import { parentsOf } from '../model/graph.js';
+import { dayOf } from '../model/timeline.js';
 import { severityIcon } from '../map/severity.js';
 import { refresh } from '../shell/header.js';
 import { selectFinding } from './finding-actions.js';
@@ -127,6 +128,7 @@ const LONGEST_BIG = 72;
 
 /** Draw the tab. */
 export function drawChanges() {
+  if (S.past) return drawPastChanges(S.past.stop);
   const [stop, ...earlier] = S.stops,
     commit = stop?.commit ?? LIVE.commit,
     changed = stop && (stop.functions.new.length || stop.functions.changed.length || stop.functions.gone.length);
@@ -139,6 +141,24 @@ export function drawChanges() {
     (earlier.length
       ? `<h3 class="cap">Earlier, since this page was opened</h3><ul class="che">${earlier.map(s => `<li><code>${esc(s.commit?.id.slice(0, 7) ?? '')}</code><span>${esc(s.commit?.title ?? '')}</span></li>`).join('')}</ul>`
       : '');
+  listen();
+}
+
+/**
+ * Draw the tab for an old commit.
+ *
+ * Parameters
+ * ----------
+ * stop : Object
+ *     What it changed, from `S.past`.
+ */
+function drawPastChanges(stop) {
+  const { title, id, at, files } = stop.commit,
+    about = [id.slice(0, 7), dayOf(at), files != null && `${files} file${files === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
+  $('pChanges').innerHTML =
+    `<h2${title.length > LONGEST_BIG ? ' class="long"' : ''}>${esc(title)}</h2><p class="chc">${esc(about)}</p>` +
+    (S.past.isKnown ? stopHTML(stop) : '<p class="note">What this commit changed isn’t known, since the one before it has no map.</p>') +
+    `<div class="chb"><button class="chip" id="chLit" aria-pressed="${S.lit}">Lit on the map</button></div>`;
   listen();
 }
 

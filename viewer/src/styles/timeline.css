@@ -1,0 +1,38 @@
+/* The timeline above the tools, its marks, and how the page looks while it shows the past. */
+
+.app:not(.m) .tline{container-type:inline-size;z-index:19;left:calc(var(--lw) + 12px);right:calc(var(--rw) + 12px);bottom:76px;flex-direction:column;align-items:stretch;gap:4px;padding:10px 14px 6px}
+.app .tline[hidden],.app:not(.m) .tline[hidden],.tline [hidden]{display:none}
+.app:not(.m) .bl{pointer-events:none}
+.app:not(.m) .bl>*{pointer-events:auto}
+.app:not(.m) .bl>.bar{margin-top:var(--tl)}
+.tlh{display:flex;align-items:center;gap:12px;min-height:40px}
+.tlh>b{font:600 15px/20px var(--font-sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tlAbout{flex:none;font-family:var(--font-mono)}
+.tlkey{flex:none;white-space:nowrap;height:16px;display:inline-flex;align-items:center;gap:6px;margin-left:auto;font:500 12.5px/16px var(--font-sans);color:var(--text-secondary)}
+.tlkey i:not(:first-child){margin-left:10px}
+.tlkey .k1{height:14px}
+.tllive,.tlh .go{flex:none}
+.tllive{display:inline-flex;align-items:center;gap:7px;font:600 13px/18px var(--font-sans);color:var(--text-accent)}
+.tllive::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--fill-accent)}
+.tlb{display:flex;align-items:flex-start;gap:4px}
+.tlb>.hb{margin-top:8px}
+.tlb>.hb:disabled{opacity:.4;cursor:default}
+.tls{flex:1;margin-left:10px;overflow-x:auto;overflow-y:hidden;overscroll-behavior:contain;scrollbar-width:thin;border-radius:var(--radius-xs)}
+.tlm{display:flex;justify-content:flex-end;width:max-content;min-width:100%;height:76px;padding:0 10px 20px}
+.tlk{position:relative;flex:none;width:14px;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding-bottom:4px;border-radius:var(--radius-xs);cursor:pointer}
+.tline .k1,.tline .k2,.tline .k3{flex:none;width:6px;border-radius:var(--radius-full);background:var(--text-secondary)}
+.tline .k2,.tline .k3{height:6px}
+.tline .k2{border-radius:0;background:var(--fill-danger)}
+.tline .k3{background:var(--fill-success)}
+.tlk:hover{background:var(--surface-3)}
+.tlk.none .k1{opacity:.55}
+.tlk.later>i{opacity:.45}
+.tlk.on{background:var(--bg-accent);box-shadow:inset 0 0 0 1px var(--border-accent)}
+.tlk.on .k1{background:var(--fill-accent);opacity:1}
+.tlk small{position:absolute;top:58px;left:0;white-space:nowrap;font:500 12px/16px var(--font-mono);color:var(--text-secondary);pointer-events:none}
+.tline.empty .tls,.tline.empty .tlb>.hb,.tline.empty .tlkey{display:none}
+.app:not(.m) #vsegc{width:100%}
+.pastn{margin:0 auto;padding:8px 16px;font:600 14px/20px var(--font-sans);white-space:nowrap;color:var(--text-warning);background:var(--bg-warning);border:1px solid var(--border-warning);border-radius:var(--radius-full);box-shadow:var(--shadow-float)}
+.app.past #vsegc .cap{display:none}
+.app.past .board::after{content:"";position:absolute;inset:0;border:2px solid var(--fill-warning);pointer-events:none}
+@container (max-width:860px){.tline .tlkey{visibility:hidden;flex:1 0 0;width:0;overflow:hidden}}

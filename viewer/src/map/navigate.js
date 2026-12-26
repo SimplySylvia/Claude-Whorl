@@ -33,6 +33,22 @@ import { render } from './render.js';
 import { fx, svg, world } from './surface.js';
 
 /**
+ * Put the open picture in the page's address, and the commit when it isn't the newest: `#picture@commit`.
+ *
+ * Parameters
+ * ----------
+ * how : string
+ *     `pushState` to be able to come back to the last address, or `replaceState`.
+ */
+export function writeAddress(how) {
+  const address = S.cur + (S.past ? `@${S.past.id.slice(0, 7)}` : '');
+  if (location.hash.slice(1) === address) return;
+  try {
+    history[how](null, '', `#${address}`);
+  } catch (e) {}
+}
+
+/**
  * Show a picture.
  *
  * Parameters
@@ -54,10 +70,7 @@ export function setGraph(id, o = {}) {
   S.selNode = o.node || null;
   S.charge = null;
   S.focus = o.node || null;
-  if (location.hash.slice(1) !== id)
-    try {
-      history[o.how === 'in' ? 'pushState' : 'replaceState'](null, '', '#' + id);
-    } catch (e) {}
+  writeAddress(o.how === 'in' ? 'pushState' : 'replaceState');
   render();
   refresh();
   putFitView(fit());
