@@ -72,7 +72,7 @@ def ready(tell=lambda message: None, needed=None):
     They go in a folder of Whorl's own, named for the exact list and for this Python, so a person's other projects never
     see them and a new list never meets an old copy.
     """
-    needed = needed or Needed(REQUIREMENTS, "the TypeScript reader")
+    needed = needed or Needed(REQUIREMENTS, "the code reader")
     wanted = needed.file.read_bytes() + sysconfig.get_platform().encode() + sys.implementation.cache_tag.encode()
     folder = data_folder() / "packages" / hashlib.sha256(wanted).hexdigest()[:16]
     if not folder.exists():

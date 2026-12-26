@@ -22,7 +22,7 @@ SERVER_IN = "io.modelcontextprotocol/serverInfo"
 """Where its answers say who answers."""
 
 ABOUT = (
-    "Whorl has a map of this repo's TypeScript code: which function calls which, the loops, and problems in the logic. Call"
+    "Whorl has a map of this repo's TypeScript and Python code: which function calls which, the loops, and problems in the logic. Call"
     " whorl_context before you edit a function. Ids such as fn-1b2c and lp-3d4e name pictures on the map."
 )
 """What Claude is told about the tools as a whole."""

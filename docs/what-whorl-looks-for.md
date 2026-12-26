@@ -1,6 +1,6 @@
 # What Whorl looks for
 
-Whorl checks TypeScript code with fixed rules, with no model involved. This page lists every rule that works today: what it finds, a short example,
+Whorl checks your code with fixed rules, with no model involved. This page lists every rule that works today: what it finds, a short example,
 and what it leaves alone. [The rules catalog](../PRD.md#rules-catalog) says what may come next.
 
 To see what the rules find in a repo, from a clone of this one:
@@ -1049,7 +1049,8 @@ The details are in [the rules' README](../engine/whorl_core/rules/README.md).
 
 ## What it can't see yet
 
-- **TypeScript only** (`.ts` and `.tsx`). Plain JavaScript and Python files aren't read yet.
+- **TypeScript and Python** (`.ts`, `.tsx` and `.py`). Plain JavaScript files aren't read yet. Python files are on the map, but most rules still
+  look at TypeScript only. On Python code these work: [WH001](#wh001), [WH002](#wh002), [WH004](#wh004), [WH010](#wh010) and [WH011](#wh011).
 - **Whorl goes by names, not types.** It knows `prisma.user.findUnique` asks a database because of how it's written. A method on a value whose type
   isn't clear from its name can be missed.
 - **It reads the code and doesn't run it.** It can't know how long a list gets or how fast a service answers.

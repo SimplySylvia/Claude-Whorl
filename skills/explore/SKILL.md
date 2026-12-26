@@ -1,6 +1,6 @@
 ---
 name: explore
-description: How to ask Whorl's map about a TypeScript repo it has mapped. Use for questions such as what calls this, how a request gets from here to there, what a change can break or where the loops are, and before editing a function that other code uses.
+description: How to ask Whorl's map about a TypeScript or Python repo it has mapped. Use for questions such as what calls this, how a request gets from here to there, what a change can break or where the loops are, and before editing a function that other code uses.
 user-invocable: false
 ---
 

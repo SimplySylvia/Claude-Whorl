@@ -14,6 +14,12 @@ EVERYDAY = frozenset(
 )
 """Methods of lists, texts and dates. A call to one isn't resolved, as its owner's type isn't known, but says little."""
 
+EVERYDAY_PYTHON = frozenset(
+    "append copy count decode encode endswith extend format get index insert isdigit isoformat items join keys lower lstrip pop popitem"
+    " replace reverse rstrip setdefault sort split splitlines startswith strip strftime title upper values".split()
+)
+"""The same for Python."""
+
 WAITS = re.compile(r"^(sleep|delay|wait|pause)", re.I)
 """Names of functions that only let time pass."""
 

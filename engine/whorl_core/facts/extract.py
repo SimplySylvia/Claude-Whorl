@@ -6,11 +6,12 @@ from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, made_from, own_name
 from .needs import needs
 from .notes import read_note
+from .python.reader import read_python
 from .seen import Seen
 from .syntax import called, dotted, is_awaited, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 17
+VERSION = 21
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -33,9 +34,9 @@ def extract(code, language, looks=None):
     code : bytes
         What the file holds.
     language : str
-        ``ts`` or ``tsx``.
+        ``ts``, ``tsx`` or ``py``.
     looks : dict of str to collections.abc.Callable, optional
-        What rules look for, by the rule's id. Each gets a `seen.Seen` and yields a `seen.Clue` for what it sees.
+        What rules look for in TypeScript, by the rule's id. Each gets a `seen.Seen` and yields a `seen.Clue` for what it sees.
 
     Returns
     -------
@@ -46,12 +47,15 @@ def extract(code, language, looks=None):
     -----
     Windows line ends are read as plain ones, so that a checkout there gives the same facts.
     """
+    code = code.replace(b"\r\n", b"\n")
+    if language == "py":
+        return read_python(code)
     import tree_sitter
     import tree_sitter_typescript
 
     grammar = tree_sitter_typescript.language_tsx() if language == "tsx" else tree_sitter_typescript.language_typescript()
     parser = tree_sitter.Parser(tree_sitter.Language(grammar))
-    root = parser.parse(code.replace(b"\r\n", b"\n")).root_node
+    root = parser.parse(code).root_node
     return _Reader(root).read(looks or {})
 
 

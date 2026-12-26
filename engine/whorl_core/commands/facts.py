@@ -18,8 +18,8 @@ def add_command(commands):
     commands : argparse._SubParsersAction
         The command list of the ``whorl`` parser.
     """
-    parser = commands.add_parser("facts", help="print the facts in one TypeScript file, as JSON")
-    parser.add_argument("file", help="a .ts or .tsx file")
+    parser = commands.add_parser("facts", help="print the facts in one TypeScript or Python file, as JSON")
+    parser.add_argument("file", help="a .ts, .tsx or .py file")
     parser.set_defaults(run=run)
 
 
@@ -39,7 +39,7 @@ def run(args):
     """
     kind = language(args.file)
     if kind is None:
-        tell(f"{args.file} isn't a TypeScript file with code in it")
+        tell(f"{args.file} isn't a TypeScript or Python file with code in it")
         return 1
     try:
         with open(args.file, "rb") as file:

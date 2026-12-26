@@ -4,7 +4,7 @@ import json
 from collections import Counter
 from typing import NamedTuple
 
-from .words import EVERYDAY, TIMERS, call_label, call_tags, function_label, lines_label, loop_label
+from .words import EVERYDAY, EVERYDAY_PYTHON, TIMERS, call_label, call_tags, function_label, lines_label, loop_label
 
 LOOP, OWN, OUTSIDE, UNKNOWN, SMALL = 4, 3, 2, 1, 0
 """How much something matters when there isn't room for all of it: a loop, the repo's own code, what reaches out of it, a call
@@ -61,12 +61,13 @@ def contents(db, node):
             made.append(inner)
         else:
             handed.setdefault(inner[4], []).append(inner)
-    top = db.execute("SELECT name FROM nodes WHERE id = ?", (node,)).fetchone()[0] == "<file>"
+    file, name = db.execute("SELECT file, name FROM nodes WHERE id = ?", (node,)).fetchone()
+    top, everyday = name == "<file>", EVERYDAY_PYTHON if file.endswith(".py") else EVERYDAY
     calls = "SELECT number, name, how, await, loop, line, leads, to_node, to_file, to_name FROM calls WHERE caller = ?"
     called = set()
     for number, name, how, waits, loop, line, *lead in db.execute(calls + " ORDER BY number", (node,)).fetchall():
         called.add(lead[1])
-        item = _call(name, how, waits, lead, (line, 1, number))
+        item = _call(name, how, waits, lead, (line, 1, number), everyday)
         inner = handed.get(number, [])
         if len(inner) == 1 and _stands_alone(top, inner[0][2]):
             item.box.setdefault("same_as", root_box(inner[0][0]))
@@ -225,7 +226,7 @@ def _loops(db, node):
     return items, inside
 
 
-def _call(name, how, waits, lead, order):
+def _call(name, how, waits, lead, order, everyday):
     """
     Make the item of a call.
 
@@ -241,6 +242,8 @@ def _call(name, how, waits, lead, order):
         Where it leads: the kind, the function's id, the file and the name.
     order : tuple of int
         Its place in the code, which starts with its line.
+    everyday : frozenset of str
+        The methods of lists, texts and dates in the file's language.
 
     Returns
     -------
@@ -259,7 +262,7 @@ def _call(name, how, waits, lead, order):
         box["tags"] = tags
     if name == "fetch" or name in TIMERS or (waits and weight < OUTSIDE):
         weight = OUTSIDE
-    elif kind == "unresolved" and name.rpartition(".")[2] in EVERYDAY:
+    elif kind == "unresolved" and name.rpartition(".")[2] in everyday:
         weight = SMALL
     return Item(order, weight, box, [], (name, kind, waits))
 

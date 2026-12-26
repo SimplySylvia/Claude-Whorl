@@ -46,7 +46,7 @@ def make_map(root, tell):
         graph, findings = build_graph(db, root), check(db, wanted, dismissed)
         add_words(db, graph, findings)
         if not graph["graphs"]:
-            raise NothingToMap("there is no TypeScript code here to map")
+            raise NothingToMap("there is no TypeScript or Python code here to map")
         write_map(root / ".whorl", graph, findings)
         try:
             measure(root / ".whorl", db, graph, budgets)

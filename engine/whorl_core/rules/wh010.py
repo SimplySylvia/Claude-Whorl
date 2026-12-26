@@ -9,6 +9,7 @@ USES = {
     "later": "needs it in its functions",
     "passes": "passes it on",
     "runs": "only makes it run",
+    "first": "loads it as a part of its package",
 }
 """What to say of each use of an import."""
 
@@ -40,6 +41,8 @@ def _hits(db):
             why.append(
                 f"{early.file} uses {early.to} while it loads. When {early.to} is loaded first, what it asks for isn't there yet."
             )
+        elif any(step.use == "first" for step in circle.way):
+            why.append("None of them asks for anything before it is there.")
         else:
             why.append("Each one only uses the next in its functions, which run after everything has loaded.")
         yield Hit(picture, path, why, marks, "high" if early else "low", "circle")

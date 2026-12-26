@@ -123,3 +123,24 @@ def test_a_box_leads_to_the_circles_and_on_to_the_files(git, write):
         ("a.ts", True, {"x": 0, "y": 0}), ("b.ts", False, {"x": 1, "y": 0}), ("index.ts", False, {"x": 0, "y": 1}),
     ]
     assert {"src/b.ts", "src/index.ts"} <= graph["sources"].keys()
+
+
+@pytest.mark.parametrize(
+    ("files", "found"),
+    [
+        ({"a.py": "from b import x\ny = 1", "b.py": "from a import y\nx = 1"}, [("a.py b.py", "load load")]),
+        ({"a.py": "import b\ny = 1", "b.py": "from a import y\nx = 1"}, [("a.py b.py", "later load")]),
+        ({"a.py": "from b import x\ny = 1", "b.py": "def f():\n  from a import y"}, []),
+        ({"a.py": "from b import x\ny = 1", "b.py": "if TYPE_CHECKING:\n  from a import y"}, []),
+        ({"p/__init__.py": "app = 1\nfrom . import views", "p/views.py": "from . import app"}, []),
+        (
+            {"a.py": "from p import v\ny = 1", "p/__init__.py": "from .v import v", "p/v.py": "from a import y\nv = 1"},
+            [("a.py p/__init__.py p/v.py", "load first load")],
+        ),
+    ],
+)
+def test_circles_of_python_files(git, write, files, found):
+    write(files)
+    db = update(git.root, print).db
+    assert [(" ".join(step.file for step in one.way), " ".join(step.use for step in one.way)) for one in circles(db)] == found
+    db.close()

@@ -9,6 +9,7 @@
 | [`names.py`](names.py) | The name each function gets |
 | [`needs.py`](needs.py) | Which imports are still there when the code runs, and what for |
 | [`notes.py`](notes.py) | Reads the notes a person leaves for Whorl, `// whorl-ignore` |
+| [`python/`](python) | The same facts from a Python file. [Its README](python/README.md) says what differs |
 | [`seen.py`](seen.py) | What a rule gets to look at, and how it says what it saw |
 | [`syntax.py`](syntax.py) | Small questions about the tree |
 | [`variables.py`](variables.py) | Which variable a name stands for, and what the file does to it |

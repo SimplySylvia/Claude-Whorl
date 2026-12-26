@@ -24,7 +24,7 @@ production.
 </div>
 
 > [!NOTE]
-> Whorl is being built. Today it draws the folders, files, functions and loops of a TypeScript repo and marks the problems it finds, from the
+> Whorl is being built. Today it draws the folders, files, functions and loops of a TypeScript or Python repo and marks the problems it finds, from the
 > command line ([try it](#map-your-own-code)). In Claude Code, `/whorl:map` does the same. The rest of this page describes the first release, then what comes after it. The pictures are
 > design mockups of the sample shop, with every planned phase finished.
 
@@ -58,7 +58,7 @@ Double-click a box to go in and press Esc to come back out. `T` turns on the hea
 
 ## Map your own code
 
-This part works today, on TypeScript repos. It needs Python 3.11 or later, `bash` and `git`. The first run downloads the two packages that read your code.
+This part works today, on TypeScript and Python repos. It needs Python 3.11 or later, `bash` and `git`. The first run downloads the three packages that read your code.
 
 ```bash
 cd path/to/repo
@@ -266,18 +266,18 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 - **The same commit gives the same map.** The map and its findings come out byte for byte the same on every machine.
 - **It doesn't guess.** A call it can't follow is counted and shown as unresolved.
 - **It runs on your machine.** Whorl has no account, server or telemetry, and the map is a file on disk. It
-  goes online to a data source you connect, and once to download the two packages that read your code. Drawing a PNG downloads one more, the first time.
+  goes online to a data source you connect, and once to download the three packages that read your code. Drawing a PNG downloads one more, the first time.
 - **It keeps totals, not data.** No raw log lines, request bodies or user data are stored, and `.env` files are never
   read.
 - **It doesn't hold you up.** Its hooks report a new problem and never block your turn.
 
 ## Status
 
-Phases 0 to 2 are built: the map works on your own TypeScript repo, from the whole system down to a line of code. Phase 3 is built for OpenTelemetry and PostgreSQL, and Datadog comes next. Phase 4 is built too. The first release is phases 0 to 3, for TypeScript and JavaScript.
+Phases 0 to 2 are built: the map works on your own TypeScript or Python repo, from the whole system down to a line of code. Phase 3 is built for OpenTelemetry and PostgreSQL, and Datadog comes next. Phase 4 is built too. The first release is phases 0 to 3, for TypeScript and JavaScript.
 
 **So far:**
 
-- [x] Read a TypeScript repo and connect its functions, calls and loops into a map
+- [x] Read a TypeScript or Python repo and connect its functions, calls and loops into a map
 - [x] Work out how each function and loop is drawn
 - [x] Find problems with loops, requests, retries and React effects ([40 rules](docs/what-whorl-looks-for.md))
 - [x] Turn rules on or off for a team, and dismiss a finding with a reason

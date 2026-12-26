@@ -21,7 +21,7 @@ LONGEST = 80
 """How much of a condition or a step is kept."""
 
 
-def loop_blocks(node, numbers):
+def loop_blocks(node, numbers, walk=None):
     """
     Break a loop into blocks.
 
@@ -31,6 +31,8 @@ def loop_blocks(node, numbers):
         The loop.
     numbers : dict of int to int
         The number of each loop in the file, by its node's id.
+    walk : type, optional
+        The walk for the language, `Walk` for TypeScript by default.
 
     Returns
     -------
@@ -46,7 +48,7 @@ def loop_blocks(node, numbers):
     dead_lines : list of list of int
         For each of those, the line that shuts it off, then its own first and last line.
     """
-    walk = _Walk(node, numbers)
+    walk = (walk or Walk)(node, numbers)
     walk.run()
     if walk.jumps:
         return walk.blocks, walk.lines, [], []
@@ -71,10 +73,10 @@ def _short(node):
         return ""
     if node.type == "parenthesized_expression" and node.named_children:
         node = node.named_children[0]
-    return _cut(_words(node))
+    return cut(words(node))
 
 
-def _words(node):
+def words(node):
     """
     Write code on one line.
 
@@ -91,13 +93,13 @@ def _words(node):
     return " ".join(text(node).split())
 
 
-def _cut(words):
+def cut(said):
     """
     Shorten a text that is too long to keep.
 
     Parameters
     ----------
-    words : str
+    said : str
         The text.
 
     Returns
@@ -105,7 +107,7 @@ def _cut(words):
     str
         At most `LONGEST` characters.
     """
-    return words if len(words) <= LONGEST else words[: LONGEST - 1] + "…"
+    return said if len(said) <= LONGEST else said[: LONGEST - 1] + "…"
 
 
 def _always(condition):
@@ -179,7 +181,7 @@ def _would_run(node):
     return node.type not in NOT_WORTH_SAYING
 
 
-class _Walk:
+class Walk:
     """
     One walk through a loop's body.
 
@@ -210,6 +212,10 @@ class _Walk:
     are None when there is no such thing around the statement.
     """
 
+    not_run = NOT_RUN
+    short, head = staticmethod(_short), staticmethod(_head)
+    always, would_run = staticmethod(_always), staticmethod(_would_run)
+
     def __init__(self, node, numbers):
         self.node, self.numbers = node, numbers
         self.blocks, self.lines, self.apart = [], [], False
@@ -219,15 +225,15 @@ class _Walk:
 
     def run(self):
         """Walk the loop and connect its end to its head."""
-        condition = _head(self.node)
-        self._block("head", self.node, [], text=condition)
+        condition = self.head(self.node)
+        self.block("head", self.node, [], text=condition)
         self.lines[HEAD][1] = self.lines[HEAD][0]
-        for block, how in self._statement(self.node.child_by_field_name("body"), [(HEAD, "yes")], None, None):
-            self._go([(block, "back" if how == "next" else how)], HEAD)
-        if condition not in ("", "true", "1"):
-            self._go([(HEAD, "no")], "out")
+        for block, how in self.statement(self.node.child_by_field_name("body"), [(HEAD, "yes")], None, None):
+            self.go([(block, "back" if how == "next" else how)], HEAD)
+        if condition not in ("", "true", "True", "1"):
+            self.go([(HEAD, "no")], "out")
 
-    def _block(self, kind, node, ways, **more):
+    def block(self, kind, node, ways, **more):
         """
         Start a block.
 
@@ -250,10 +256,10 @@ class _Walk:
         self.blocks.append({"kind": kind, **more, "next": []})
         self.lines.append([node.start_point.row + 1, node.end_point.row + 1])
         self.apart = False
-        self._go(ways, len(self.blocks) - 1)
+        self.go(ways, len(self.blocks) - 1)
         return len(self.blocks) - 1
 
-    def _go(self, ways, to):
+    def go(self, ways, to):
         """
         Connect ways to where they lead.
 
@@ -267,7 +273,7 @@ class _Walk:
         for block, how in ways:
             self.blocks[block]["next"].append([to, how])
 
-    def _statements(self, nodes, ways, breaks, errors):
+    def statements(self, nodes, ways, breaks, errors):
         """
         Walk statements that follow each other.
 
@@ -287,14 +293,14 @@ class _Walk:
         """
         led, before = bool(ways), None
         for node in nodes:
-            if ways and node.type not in NOT_RUN:
-                ways, before = self._statement(node, ways, breaks, errors), node
-            elif led and not ways and _would_run(node):
-                self._never("after", before, node, nodes[-1])
+            if ways and node.type not in self.not_run:
+                ways, before = self.statement(node, ways, breaks, errors), node
+            elif led and not ways and self.would_run(node):
+                self.never("after", before, node, nodes[-1])
                 break
         return ways
 
-    def _never(self, why, shut, first, last):
+    def never(self, why, shut, first, last):
         """
         Note code that can never run.
 
@@ -307,10 +313,10 @@ class _Walk:
         first, last : tree_sitter.Node
             Its first and last statement.
         """
-        self.dead.append({"why": why, "text": _cut(_words(first))})
+        self.dead.append({"why": why, "text": cut(words(first))})
         self.dead_lines.append([shut.end_point.row + 1, first.start_point.row + 1, last.end_point.row + 1])
 
-    def _statement(self, node, ways, breaks, errors):
+    def statement(self, node, ways, breaks, errors):
         """
         Walk one statement.
 
@@ -332,10 +338,10 @@ class _Walk:
         if kind in NOT_RUN:
             return ways
         if kind == "statement_block":
-            return self._statements(node.named_children, ways, breaks, errors)
+            return self.statements(node.named_children, ways, breaks, errors)
         if kind == "labeled_statement":
             self.jumps = self.jumps or node.child_by_field_name("body").type not in LOOPS
-            return self._statement(node.child_by_field_name("body"), ways, breaks, errors)
+            return self.statement(node.child_by_field_name("body"), ways, breaks, errors)
         if kind == "if_statement":
             return self._if(node, ways, breaks, errors)
         if kind == "switch_statement":
@@ -344,13 +350,13 @@ class _Walk:
             return self._try(node, ways, breaks, errors)
         if kind in LOOPS:
             return self._inner_loop(node, ways, errors)
-        block = self._step(node, ways)
+        block = self.step(node, ways)
         if kind in ("return_statement", "throw_statement", "break_statement", "continue_statement"):
             self._leave(node, block, breaks, errors)
             return []
         return [(block, "next")]
 
-    def _step(self, node, ways):
+    def step(self, node, ways):
         """
         Put a plain statement in the block before it, or start one.
 
@@ -369,9 +375,9 @@ class _Walk:
         before, how = ways[0]
         if len(ways) == 1 and how == "next" and self.blocks[before]["kind"] == "step" and not self.apart:
             self.lines[before][1] = node.end_point.row + 1
-            self.blocks[before]["text"] = _cut(f"{self.blocks[before]['text']} {_words(node)}")
+            self.blocks[before]["text"] = cut(f"{self.blocks[before]['text']} {words(node)}")
             return before
-        return self._block("step", node, ways, text=_cut(_words(node)))
+        return self.block("step", node, ways, text=cut(words(node)))
 
     def _leave(self, node, block, breaks, errors):
         """
@@ -394,9 +400,9 @@ class _Walk:
         elif kind == "break" and label is None and breaks is not None:
             breaks.append((block, "break"))
         elif kind == "continue" and own:
-            self._go([(block, "continue")], HEAD)
+            self.go([(block, "continue")], HEAD)
         else:
-            self._go([(block, kind)], kind if kind in ("return", "throw") else "out")
+            self.go([(block, kind)], kind if kind in ("return", "throw") else "out")
 
     def _if(self, node, ways, breaks, errors):
         """
@@ -416,16 +422,16 @@ class _Walk:
         list of tuple of (int, str)
             The ways that lead on from both sides.
         """
-        block = self._block("if", node, ways, text=_short(node.child_by_field_name("condition")))
+        block = self.block("if", node, ways, text=_short(node.child_by_field_name("condition")))
         self.lines[block][1] = node.child_by_field_name("condition").end_point.row + 1
-        yes = self._statement(node.child_by_field_name("consequence"), [(block, "yes")], breaks, errors)
+        yes = self.statement(node.child_by_field_name("consequence"), [(block, "yes")], breaks, errors)
         other = node.child_by_field_name("alternative")
         said = _always(node.child_by_field_name("condition"))
         never = {True: other and other.named_children[-1], False: node.child_by_field_name("consequence")}.get(said)
         if never is not None:
-            self._never(self.blocks[block]["text"], node.child_by_field_name("condition"), never, never)
+            self.never(self.blocks[block]["text"], node.child_by_field_name("condition"), never, never)
         no = [(block, "no")]
-        return yes + (no if other is None else self._statements(other.named_children, no, breaks, errors))
+        return yes + (no if other is None else self.statements(other.named_children, no, breaks, errors))
 
     def _switch(self, node, ways, errors):
         """
@@ -445,7 +451,7 @@ class _Walk:
         list of tuple of (int, str)
             The ways that lead on.
         """
-        block = self._block("switch", node, ways, text=_short(node.child_by_field_name("value")))
+        block = self.block("switch", node, ways, text=_short(node.child_by_field_name("value")))
         self.lines[block][1] = node.child_by_field_name("value").end_point.row + 1
         breaks, running, default = [], [], False
         for case in node.child_by_field_name("body").named_children:
@@ -454,7 +460,7 @@ class _Walk:
             value = case.child_by_field_name("value")
             default = default or value is None
             running = [*running, (block, "default" if value is None else _short(value))]
-            running = self._statements(case.children_by_field_name("body"), running, breaks, errors)
+            running = self.statements(case.children_by_field_name("body"), running, breaks, errors)
         return breaks + running + ([] if default else [(block, "no")])
 
     def _try(self, node, ways, breaks, errors):
@@ -475,17 +481,17 @@ class _Walk:
         list of tuple of (int, str)
             The ways that lead on.
         """
-        block = self._block("try", node, ways)
+        block = self.block("try", node, ways)
         self.lines[block][1] = self.lines[block][0]
         handler, last = node.child_by_field_name("handler"), node.child_by_field_name("finalizer")
         caught = errors if handler is None else [(block, "error")]
-        ways = self._statements(node.child_by_field_name("body").named_children, [(block, "next")], breaks, caught)
+        ways = self.statements(node.child_by_field_name("body").named_children, [(block, "next")], breaks, caught)
         self.apart = True
         if handler is not None:
-            ways = ways + self._statements(handler.child_by_field_name("body").named_children, caught, breaks, errors)
+            ways = ways + self.statements(handler.child_by_field_name("body").named_children, caught, breaks, errors)
             self.apart = True
         if last is not None:
-            ways = self._statements(last.child_by_field_name("body").named_children, ways, breaks, errors)
+            ways = self.statements(last.child_by_field_name("body").named_children, ways, breaks, errors)
             self.apart = True
         return ways
 
@@ -507,7 +513,7 @@ class _Walk:
         list of tuple of (int, str)
             The way that leads on when it ends.
         """
-        block = self._block("loop", node, ways, text=_head(node), loop=self.numbers[node.id])
+        block = self.block("loop", node, ways, text=_head(node), loop=self.numbers[node.id])
         waiting, found = [node.child_by_field_name("body")], {}
         while waiting:
             part = waiting.pop()
