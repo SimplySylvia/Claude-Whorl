@@ -9,10 +9,11 @@ from ..draw.maps import two_maps
 from ..draw.places import cut_down
 from ..draw.png import png
 from ..draw.svg import draw
-from ..draw.words import alt_text, subtitle, title_of
+from ..draw.words import alt_text, losses, subtitle, title_of
 from ..layout.folders import counted
 from ..own_folder import make_own_folder
 from ..packages import PackagesMissing
+from ..platform.draw import LISTED
 from ..rules.settings import BadSettings
 from ..source.files import NotARepo, repo_root
 from .report import tell
@@ -34,7 +35,7 @@ def add_command(commands):
     parser.add_argument(
         "target",
         nargs="?",
-        help="a function, a file and line such as pay.ts:4, a path such as 'POST /pay', or system (default: list what changed)",
+        help="a function, a file and line such as pay.ts:4, a path such as 'POST /pay', system or platform (default: list what changed)",
     )
     parser.add_argument("--compare", required=True, metavar="REF", help="the branch that this one goes into, such as main")
     parser.add_argument("--png", nargs="?", const="", metavar="FILE", help="write the picture (default: into .whorl/diagrams/)")
@@ -61,6 +62,8 @@ def run(args):
     try:
         root = repo_root(".")
         maps = two_maps(root, args.compare)
+        for line in losses(maps.lost):
+            print(f"Say this first: {line}")
         if not args.target:
             _list(maps)
             return 0
@@ -110,6 +113,8 @@ def _named(taken, target):
     drawn = {id: one["graph"] for id, one in taken.pictures.items() if one["graph"]["kind"] in DRAWN}
     if target in drawn:
         return [target]
+    if target == "platform":
+        return [id for id, graph in drawn.items() if graph["kind"] == "platform" and id != LISTED]
     place = re.fullmatch(r"(.+):(\d+)", target)
     if not place:
         word = target.removesuffix("()").casefold()

@@ -10,11 +10,14 @@ from ..history.changes import Taken
 from ..history.commits import compare
 from ..history.copy import check_out, copy_store, hidden_copy
 from ..history.moves import moved
+from ..platform.find import platforms
+from ..platform.lost import lost
 from ..platform.said import read_said
 from ..rules.run import check
 from ..rules.settings import read_settings
 from ..source.files import NotARepo, ask_git
 from ..store.update import update
+from ..system.uses import settings_texts
 
 
 class Maps(NamedTuple):
@@ -29,6 +32,8 @@ class Maps(NamedTuple):
         The commits.
     moved : dict of str to str
         The id that a picture has in the older map, by its id in the newer one, when they differ.
+    lost : list of platform.lost.Lost
+        The databases, buckets and queues that the change would delete or make anew.
     """
 
     before: Taken
@@ -36,6 +41,7 @@ class Maps(NamedTuple):
     base: str
     head: str
     moved: dict
+    lost: list
 
 
 def two_maps(root, ref):
@@ -64,7 +70,7 @@ def two_maps(root, ref):
         base = ask_git(root, "merge-base", "--end-of-options", f"{ref}^{{commit}}", "HEAD").strip()
     except NotARepo:
         raise NotARepo(f"no commit that “{ref}” and this branch share. Is it the branch that this one goes into?") from None
-    wanted, said, taken = read_settings(root), read_said(root), []
+    wanted, said, taken, runs_on = read_settings(root), read_said(root), [], []
     with tempfile.TemporaryDirectory(prefix="whorl-draw-", ignore_cleanup_errors=True) as notes:
         with hidden_copy(root, Path(notes) / "copy.txt") as copy:
             store = copy.parent / "graph.db"
@@ -73,6 +79,7 @@ def two_maps(root, ref):
                 check_out(copy, commit)
                 with contextlib.closing(update(copy, lambda line: None, store).db) as db:
                     taken.append(Taken(build_graph(db, copy, {}, said), check(db, wanted)))
+                    runs_on.append(platforms(settings_texts(db)))
     after, before = taken
     renamed = compare(root, base, head)[2]
-    return Maps(before, after, base, head, moved(before.pictures, after.pictures, renamed))
+    return Maps(before, after, base, head, moved(before.pictures, after.pictures, renamed), lost(*reversed(runs_on)))
