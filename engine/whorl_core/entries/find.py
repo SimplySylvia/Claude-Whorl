@@ -11,7 +11,7 @@ from .nest import Apps
 from .texts import Meanings
 from .workers import Jobs
 
-TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|\.(test|spec|stories|fixture)\.")
+TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|[.-](test|spec|stories|fixture)\.")
 """Files that only run while the app is tested."""
 
 KINDS = ("route", "queue", "timer")
