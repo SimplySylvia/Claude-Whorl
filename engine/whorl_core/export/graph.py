@@ -103,7 +103,7 @@ def build_graph(db, root, places=None, said=None):
         "nodes": [box for picture in pictures for box in picture["nodes"]],
         "edges": [wire for picture in pictures for wire in picture["edges"]],
         "loops": [picture["loop"] for picture in pictures if "loop" in picture],
-        "machines": [],
+        "machines": [picture["machine"] for picture in pictures if "machine" in picture],
         "sources": {file: {"start_line": 1, "lines": lines_of(file)} for file in files},
     }
 

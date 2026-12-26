@@ -97,6 +97,7 @@ def _points(carrier):
         (len(fixed) > 1, f"{len(fixed)} {'combinations' if flags else 'names'} set", 2),
         (looks > 1, f"{looks} conditions that read them together" if flags else f"{looks} comparisons", 2),
         (len(setters) > 1, f"set in {len(setters)} functions", 1),
+        (carrier.kind == "column", "kept in the database", 2),
         (named, "named like a flag" if flags else "named like a status", 1),
         (loose, "also set to other values", -4),
     ]
@@ -124,6 +125,8 @@ def _is_state(carrier):
         return carrier.reads > 1 or sum("," in use.state for use in uses) > 1
     if carrier.kind == "let" and len({use.node for use in uses}) < 2:
         return False
+    if carrier.kind == "column":
+        return len(fixed) + len(carrier.declared or ()) > 1
     if carrier.kind == "field":
         changes = any(use.how == "sets" for use in uses)
         if not (status or changes) or (not fixed and HANDED.search(carrier.name)):

@@ -6,6 +6,9 @@ from typing import NamedTuple
 MODEL = re.compile(r"^model\s+(\w+)\s*\{(.*?)^\}", re.M | re.S)
 """One model, which is one table."""
 
+ENUM = re.compile(r"^enum\s+(\w+)\s*\{(.*?)^\}", re.M | re.S)
+"""One enum, with the names it allows."""
+
 FIELD = re.compile(r"^\s*(\w+)\s+(\w+)(\[\]|\?)?(.*)$")
 """One line of a model: a name, a type and what is said about it."""
 
@@ -86,6 +89,49 @@ def read_models(texts):
             for name, body in MODEL.findall(text):
                 models.setdefault(name, body)
     return models
+
+
+def read_enums(texts):
+    """
+    Find the enums in the Prisma schemas of a repo.
+
+    Parameters
+    ----------
+    texts : dict of str to str
+        What the settings files hold, by path.
+
+    Returns
+    -------
+    dict of str to list of str
+        The names that each allows, by its own name.
+    """
+    enums = {}
+    for path in sorted(texts):
+        if path.endswith(".prisma"):
+            text = re.sub(r"//.*", "", texts[path].replace("\r\n", "\n"))
+            for name, body in ENUM.findall(text):
+                enums.setdefault(name, re.findall(r"^\s*(\w+)", body, re.M))
+    return enums
+
+
+def stored_name(name, body):
+    """
+    Find what a table is called in the database.
+
+    Parameters
+    ----------
+    name : str
+        The model.
+    body : str
+        What it says.
+
+    Returns
+    -------
+    str
+        The name in ``@@map``, or the model's own.
+    """
+    groups = [GROUP.match(line) for line in body.splitlines()]
+    return next((group[3] for group in groups if group and group[1] == "map" and group[3]), name)
 
 
 def _table(name, body, models):
