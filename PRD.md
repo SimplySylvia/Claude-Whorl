@@ -291,9 +291,10 @@ whorl/
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
 │   │   ├── runtime/           #   what the app did while it ran, added up from traces
+│   │   ├── platform/          #   what the app is deployed on, from its Terraform files
 │   │   ├── history/           #   the maps of past commits, as what each one changed
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
-│   │   └── …                  #   platform and state join them, phase by phase
+│   │   └── …                  #   state joins them later
 │   ├── requirements.txt       # the pinned packages, with their hashes
 │   ├── rules/WH0xx.yml        # ast-grep rules, from the first rule that needs one
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
@@ -607,8 +608,8 @@ MVP gate, on top of the phase gates:
 
 Goal: a layer above System that shows where everything runs, on AWS or Google Cloud, read from files in the repo.
 
-1. Readers for Terraform and OpenTofu, Docker Compose, Kubernetes YAML and Cloud Run `service.yaml`, one per PR, each giving the same `platform` nodes and edges. A module kept outside the repo shows as one closed box.
-2. Resource maps for AWS and Google Cloud: which resource types are services, workers, stores, queues, schedules, secrets (names only) and ways in and out.
+1. Readers for Terraform and OpenTofu, Docker Compose, Kubernetes YAML and Cloud Run `service.yaml`, one per PR, each giving the same `platform` nodes and edges. A module kept outside the repo shows as one closed box. Terraform and OpenTofu are built, in `engine/whorl_core/platform/`; `whorl platform` lists what they deploy. The files are read and never run, so what is given only at run time isn't known. The same platform in several environments counts once, as production.
+2. Resource maps for AWS and Google Cloud: which resource types are services, workers, stores, queues, schedules, secrets (names only) and ways in and out. Built, in `aws.py`, `google.py` and `registry.py` there. A module from a registry is told by its address.
 3. Join each System-layer service to its resource by image name, folder or port; let a person point out a missing match once, in `.whorl/overrides.json`.
 4. Platform layer in the viewer: network and account frames, the fifth step in the layer stepper, zoom from a resource to its service.
 5. Platform rules from WH042 up, one per PR, with `fire` and `nofire` fixtures on both clouds. Start with a job queue on a store that evicts keys, a platform timeout shorter than the code's wait, a worker with no CPU between requests, and a setting the code reads that nothing sets.
@@ -616,7 +617,7 @@ Goal: a layer above System that shows where everything runs, on AWS or Google Cl
 Gate:
 
 - [ ] On 2 real repos, one on AWS and one on Google Cloud, every deployed service is matched to its resource or says "where does this run?", and no match is wrong
-- [ ] State, `.tfvars` and `.env` files are never opened (test)
+- [x] State, `.tfvars` and `.env` files are never opened (test: `engine/tests/commands/test_platform_command.py`)
 - [ ] Every platform rule names a line or a documented default on both sides
 
 ### Phase 5: Pictures for pull requests

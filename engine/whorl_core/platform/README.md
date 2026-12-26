@@ -1,0 +1,30 @@
+# platform: what the app is deployed on
+
+| File | What it does |
+| --- | --- |
+| [`values.py`](values.py) | What a setting can be: known, a text with parts only the cloud knows, or not known, with what it comes from |
+| [`hcl.py`](hcl.py) | Reads a Terraform or OpenTofu file into blocks and settings |
+| [`evaluate.py`](evaluate.py) | Works out what a setting says |
+| [`functions.py`](functions.py) | Terraform's own functions, such as `merge` and `format` |
+| [`modules.py`](modules.py) | Follows modules, `count` and `for_each`, and gives each resource its settings |
+| [`sorts.py`](sorts.py) | The sorts of parts there are, whichever cloud they are in |
+| [`aws.py`](aws.py) | Which AWS resources have a box, and which only join others |
+| [`google.py`](google.py) | The same for Google Cloud |
+| [`registry.py`](registry.py) | What a module makes whose files aren't in the repo, by its address |
+| [`containers.py`](containers.py) | What runs on a part: its image, ports and settings |
+| [`parts.py`](parts.py) | Turns resources into parts, and follows what leads where to join them |
+| [`find.py`](find.py) | Finds each platform in a repo, one for all its environments |
+
+**It only reads files.** It never opens Terraform's state, `.tfvars` or `.env` files, never signs in to a cloud, and never runs Terraform. Of
+a secret it knows the name.
+
+**How a setting is worked out.** Variables take what their module is handed, or their default. What only the cloud knows, such as the address
+of a database, stays open, and Whorl keeps which resource it comes from. That is how it knows that a service with
+`redis://${aws_elasticache_cluster.jobs.…}` in its settings uses that cache.
+
+**How parts are joined.** A wire goes from one part to another when the settings of the first lead there. It passes what has no box of its
+own, such as a listener, a role or a target group. It never passes a network, a security group, a key or a log group, since nearly everything
+is joined by those. There are three sorts: `sends` (the platform hands traffic or work on), `uses` (a part is told of another) and `may use`
+(it only has the right to).
+
+**What isn't seen:** values given only when Terraform is run, what a module kept elsewhere makes inside, and Terraform written as JSON.

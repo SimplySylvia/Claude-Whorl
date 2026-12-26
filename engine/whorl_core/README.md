@@ -12,6 +12,7 @@
 | [`entries/`](entries/) | Finds where work enters the app, such as its web routes and queue workers |
 | [`flows/`](flows/) | Draws what happens from each of those places to the reply, and the lists that lead there |
 | [`system/`](system/) | Finds the apps in the repo and what they use, and draws them as the first picture |
+| [`platform/`](platform/) | Finds what the app is deployed on, from its Terraform files: services, databases, queues and who uses which |
 | [`history/`](history/) | Maps past commits, and keeps what each of them changed |
 | [`runtime/`](runtime/) | Adds up what traces say of the app while it ran: how often, how fast and how badly |
 | [`postgres/`](postgres/) | Asks a PostgreSQL server about the tables and queries on the map |

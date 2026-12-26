@@ -14,6 +14,7 @@
 | `entries/` | Each way to set up a web route, and its full path; what queues and clocks start |
 | `flows/` | Which steps a flow has, where it ends and when, and that every flow can be reached from the front page |
 | `system/` | Which parts of a repo are apps, which services they use, where their boxes lead, and which ask each other in a circle |
+| `platform/` | What Terraform files come to once they are worked out, which parts that makes, and who uses whom |
 | `history/` | That each past map made from what is kept is the one its own files give, and that the repo is left alone. |
 | `runtime/` | What is read in a trace, what is taken out of it, and what it adds up to, where that is on the map, and what is over budget |
 | `postgres/` | What a PostgreSQL server is asked, what is kept of it, and where it is shown. One test asks a real one, when `WHORL_TEST_POSTGRES` has its address |

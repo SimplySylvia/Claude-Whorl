@@ -102,6 +102,7 @@ Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e
 | Say that a finding is wrong or meant to be that way | `engine/whorl dismiss <id> --reason intended` |
 | Count what's in the code, without the rules | `engine/whorl map path/to/repo` |
 | List the web routes, queue workers and timed jobs, with the file and line of each | `engine/whorl entries path/to/repo` |
+| List what your Terraform files deploy the app on, on AWS or Google Cloud, and who uses what there | `engine/whorl platform path/to/repo` |
 
 Whorl keeps its map in a `.whorl` folder in that repo and changes nothing else there.
 
