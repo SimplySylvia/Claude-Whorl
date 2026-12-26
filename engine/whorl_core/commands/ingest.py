@@ -15,6 +15,7 @@ from ..rules.settings import BadSettings
 from ..runtime.measure import measured, percent
 from ..runtime.otlp import NotTraces
 from ..runtime.read import read_traces
+from ..runtime.spread import say_time
 from ..source.commits import describe
 from ..source.files import NotARepo, repo_root
 from ..store.update import update
@@ -165,7 +166,7 @@ def _read_database(args, root):
     if queries:
         print("\nWhat took the most time:")
     for one in queries[:MOST_THINGS]:
-        print(f"  {_short(one['sql'])}: {count(one['calls'], 'time')}, {_time(one['total_ms'] / one['calls'])} on average")
+        print(f"  {_short(one['sql'])}: {count(one['calls'], 'time')}, {say_time(one['total_ms'] / one['calls'])} on average")
         if one["way"]:
             print(f"    {one['way']}")
     if len(queries) > MOST_THINGS:
@@ -256,7 +257,7 @@ def _print_most(found):
         name = f"{name} (no route known)" if thing.kind == "request" and not thing.name else name
         name = f"{name} {thing.detail}" if thing.detail and thing.kind != "query" else name
         failed = f", {one.failed} failed" if one.failed else ""
-        print(f"  {thing.service} {WORDS[thing.kind]} {name}: {count(one.count, 'time')}, 95% within {_time(one.p95)}{failed}")
+        print(f"  {thing.service} {WORDS[thing.kind]} {name}: {count(one.count, 'time')}, 95% within {say_time(one.p95)}{failed}")
     if len(found) > MOST_THINGS:
         print(f"  … and {len(found) - MOST_THINGS} more")
 
@@ -273,25 +274,8 @@ def _print_budgets(about):
     if about["missed"]:
         print("\nOver budget:")
     for name, took, limit in about["missed"][:MOST_THINGS]:
-        print(f"  {name}: 95% within {_time(took)}, and the budget is {_time(limit)}")
+        print(f"  {name}: 95% within {say_time(took)}, and the budget is {say_time(limit)}")
     if len(about["missed"]) > MOST_THINGS:
         print(f"  … and {len(about['missed']) - MOST_THINGS} more")
     for name in about["unused"]:
         print(f'\nThe budget for "{name}" is for no route or job that Whorl found.')
-
-
-def _time(ms):
-    """
-    Write a time.
-
-    Parameters
-    ----------
-    ms : float
-        The time in milliseconds.
-
-    Returns
-    -------
-    str
-        In milliseconds, or in seconds from one second on.
-    """
-    return f"{ms / 1000:.1f} s" if ms >= 1000 else f"{ms:.0f} ms" if ms >= 10 else f"{ms:.1f} ms" if ms >= 0.1 else "under 0.1 ms"

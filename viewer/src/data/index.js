@@ -63,6 +63,7 @@ export let {
   QCHIP,
   TABLES,
   TRACES,
+  SEEN,
   PLAY,
 } = tables;
 
@@ -202,6 +203,7 @@ export function showMap(next) {
     QCHIP,
     TABLES,
     TRACES,
+    SEEN,
     PLAY,
   } = tables);
   findWaysIn();
