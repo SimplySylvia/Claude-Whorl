@@ -10,7 +10,7 @@ import { render } from '../map/render.js';
 import { severityIcon } from '../map/severity.js';
 import { svg } from '../map/surface.js';
 import { findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
-import { graphOf, kids, layerName } from '../model/graph.js';
+import { graphOf, kids, openings, layerName } from '../model/graph.js';
 import { mermaid } from '../model/mermaid.js';
 import { selectFinding } from '../panels/finding-actions.js';
 import { showIntegrations } from '../views/integrations.js';
@@ -105,8 +105,10 @@ export function openBoxMenu(x, y, nid) {
     S.selNode = n.id;
     const d = findingsAt(S.cur, n.id);
     h += `<div class="mh"><b>${esc(n.label)}</b><small>${esc(S.cur)}#${esc(n.id)}${n.sub ? ' · ' + esc(n.sub) : ''}</small></div>`;
-    if (kids(n).length)
-      h += `<button role="menuitem" data-cx="open">Open ${esc(G[kids(n)[0]].title)}<kbd>Enter</kbd></button>`;
+    openings(n).forEach(
+      (id, i) =>
+        (h += `<button role="menuitem" data-cx="open${i ? `:${esc(id)}` : ''}">Open ${esc(G[id].title)}${i ? '' : '<kbd>Enter</kbd>'}</button>`),
+    );
     d.slice(0, 3).forEach(
       f =>
         (h += `<button role="menuitem" data-cx="f:${f.id}"><span>${severityIcon(severityOf(f).s)} ${esc(f.title.length > 34 ? f.title.slice(0, 33) + '…' : f.title)}</span></button>`),
@@ -207,6 +209,7 @@ export function initMenus() {
       id = S.selNode;
     closeMenus();
     if (k === 'open') enter(id);
+    else if (k.startsWith('open:')) enter(id, k.slice(5));
     else if (k.startsWith('f:')) selectFinding(k.slice(2));
     else if (k === 'zoomsel') zoomToSelection();
     else if (k === 'ctxjson') openConsole();

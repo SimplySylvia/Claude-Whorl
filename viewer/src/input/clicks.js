@@ -45,7 +45,7 @@ const CLICKS = {
   },
   f: ({ f: id }) => pickFinding(id),
   go: ({ go: to }) => goToBox(...to.split(':')),
-  enter: ({ enter: id }) => enter(id),
+  enter: ({ enter: id, into }) => enter(id, into),
   stack({ stack: gid }) {
     const [first = null] = boxesIn(picked(), gid) ?? [];
     setGraph(gid, { node: first });

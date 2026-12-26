@@ -55,6 +55,21 @@ export const codeOf = id => {
  */
 export const kids = n => n.flows || (n.child ? [n.child] : []);
 
+/**
+ * List the pictures to offer when a person asks what is in a box.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     Their ids. The flows of a service are named above each other, so the first one stands for all. Lists and folders aren't.
+ */
+export const openings = n => (kids(n).some(id => G[id]?.name) ? kids(n) : kids(n).slice(0, 1));
+
 /** The boxes that open each picture, as `{ g, n }` by the picture's id. `indexModel` fills it. */
 export const parentsOf = {};
 

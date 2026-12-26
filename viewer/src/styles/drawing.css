@@ -89,6 +89,7 @@ svg.far .n.t-new .ol,svg.far .n.t-changed .ol{stroke-width:3.4}
 .n .dc.mchip .mdot{fill:var(--mc);stroke:none}
 .n .dc.hrc text,.n .fc.hrc text{fill:var(--text-primary)}
 .n .fc.tlg text{text-anchor:start}
+.n .fc.tlg .lgo.dk{fill:var(--text-primary)}
 .n .badge rect{fill:var(--surface-3)}
 .badge text{font:600 12px var(--font-mono);fill:var(--text-primary)}
 .n .badge,.n [data-tip]{cursor:help}

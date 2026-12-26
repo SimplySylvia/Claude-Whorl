@@ -1,0 +1,29 @@
+# system: the apps of a repo and what they use
+
+| File | What it does |
+| --- | --- |
+| [`apps.py`](apps.py) | Finds the apps: the parts of a repo that are started or deployed by themselves |
+| [`known.py`](known.py) | The table of packages and the databases, queues and outside services they lead to |
+| [`uses.py`](uses.py) | Follows the calls of each app to those services |
+| [`draw.py`](draw.py) | Draws them as the first picture of the map |
+
+**An app** is a folder with a `package.json` and either a file that deploys it (`Dockerfile`, `wrangler.toml`, `vercel.json`, `fly.toml`, …) or
+a script that starts it (`next start`, `node server.js`, …), or a folder that Nx calls an application. A package that others in the repo
+need is a part of those, and so are tests, examples and templates. The repo itself is an app when its own script starts one and doesn't pass
+the command on to a workspace. A library has no app: its map starts with the folders.
+
+**What an app uses** is read from calls, not from the list of dependencies. They are followed from the app's own code into the packages it
+shares with others, and end at a package in the table. A client that another file makes counts with the calls on it, as in
+`prisma.user.create`. The database behind an ORM is the one that the Prisma schema names.
+
+**The wires:** `writes` when an app changes what a database keeps, and `reads` when it only looks; `emits` into a queue, and `subscribes`
+from it to an app that has workers; `http_call` to a service of somebody else.
+
+**The picture:** apps on the left, queues and databases beside them, outside services on the right, and what nothing touches below. With
+more than six outside services, those of one sort share a box. An app opens the lists of its routes, workers and timed jobs, and its folder. A flow in a
+package that several apps share is in the list of each that reaches it.
+
+**To add a service,** put its packages in `SERVICES` in `known.py`.
+
+**What is left out:** a package that isn't in the table; a service that is called by its address alone, with `fetch`; calls from one app to
+another; which queue is which, when there are several in one library.

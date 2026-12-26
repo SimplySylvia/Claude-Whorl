@@ -15,6 +15,11 @@ DECLARATIONS = (".d.ts", ".d.mts", ".d.cts")
 SETTINGS = re.compile(r"package\.json|[tj]sconfig(\.[\w.-]+)?\.json")
 """The names of files that say where imports lead."""
 
+SYSTEM = re.compile(
+    r"project\.json|pnpm-workspace\.yaml|Dockerfile(\.[\w-]+)?|wrangler\.(toml|jsonc?)|vercel\.json|fly\.toml|Procfile|serverless\.ya?ml|[\w-]+\.prisma"
+)
+"""The names of files that say what a repo is made of: its apps, where they run, and its database."""
+
 
 class NotARepo(Exception):
     """The folder isn't in a git repo, or git isn't on this machine."""
@@ -68,7 +73,7 @@ def map_files(root):
     code : dict of str to str
         The code files, as `code_files` lists them.
     settings : dict of str to str
-        The files that say where imports lead, in the same form.
+        The files that say where imports lead and what the repo is made of, in the same form.
     """
     found = _hashed(root, lambda path: language(path) or _is_settings(path))
     settings = {path: blob for path, blob in found.items() if _is_settings(path)}
@@ -77,7 +82,7 @@ def map_files(root):
 
 def _is_settings(path):
     """
-    Tell whether a file says where imports lead.
+    Tell whether a file says where imports lead, or what the repo is made of.
 
     Parameters
     ----------
@@ -89,7 +94,8 @@ def _is_settings(path):
     bool
         Whether it does.
     """
-    return bool(SETTINGS.fullmatch(path.rpartition("/")[2]))
+    name = path.rpartition("/")[2]
+    return bool(SETTINGS.fullmatch(name) or SYSTEM.fullmatch(name))
 
 
 def _hashed(root, wanted):
