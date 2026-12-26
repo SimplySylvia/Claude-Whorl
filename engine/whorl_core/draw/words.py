@@ -5,7 +5,7 @@ from ..layout.folders import counted
 SAID = {"new": "new", "gone": "goes away", "changed": "changed"}
 """The word on a box, by what became of it."""
 
-PARTS = {"system": "part", "platform": "part"}
+PARTS = {"states": "state", "system": "part", "platform": "part"}
 """What a box is called, by the kind of picture. It is a step in all others."""
 
 
@@ -25,6 +25,8 @@ def title_of(both):
     """
     if both.kind == "system":
         return f"Who talks to whom in {both.after['graph']['title']}"
+    if both.kind == "states":
+        return f"The states of {both.after['graph']['title']}"
     return f"Where it runs: {both.after['graph']['title']}" if both.kind == "platform" else both.after["graph"]["title"]
 
 
@@ -44,7 +46,7 @@ def subtitle(both, maps, half):
     Returns
     -------
     str
-        What Whorl finds there. When it finds nothing in either half, how many steps change.
+        What Whorl finds there. When it finds nothing in either half, how many steps change, or for states how many moves.
     """
     found = {side: findings_in(getattr(maps, side), getattr(both, side)) for side in ("before", "after")}
     if any(found.values()) and both.sides != ("after",):
@@ -52,6 +54,11 @@ def subtitle(both, maps, half):
     fates = {} if half == "after" else _fates(both)
     if fates:
         return ". ".join(f"{fate[0].upper()}{fate[1:]}: {', '.join(names)}" for fate, names in fates.items())
+    if both.kind == "states" and both.before:  # what counts there is which one follows which
+        moves = list(both.wires.values()).count("gone" if half == "before" else "new")
+        if half == "after":
+            return counted(moves, "new move") if moves else "No new move"
+        return f"{counted(moves, 'move')} {'goes' if moves == 1 else 'go'} away" if moves else "Every move stays"
     ways = ("gone", "changed") if half == "before" else ("new", "changed")
     many = sum(step.how in ways for step in both.steps.values())
     part = PARTS.get(both.kind, "step")
@@ -147,7 +154,8 @@ def alt_text(both, names, titles):
                 for (start, end, _), how in both.wires.items()
                 if how in ("same", *ways) and start in names and end in names
             ]
-            parts.append(f"The connections are {'; '.join(wires)}." if wires else "Nothing is connected.")
+            joined = "moves" if both.kind == "states" else "connections"
+            parts.append(f"The {joined} are {'; '.join(wires)}." if wires else "Nothing is connected.")
     if rest := left_out(both, names):
         parts.append(f"{rest}.")
     return " ".join(parts)

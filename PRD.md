@@ -653,7 +653,7 @@ Goal: the full States view and state lens, the remaining rules, and Python.
    - WH032: true by definition for most shared statuses, and nothing is broken when it fires. The state's own picture shows who sets it.
    - WH038: not tried yet.
 3. WH024 cache stampede (opt-in).
-4. `whorl draw` for a state change.
+4. `whorl draw` for a state change, such as `whorl draw Order.status`. Built: it shows which state follows which before and after, and `pr-diagram` offers it when a status changes in another way.
 5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.
 6. Optional: Cytoscape renderer for very large views.
 
