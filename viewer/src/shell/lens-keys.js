@@ -6,6 +6,7 @@ import { focusOn, tween, view } from '../map/camera.js';
 import { render } from '../map/render.js';
 import { findingsAt, findingsBeneath, isOpen } from '../model/findings.js';
 import { graphOf, kids } from '../model/graph.js';
+import { moduleWord } from '../model/modules.js';
 import { heatRank } from '../model/health.js';
 import { refresh } from './header.js';
 
@@ -28,10 +29,12 @@ export function drawModuleKey() {
         const r = findingsBeneath(nd);
         return (r.high || 0) + (r.med || 0);
       })();
-  el.innerHTML = `<b class="mkh">${S.cur === 'system' ? 'Repos' : 'Modules'}</b>${M.list
+  // A circle's name has a number of files in it, so the number of boxes needs a word.
+  const here = moduleWord(S.cur) === 'Imports' ? ' here' : '';
+  el.innerHTML = `<b class="mkh">${moduleWord(S.cur)}</b>${M.list
     .map(m => {
       const f = m.ids.reduce((a, id) => a + fc(id), 0);
-      return `<button class="mkb" style="--mc:var(--m${m.c})" data-mk="${esc(m.name)}" aria-pressed="${S.modF === m.name}"><i></i>${esc(m.name)}<span>${m.ids.length}${f ? ` · <em>${f} ⚑</em>` : ''}</span></button>`;
+      return `<button class="mkb" style="--mc:var(--m${m.c})" data-mk="${esc(m.name)}" title="${esc(m.name)}" aria-pressed="${S.modF === m.name}"><i></i>${esc(m.label)}<span>${m.ids.length}${here}${f ? ` · <em>${f} ⚑</em>` : ''}</span></button>`;
     })
     .join('')}${S.modF ? '<button class="mkb clr" data-mk="">Show all</button>' : ''}`;
   el.querySelectorAll('[data-mk]').forEach(

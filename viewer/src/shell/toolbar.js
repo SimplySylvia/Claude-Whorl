@@ -3,7 +3,7 @@
 import { $, MODK, app, esc } from '../core/dom.js';
 import { announce, copy, dialog, toast } from '../core/messages.js';
 import { S } from '../core/state.js';
-import { APP, G, MEASURED, SAMPLE } from '../data/index.js';
+import { APP, MEASURED, SAMPLE } from '../data/index.js';
 import { applyView, busy, fit, fitView, putFitView, putView, tween } from '../map/camera.js';
 import { up, zoomAt } from '../map/navigate.js';
 import { render } from '../map/render.js';
@@ -245,10 +245,12 @@ export function initLenses() {
   $('bMod').onclick = () => {
     S.mod = !S.mod;
     S.modF = null;
-    if (S.mod && S.cur === 'system') toast('On the System layer, modules are the repos each service lives in.');
-    if (S.mod && graphOf(S.cur).layer < 2 && !G.system) toast('Modules are the folders. They show on functions and loops.');
     render();
     refresh();
+    if (!S.mod) return;
+    if (S.cur === 'system') toast('On the System layer, modules are the repos each service lives in.');
+    else if (!S._mods.list.length) toast('Modules are the folders. They show on flows, functions and loops.');
+    else if (graphOf(S.cur).layer === 0) toast('On a folder, this shows what imports each other in a circle, and files in the middle of many others.');
   };
   $('bMer').onclick = () => copy(mermaid(), 'Mermaid for this layer');
   $('bDiff').title = 'Compare this branch with main';

@@ -35,12 +35,24 @@ class Circle(NamedTuple):
     ----------
     way : tuple of Step
         A shortest way round. When there is one with an import that is needed while its file loads, it is one of those.
-    files : int
-        How many files can reach each other in all.
+    group : tuple of str
+        All files that can reach each other, by name.
     """
 
     way: tuple
-    files: int
+    group: tuple
+
+    @property
+    def files(self):
+        """
+        Count the files that can reach each other.
+
+        Returns
+        -------
+        int
+            How many there are in all.
+        """
+        return len(self.group)
 
     @property
     def early(self):
@@ -91,7 +103,7 @@ def ways_round(leads):
     list of Circle
         As `circles` gives them.
     """
-    found = [Circle(_way(leads, group), len(group)) for group in groups(leads)]
+    found = [Circle(_way(leads, group), tuple(sorted(group))) for group in groups(leads)]
     return sorted(found, key=lambda circle: circle.way)
 
 

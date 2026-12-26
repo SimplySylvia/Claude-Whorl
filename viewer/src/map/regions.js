@@ -181,8 +181,8 @@ export function moduleRegions({ gr, hidden }) {
     const tp = centre(top),
       lx = tp.x - BOX_W / 2 - pd,
       ly = tp.y - BOX_H / 2 - pd + 2,
-      lw = Math.round(m.name.length * 7.6 + 40);
-    out += `<g class="mreg${cls}" style="--mc:var(--m${m.c})" data-mod="${esc(m.name)}"><g class="mfill">${shp}</g><g class="mtab" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) scale(${S.far ? Math.min(3, Math.max(1.3, 0.7 / view.k)).toFixed(2) : 1}) translate(${(-lx).toFixed(1)} ${(-ly).toFixed(1)})"><rect x="${lx.toFixed(1)}" y="${(ly - 26).toFixed(1)}" width="${lw}" height="26" rx="8"/><circle cx="${(lx + 14).toFixed(1)}" cy="${(ly - 13).toFixed(1)}" r="4.5"/><text x="${(lx + 25).toFixed(1)}" y="${(ly - 8.5).toFixed(1)}">${esc(m.name)}</text></g></g>`;
+      lw = Math.round(m.label.length * 7.6 + 40);
+    out += `<g class="mreg${cls}" style="--mc:var(--m${m.c})" data-mod="${esc(m.name)}"><g class="mfill">${shp}</g><g class="mtab" transform="translate(${lx.toFixed(1)} ${ly.toFixed(1)}) scale(${S.far ? Math.min(3, Math.max(1.3, 0.7 / view.k)).toFixed(2) : 1}) translate(${(-lx).toFixed(1)} ${(-ly).toFixed(1)})"><rect x="${lx.toFixed(1)}" y="${(ly - 26).toFixed(1)}" width="${lw}" height="26" rx="8"/><circle cx="${(lx + 14).toFixed(1)}" cy="${(ly - 13).toFixed(1)}" r="4.5"/><text x="${(lx + 25).toFixed(1)}" y="${(ly - 8.5).toFixed(1)}">${esc(m.label)}</text></g></g>`;
   }
   return out;
 }

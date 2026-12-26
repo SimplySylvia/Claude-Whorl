@@ -8,7 +8,6 @@ import { BOX_H, BOX_W, TITLE_H } from '../layout/sizes.js';
 import { SEVERITY_CLASSES, SEVERITY_NAMES, findingsBeneath } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { HEAT_WORDS, healthOf } from '../model/health.js';
-import { moduleOf } from '../model/modules.js';
 import { techOf } from '../model/tech.js';
 import { playStep } from '../views/play.js';
 import { boxTitle, subtitleSVG, titleSVG } from './box-title.js';
@@ -232,7 +231,7 @@ function boxState({ boxSeverity, lit, through, stepBox, touched }, n) {
     clean = !severity && !(opens && Object.values(findingsBeneath(n)).some(Boolean));
   return [
     'n',
-    S.mod && S.modF && moduleOf(S.cur, n) !== S.modF ? 'mout' : '',
+    S.mod && S.modF && S._mods?.of[n.id]?.name !== S.modF ? 'mout' : '',
     opens ? 'open' : '',
     n.kind === 'ext' ? 'ext' : '',
     severity && severity !== 'info' ? severity : '',

@@ -6,6 +6,7 @@
 | [`hubs.py`](hubs.py) | Finds the files that many files need, and that need many files themselves |
 | [`around.py`](around.py) | Draws a hub with the files around it, put together by folder |
 | [`draw.py`](draw.py) | Draws each circle, and the lists of all circles and all hubs |
+| [`regions.py`](regions.py) | Says on the folders' pictures which boxes are in the same circle, for the Modules lens |
 
 What each file needs once it runs comes from [`facts/needs.py`](../facts/needs.py). Imports of types alone aren't there, since they are
 gone when the code runs. An `import()` in the code isn't there either: it waits until everything has loaded.
