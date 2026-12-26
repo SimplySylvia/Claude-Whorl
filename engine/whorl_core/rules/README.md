@@ -10,6 +10,7 @@
 | [`rule.py`](rule.py) | What a rule is, and what it says when it fires |
 | [`deployed.py`](deployed.py) | What the rules about the platform have in common: which app runs where, and where it calls a package |
 | [`waits.py`](waits.py) | Notes the time limits in the code, for the rule about platforms that give up earlier |
+| [`env.py`](env.py) | Notes the settings that the code reads, for the rule about those that nothing sets |
 | [`clues.py`](clues.py) | Gets back what a rule saw while the code was read |
 | [`severity.py`](severity.py) | How serious a finding is |
 | [`boxes.py`](boxes.py) | Finds the picture and the box that a line is drawn in |
@@ -61,6 +62,7 @@
 | [`wh042.py`](wh042.py) | A job queue in a Redis that removes keys when it is full |
 | [`wh043.py`](wh043.py) | A worker or a timer on a part that has no CPU between requests |
 | [`wh044.py`](wh044.py) | A time limit in the code that is longer than the platform's |
+| [`wh045.py`](wh045.py) | A setting that the code reads and nothing sets |
 
 **A rule says what it saw, never what to write instead.** Every finding has a path of boxes to follow and at least one line marked as
 the cause. It also carries the reasons it might be wrong.

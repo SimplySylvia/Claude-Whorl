@@ -180,7 +180,7 @@ def _from_ecs(one):
     Container
         The container.
     """
-    settings, whole = [], True
+    settings, whole = [], not one.get("environmentFiles")  # a file in a bucket, which is never opened
     for key, secret in (("environment", False), ("secrets", True)):
         items = one.get(key)
         for item in items if isinstance(items, list) else [items] if items else ():
