@@ -6,7 +6,7 @@ from concurrent.futures import ProcessPoolExecutor
 from .. import facts
 from ..packages import ready
 from ..rules.registry import looks_for
-from .cache import keep, recall
+from .cache import forget_others, keep, recall
 from .files import code_files, holds, language
 
 MANY = 100
@@ -71,6 +71,7 @@ class Facts(dict):
                 self[path] = known
         if unread:
             ready(self.tell)
+            forget_others()
             self.update(zip((path for _, path, _ in unread), _read_all(unread)))
             self.fresh += len(unread)
 

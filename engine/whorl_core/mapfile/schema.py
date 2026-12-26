@@ -72,18 +72,16 @@ def errors(value, schema, root=None, where=""):
     if schema is False:
         yield where, "is not allowed here"
         return
-    unknown = set(schema) - ANNOTATIONS - CHECKED
-    if unknown:
-        raise SchemaError(f"unsupported schema keyword: {', '.join(sorted(unknown))}")
+    known_only(schema)
 
     if "$ref" in schema:
-        yield from errors(value, _resolve(schema["$ref"], root), root, where)
+        yield from errors(value, resolve(schema["$ref"], root), root, where)
     if "type" in schema and not _is_type(value, schema["type"]):
-        yield where, f"should be {_a(schema['type'])}, not {_a(_type_of(value))}"
+        yield where, f"should be {_a(schema['type'])}, not {_a(type_of(value))}"
         return
-    if "const" in schema and not _same(value, schema["const"]):
+    if "const" in schema and not same(value, schema["const"]):
         yield where, f"should be {json.dumps(schema['const'])}, not {_show(value)}"
-    if "enum" in schema and not any(_same(value, option) for option in schema["enum"]):
+    if "enum" in schema and not any(same(value, option) for option in schema["enum"]):
         yield where, f"is {_show(value)}, which isn't one of: {', '.join(map(str, schema['enum']))}"
 
     if isinstance(value, str):
@@ -101,13 +99,32 @@ def errors(value, schema, root=None, where=""):
             yield where, f"needs at least {schema['minItems']}"
         if len(value) > schema.get("maxItems", math.inf):
             yield where, f"has {len(value)}, and {schema['maxItems']} is the most"
-        if schema.get("uniqueItems") and any(_same(a, b) for i, a in enumerate(value) for b in value[:i]):
+        if schema.get("uniqueItems") and any(same(a, b) for i, a in enumerate(value) for b in value[:i]):
             yield where, "lists the same thing twice"
         if "items" in schema:
             for i, item in enumerate(value):
                 yield from errors(item, schema["items"], root, f"{where}[{i}]")
     elif isinstance(value, dict):
         yield from _object_errors(value, schema, root, where)
+
+
+def known_only(schema):
+    """
+    Refuse a schema that says something this checker doesn't know.
+
+    Parameters
+    ----------
+    schema : dict
+        The schema, or a part of one. Its own parts aren't looked at.
+
+    Raises
+    ------
+    SchemaError
+        If it does.
+    """
+    unknown = set(schema) - ANNOTATIONS - CHECKED
+    if unknown:
+        raise SchemaError(f"unsupported schema keyword: {', '.join(sorted(unknown))}")
 
 
 def _object_errors(value, schema, root, where):
@@ -148,7 +165,7 @@ def _object_errors(value, schema, root, where):
             yield from errors(item, schema.get("additionalProperties", True), root, here)
 
 
-def _resolve(ref, root):
+def resolve(ref, root):
     """
     Follow a ``$ref``.
 
@@ -177,7 +194,7 @@ def _resolve(ref, root):
     return found
 
 
-def _type_of(value):
+def type_of(value):
     """
     Name a value's JSON type.
 
@@ -217,11 +234,11 @@ def _is_type(value, name):
         Whether it does.
     """
     if name == "integer":
-        return _type_of(value) == "number" and float(value).is_integer()
-    return _type_of(value) == name
+        return type_of(value) == "number" and float(value).is_integer()
+    return type_of(value) == name
 
 
-def _same(a, b):
+def same(a, b):
     """
     Compare two JSON values.
 
@@ -237,7 +254,7 @@ def _same(a, b):
     bool
         Whether they are the same value of the same type. In Python True equals 1, and in JSON it doesn't.
     """
-    return _type_of(a) == _type_of(b) and a == b
+    return type_of(a) == type_of(b) and a == b
 
 
 def _a(name):

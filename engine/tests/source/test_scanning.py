@@ -1,9 +1,13 @@
 """Reading a whole repo, and reading only what changed after that."""
 
+import os
+import time
+
 import pytest
 
 from whorl_core import packages
 from whorl_core.source import scan as scanning
+from whorl_core.source.cache import OWN
 from whorl_core.source.files import code_files
 from whorl_core.source.scan import read_file, scan
 
@@ -39,6 +43,20 @@ def test_only_a_changed_file_is_read_again(git):
     (git.root / "b.ts").write_text("function b() {}")
     back = scan(git.root, print)
     assert (back, back.fresh) == (first, 0)
+
+
+def test_what_an_older_whorl_read_goes_away_after_a_while(git, tmp_path):
+    facts = tmp_path / "data" / "facts"
+    for name, days in (("v1.old", 20), ("v2.used", 20), ("v3.new", 1)):
+        (facts / name / "ab").mkdir(parents=True)
+        (facts / name / "ab" / "c.ts.json").write_text("{}")
+        then = time.time() - days * 86400
+        os.utime(facts / name / "ab", (then, then))
+        os.utime(facts / name, (then, then))
+    os.utime(facts / "v2.used" / "ab")  # something was added
+    (git.root / "a.ts").write_text("function a() {}")
+    scan(git.root, print)
+    assert {folder.name for folder in facts.iterdir()} == {"v2.used", "v3.new", OWN}
 
 
 def test_facts_from_the_cache_are_in_the_same_order(git):

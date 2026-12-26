@@ -29,17 +29,18 @@ def problems(findings, graph):
         for q in graph.get("runtime", {}).get("db_queries", [])
         if "finding" in q and q["finding"] not in known
     ]
+    ids = {kind: {one["id"] for one in graph[kind]} for kind in ("graphs", "nodes", "loops")}
     for finding in findings["findings"]:
         where = f"finding {finding['id']}"
-        out += [f"{where}: {what}" for what in _record(finding, findings["rules"], graph)]
-        out += [f"{where}: {what}" for what in _boxes(finding, graph)]
+        out += [f"{where}: {what}" for what in _record(finding, findings["rules"], ids["loops"])]
+        out += [f"{where}: {what}" for what in _boxes(finding, ids["graphs"], ids["nodes"])]
         for mark in finding["marks"]:
             at = f"{where}, mark at {mark['file']}:{mark['line']}"
             out += [f"{at}: {what}" for what in _mark(mark, finding, graph["sources"])]
     return out
 
 
-def _record(finding, rules, graph):
+def _record(finding, rules, loops):
     """
     Check a finding's rule, loop, cause and dismissal.
 
@@ -49,8 +50,8 @@ def _record(finding, rules, graph):
         One finding.
     rules : dict
         The rules in findings.json, by id.
-    graph : dict
-        The map.
+    loops : set of str
+        The ids of all loops on the map.
 
     Yields
     ------
@@ -59,7 +60,7 @@ def _record(finding, rules, graph):
     """
     if finding["rule"] not in rules:
         yield f"rule {finding['rule']} isn't in rules"
-    if "loop" in finding and finding["loop"] not in {loop["id"] for loop in graph["loops"]}:
+    if "loop" in finding and finding["loop"] not in loops:
         yield f"no loop is called {finding['loop']}"
     if not any(mark["kind"] == "cause" for mark in finding["marks"]):
         yield "has no cause mark, so nothing in the code shows why it fired"
@@ -67,7 +68,7 @@ def _record(finding, rules, graph):
         yield "is dismissed with no reason"
 
 
-def _boxes(finding, graph):
+def _boxes(finding, pictures, boxes):
     """
     Check every box a finding or its explanation refers to.
 
@@ -75,15 +76,14 @@ def _boxes(finding, graph):
     ----------
     finding : dict
         One finding.
-    graph : dict
-        The map.
+    pictures, boxes : set of str
+        The ids of all pictures and of all boxes on the map.
 
     Yields
     ------
     str
         What is wrong.
     """
-    pictures = {g["id"] for g in graph["graphs"]}
     for level in finding["stack"]:
         if level["graph"] not in pictures:
             yield f"no graph is called {level['graph']}"
@@ -94,7 +94,6 @@ def _boxes(finding, graph):
     used = [node_id for level in finding["stack"] for node_id in level["nodes"]]
     used += [step["node"] for step in finding["path"]]
     used += triage.get("cites", []) + [cite for answer in triage.get("answers", []) for cite in answer["cites"]]
-    boxes = {n["id"] for n in graph["nodes"]}
     for node_id in dict.fromkeys(used):
         if node_id not in boxes:
             yield f"no box is called {node_id}"
