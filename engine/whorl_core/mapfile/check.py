@@ -1,6 +1,7 @@
 """Check a map: first each file against its schema, then the links between the things in it."""
 
 from . import finding_links, graph_links, schema
+from .fits import fits
 
 
 def check_graph(graph):
@@ -61,4 +62,7 @@ def _against_schema(value, name):
     list of str
         One line per problem, as ``where: what``.
     """
-    return [f"{where or f'{name}.json'}: {what}" for where, what in schema.errors(value, schema.load(name))]
+    rules = schema.load(name)
+    if fits(value, rules):
+        return []
+    return [f"{where or f'{name}.json'}: {what}" for where, what in schema.errors(value, rules)]

@@ -7,6 +7,7 @@ A map is a folder with `graph.json` and `findings.json`.
 | [`load.py`](load.py) | Reads a map from a folder, checked |
 | [`check.py`](check.py) | Runs every check and gathers what they find |
 | [`schema.py`](schema.py) | Checks a value against a JSON Schema, with the standard library only |
+| [`fits.py`](fits.py) | Tells quickly whether a value fits a JSON Schema at all, so that only a bad map takes the slow way |
 | [`repeats.py`](repeats.py) | Finds ids that are used twice |
 | [`graph_links.py`](graph_links.py) | Checks that every id in `graph.json` leads somewhere |
 | [`finding_links.py`](finding_links.py) | Checks that each finding rests on boxes that exist and names a cause |

@@ -2,12 +2,20 @@
 
 import json
 import os
+import shutil
 import tempfile
+import time
 from pathlib import Path
 
 from ..facts import VERSION
 from ..packages import data_folder
 from ..rules.registry import VERSION as LOOKING
+
+OWN = f"v{VERSION}.{LOOKING}"
+"""The folder for what this Whorl reads. Another one may see other things in the same code."""
+
+KEEP_DAYS = 14
+"""How long the folder of another Whorl stays after something was last added to it."""
 
 
 def _place(blob, language):
@@ -26,7 +34,28 @@ def _place(blob, language):
     pathlib.Path
         The file.
     """
-    return data_folder() / "facts" / f"v{VERSION}.{LOOKING}" / blob[:2] / f"{blob[2:]}.{language}.json"
+    return data_folder() / "facts" / OWN / blob[:2] / f"{blob[2:]}.{language}.json"
+
+
+def forget_others():
+    """
+    Delete what an older Whorl read, the first time that this one reads something.
+
+    Notes
+    -----
+    Nothing else would ever take it away, and for a big repo it is hundreds of megabytes. One that was used a few days ago stays, since
+    two versions may be in use on one computer. What is gone by mistake is only read again.
+    """
+    facts = data_folder() / "facts"
+    if (facts / OWN).exists() or not facts.is_dir():
+        return
+    for folder in sorted(facts.glob("v*")):
+        try:
+            newest = max([folder.stat().st_mtime, *(inside.stat().st_mtime for inside in folder.iterdir())])
+        except OSError:  # another whorl was first
+            continue
+        if time.time() - newest > KEEP_DAYS * 86400:
+            shutil.rmtree(folder, ignore_errors=True)
 
 
 def recall(blob, language):
