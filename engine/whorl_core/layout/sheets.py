@@ -32,7 +32,7 @@ class Thing(NamedTuple):
     box: dict
 
 
-def draw_sheets(graph, things, links, notes=(), more=None):
+def draw_sheets(graph, things, links, notes=(), more=None, wire="call"):
     """
     Draw some things and the calls between them.
 
@@ -49,6 +49,8 @@ def draw_sheets(graph, things, links, notes=(), more=None):
     more : tuple of (str, str), optional
         The kind of the box that opens the next picture, and what it says about the things there. By default, the picture's own
         kind, and that they have fewer calls.
+    wire : str, optional
+        The kind of the wires.
 
     Returns
     -------
@@ -67,7 +69,7 @@ def draw_sheets(graph, things, links, notes=(), more=None):
         if rest:
             box = {"kind": kind, "label": f"{len(rest)} more", "sub": about}
             last = Thing("", 1, {**box, "opens": [_sheet_id(graph, number + 1)]})
-        pictures.append(_draw(sheet, shown, rest, last, links, notes))
+        pictures.append(_draw(sheet, shown, rest, last, links, notes, wire))
         if not rest:
             return pictures
         things, number = rest, number + 1
@@ -122,7 +124,7 @@ def _fitted(things, links):
     return [thing for thing in things if thing.key in chosen], [thing for thing in things if thing.key not in chosen]
 
 
-def _draw(graph, shown, rest, more, links, notes):
+def _draw(graph, shown, rest, more, links, notes, wire):
     """
     Draw one picture.
 
@@ -138,6 +140,8 @@ def _draw(graph, shown, rest, more, links, notes):
         How many calls lead from one thing to another.
     notes : iterable of str
         What to say about it.
+    wire : str
+        The kind of its wires.
 
     Returns
     -------
@@ -160,7 +164,7 @@ def _draw(graph, shown, rest, more, links, notes):
         column, row = places[thing.key]
         nodes.append({"id": names[thing.key], **thing.box, "pos": {"x": column, "y": row}})
     edges = [
-        {"from": names[start], "to": names[end], "kind": "call", "source": "static", "count": between[start, end]}
+        {"from": names[start], "to": names[end], "kind": wire, "source": "static", "count": between[start, end]}
         for start, end in wires
     ]
     left_out = len(between) - len(wires)

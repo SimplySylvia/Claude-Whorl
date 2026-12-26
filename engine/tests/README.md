@@ -17,6 +17,7 @@
 | `history/` | That each past map made from what is kept is the one its own files give, and that the repo is left alone. |
 | `runtime/` | What is read in a trace, what is taken out of it, and what it adds up to, where that is on the map, and what is over budget |
 | `imports/` | Which files count as needing each other, which way round is shown, and which files are in the middle of many |
+| `data/` | Which tables and queries are found, and how the Data view draws them |
 | `machines/` | What the States view lists, why, and what it leaves out |
 | `serve/` | What each of Claude's tools answers, what they refuse to keep, and the messages of MCP |
 | `session/` | Which findings count as new, and what the hooks say about them |
