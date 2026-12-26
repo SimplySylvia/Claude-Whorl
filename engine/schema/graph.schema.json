@@ -174,10 +174,11 @@
         },
         "candidate": {
           "type": "object",
-          "description": "For a box on the States index: a value that acts as a state, and what the code does with it.",
+          "description": "For a box on the States index, and for each state that another company keeps: a value that acts as a state, and what the code does with it.",
           "additionalProperties": false,
-          "required": ["score", "why", "at", "states", "uses"],
+          "required": ["states", "uses"],
           "properties": {
+            "vendor": { "$ref": "#/$defs/vendor" },
             "score": { "type": "integer", "minimum": 3, "description": "5 or more is a state machine, 3 or 4 a possible one." },
             "why": { "type": "string" },
             "at": { "type": "string", "description": "Where it is made, as file:line." },
@@ -271,11 +272,19 @@
       }
     },
     "witness": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/nodeId" } },
+    "vendor": {
+      "type": "object",
+      "description": "Another company that keeps the state, and the page that describes it. Such a machine has no score.",
+      "additionalProperties": false,
+      "required": ["name", "told"],
+      "properties": { "name": { "type": "string", "minLength": 1 }, "told": { "type": "string", "minLength": 1 } }
+    },
     "machine": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["id", "carrier", "score", "states", "transitions"],
+      "required": ["id", "carrier", "states", "transitions"],
       "properties": {
+        "vendor": { "$ref": "#/$defs/vendor" },
         "id": { "$ref": "#/$defs/graphId", "description": "Also the id of the graph that draws it." },
         "carrier": { "type": "string", "minLength": 1 },
         "score": { "type": "integer", "minimum": 0 },

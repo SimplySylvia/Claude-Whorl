@@ -1031,12 +1031,17 @@ This is a list, not a problem. Under **States** (press 4), the page shows the va
 
 - a field with a few fixed names, such as `Order.status`
 - a React state such as `useState<"form" | "busy" | "done">`, or a variable that several functions share
+- a variable that says what the next turn of a loop does, such as `step`
 - true/false flags that are set or read together
 
 Open one to see its names and every line that sets or compares it. Each has a score, with what it is made of. From 5 it is a state machine. At 3 or
 4 it is a possible one and drawn faint, for example when nothing in your code sets it and a database might.
 
-**Left out:** a value that nothing changes, such as a button's `variant`, and a variable that only one function sees.
+**Left out:** a value that nothing changes, such as a button's `variant`, and a variable that only one function sees, unless a loop there goes through steps with it.
+
+**What Stripe keeps:** when your code asks for the state of a payment or a subscription, such as `past_due`, that is on the list too. Its picture
+shows how Stripe moves it, from Stripe's documentation, and which states your code names. One that says "not named here" isn't a problem by
+itself, since a `default` may take care of it.
 
 ## Change a rule, or correct a finding
 

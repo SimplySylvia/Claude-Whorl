@@ -212,7 +212,7 @@ function pictures(graph, top) {
     G[g.id] = tidy({
       layer: DEPTH[g.layer], name: names[g.kind], title: g.title, lens: LENS[g.kind], seed: g.seed, note: g.note, file: g.file, start: g.start_line, codeOf: g.code_of,
       comments: g.regions?.map(r => tidy({ id: r.id, title: r.title, ids: r.nodes.map(local), c: r.tint, src: r.source })),
-      init: m?.initial, score: m?.score, scoreWhy: m?.score_why, flags: m?.flags,
+      init: m?.initial, score: m?.score, scoreWhy: m?.score_why, vendor: m?.vendor, flags: m?.flags,
       code: g.start_line && excerpt(graph.sources?.[g.file], g), nodes: [], edges: [],
     });
   }
@@ -283,11 +283,11 @@ function tableOf(t) {
  * Returns
  * -------
  * Object
- *     Its score, its names and the places that use it. `go` opens the box that shows the code.
+ *     Its score, or the `vendor` that keeps it, its names and the places that use it. `go` opens the box that shows the code.
  */
 function candidate(c) {
   const uses = c.uses.map(u => tidy({ at: u.at, sets: flag(u.does === 'sets'), state: u.state, go: u.node?.replace('#', ':') }));
-  return { score: c.score, scoreWhy: c.why, at: c.at, states: c.states, uses };
+  return tidy({ score: c.score, scoreWhy: c.why, vendor: c.vendor, at: c.at, states: c.states, uses });
 }
 
 /**
