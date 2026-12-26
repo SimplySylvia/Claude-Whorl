@@ -2,9 +2,12 @@
 
 import { formatMs } from '../core/format.js';
 import { S } from '../core/state.js';
-import { RT } from '../data/index.js';
+import { G, RT } from '../data/index.js';
 import { findingsAt, findingsBeneath, severityOf } from './findings.js';
 import { graphOf, kids } from './graph.js';
+
+/** How much of a flow's slowness counts for a box that leads to it. */
+const BENEATH = 0.7;
 
 /**
  * Score how well a box is doing.
@@ -36,11 +39,12 @@ export function healthOf(gid, n) {
   let rb = 0,
     fb = 0;
   if (r) {
-    if (r.budget && r.p95 > r.budget) {
-      const x = r.p95 / r.budget;
-      rb = Math.max(rb, Math.min(0.95, 0.25 + 0.18 * Math.log2(x)));
+    const late = r.over ?? r;
+    if (late.budget && late.p95 > late.budget) {
+      const x = late.p95 / late.budget;
+      rb = Math.max(rb, Math.min(0.95, 0.25 + 0.18 * Math.log2(x)) * (r.over ? BENEATH : 1));
       why.push(
-        `p95 ${formatMs(r.p95)}, ${x >= 10 ? Math.round(x) : Math.round(x * 10) / 10}× its ${formatMs(r.budget)} budget`,
+        `${r.over ? G[late.flow].title + ': ' : ''}p95 ${formatMs(late.p95)}, ${x >= 10 ? Math.round(x) : Math.round(x * 10) / 10}× its ${formatMs(late.budget)} budget`,
       );
     }
     if (r.err >= 0.5) {
@@ -82,7 +86,7 @@ export function healthOf(gid, n) {
  * boolean
  *     Whether one has.
  */
-export const anyBudget = () => Object.values(RT).some(r => r.budget);
+export const anyBudget = () => Object.values(RT).some(r => r.budget || r.over);
 
 /**
  * Say what the scores are made of.
@@ -92,12 +96,14 @@ export const anyBudget = () => Object.values(RT).some(r => r.budget);
  * string
  *     Only what there is: without a budget, how long something takes doesn't count.
  */
-export const scoredBy = () =>
-  anyBudget()
-    ? 'p95 against budget, error rate, queue lag and open findings'
-    : Object.keys(RT).length
-      ? 'error rate and open findings'
-      : 'open findings';
+export function scoredBy() {
+  const measured = Object.values(RT),
+    parts = ['open findings'];
+  if (measured.some(r => /lag/.test(r.note))) parts.unshift('queue lag');
+  if (measured.length) parts.unshift('error rate');
+  if (anyBudget()) parts.unshift('p95 against budget');
+  return parts.length > 1 ? `${parts.slice(0, -1).join(', ')} and ${parts.at(-1)}` : parts[0];
+}
 
 /** What each heat bucket is called. */
 export const HEAT_WORDS = ['working well', 'minor issues', 'needs a look', 'struggling', 'failing'];

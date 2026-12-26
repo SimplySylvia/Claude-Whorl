@@ -684,7 +684,7 @@ Gate:
 - How `whorl draw` turns the drawing into a PNG without a browser; choose in Phase 5, step 1.
 - Express, Next.js and BullMQ as the first entry-point detectors.
 - Haiku for flow labels; Datadog first, ahead of OTel.
-- State candidate threshold 5; the 24 h runtime window; latency budgets per route in `config.toml`.
+- State candidate threshold 5; the 24 h runtime window; latency budgets per route in `config.toml` (built: `[budgets]`; without one, nothing is called slow).
 - How Python dependencies install on a user's machine: on first use, pinned and checked by hash, with pip or else `uv`, into `${CLAUDE_PLUGIN_DATA}`. Built in Phase 1, step 1; not yet tried on Windows.
 
 ### Open questions

@@ -120,7 +120,7 @@ def choices(said):
     BadSettings
         When it names a rule, a word or a setting that doesn't exist. A typing mistake would else go unnoticed.
     """
-    _known(said, ("skip", "rules", "history"), "")
+    _known(said, ("skip", "rules", "history", "budgets"), "")
     everywhere, rules = _patterns(said, ""), said.get("rules", {})
     if not isinstance(rules, dict):
         raise BadSettings(f"{PLACE}: rules must be a section, [rules]")

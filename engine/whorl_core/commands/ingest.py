@@ -9,7 +9,7 @@ from ..packages import PackagesMissing
 from ..page.write import write_view
 from ..rules.dismissed import BadDismissal
 from ..rules.settings import BadSettings
-from ..runtime.measure import percent, share_on_map
+from ..runtime.measure import measured, percent
 from ..runtime.otlp import NotTraces
 from ..runtime.read import read_traces
 from ..source.commits import describe
@@ -88,12 +88,14 @@ def run(args):
         if page.exists():  # a page that is open shows the numbers by itself
             commit = graph["app"].get("commit")
             write_view(folder, graph, findings, commit=describe(root, commit) if commit else None)
-        there, of = share_on_map(folder)
+        about = measured(folder)
     except (NotARepo, NothingToMap, BadSettings, BadDismissal, PackagesMissing, NotTraces, OSError, sqlite3.Error) as e:
         tell(e)
         return 1
     _print_read(totals, found)
     _print_most(found)
+    _print_budgets(about)
+    there, of = about["share"]["on_map"], about["share"]["of"]
     rest = f" The rest is named in {folder / 'ingest.log'}" if there < of else ""
     print(f"\n{percent(there, of)}% of it is on the map.{rest}")
     print(f"Only sums are kept, in {folder / 'runtime'}")
@@ -143,6 +145,25 @@ def _print_most(found):
         print(f"  {thing.service} {WORDS[thing.kind]} {name}: {count(one.count, 'time')}, 95% within {_time(one.p95)}{failed}")
     if len(found) > MOST_THINGS:
         print(f"  … and {len(found) - MOST_THINGS} more")
+
+
+def _print_budgets(about):
+    """
+    Name what takes longer than the team allows, and the budgets that are for nothing.
+
+    Parameters
+    ----------
+    about : dict
+        From `runtime.measure.measured`.
+    """
+    if about["missed"]:
+        print("\nOver budget:")
+    for name, took, limit in about["missed"][:MOST_THINGS]:
+        print(f"  {name}: 95% within {_time(took)}, and the budget is {_time(limit)}")
+    if len(about["missed"]) > MOST_THINGS:
+        print(f"  … and {len(about['missed']) - MOST_THINGS} more")
+    for name in about["unused"]:
+        print(f'\nThe budget for "{name}" is for no route or job that Whorl found.')
 
 
 def _time(ms):

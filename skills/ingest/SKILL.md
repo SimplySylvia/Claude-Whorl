@@ -31,6 +31,8 @@ those yet, and stop.
 
 4. Tell the user in a few lines what was printed: how much was read, what took the most time, and how much of it is on the map.
    Then say that `2` on the page shows the Runtime view and `T` the heat map, and that only sums are kept, on their computer.
+   If it printed no budgets, add once that a team can say how long each request may take, under `[budgets]` in `.whorl/config.toml`
+   (`engine/whorl_core/runtime/README.md` in the plugin's folder has an example), and that slow boxes glow then. Don't write it yourself.
 
 Numbers aren't findings. Say what they are, and don't judge them, guess at a cause, suggest a fix or change any code: Whorl
 shows what is there and doesn't fix it.

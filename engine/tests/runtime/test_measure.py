@@ -178,6 +178,25 @@ def test_a_call_that_could_be_two_places_is_put_at_neither(shop, write):
     assert not [place for place in boxes if place[0] == "listOrders()" and place[1].startswith("db.query")]
 
 
+def test_a_slow_request_is_over_its_budget_and_so_is_what_leads_to_it(shop, write):
+    write({".whorl/config.toml": '[budgets]\nrequests = "1 s"\n"GET /api/orders" = "50 ms"\n"queue mails" = "1 min"\n'})
+    boxes, _, kept = _measured(shop(*ASKED))
+    budgets = {place: one["budget_ms"] for place, one in boxes.items() if "budget_ms" in one}
+    assert budgets["GET /api/orders", "GET /api/orders"] == budgets["listOrders()", "listOrders()"] == 50
+    assert budgets["POST /api/orders", "POST /api/orders"] == 1000
+    assert budgets["Queue workers", "mails"] == 60_000
+    assert ("shop", "shop") not in budgets
+    late = boxes["shop", "shop"]["over"]
+    assert (late["p95_ms"], late["budget_ms"]) == (198, 50)
+    assert [name for name, _, _ in kept["missed"]] == ["GET /api/orders"]
+
+
+def test_without_a_budget_nothing_is_too_slow(shop):
+    boxes, _, kept = _measured(shop(*ASKED))
+    assert not [one for one in boxes.values() if "budget_ms" in one or "over" in one]
+    assert kept["missed"] == []
+
+
 def test_production_changes_neither_the_map_nor_the_findings(shop, git):
     assert main(["export", str(git.root)]) == 0
     files = [git.root / ".whorl" / name for name in ("graph.json", "findings.json")]
