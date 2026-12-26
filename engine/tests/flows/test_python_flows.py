@@ -20,6 +20,7 @@ from whorl_core.store.update import update
         ("raise OutOfStock(3)", ["throw "]),
         ("return JSONResponse({}, status_code=202)", ["reply 202"]),
         ("return jsonify(error='x'), 422", ["reply 422"]),
+        ("return jsonify(error='x'),", ["reply "]),
         ("return HttpResponseNotFound()", ["reply 404"]),
         ("return render(request, 'a.html')", ["reply "]),
         ("return redirect('/a')", ["redirect "]),

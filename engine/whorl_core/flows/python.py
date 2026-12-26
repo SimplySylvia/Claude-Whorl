@@ -104,7 +104,8 @@ def _returned(call):
     """
     around, after = call.parent, ""
     if around.type == "expression_list":  # return jsonify(error=…), 404
-        after = _number(around.named_children[1]) if around.named_children[0] == call else ""
+        parts = around.named_children  # only one in `return answer(),`
+        after = _number(parts[1]) if parts[0] == call and len(parts) > 1 else ""
         around = around.parent
     name = dotted(call.child_by_field_name("function")).rpartition(".")[2]
     if around.type != "return_statement":
