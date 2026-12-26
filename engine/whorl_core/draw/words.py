@@ -139,7 +139,7 @@ def alt_text(both, names, titles):
         if half not in both.sides:
             continue
         steps = [(getattr(both.steps[name], half), both.steps[name].how) for name in names]
-        labels = [f"{box['label']}{f' ({box.get('fate') or SAID[how]})' if how in ways else ''}" for box, how in steps if box]
+        labels = [box["label"] + (f" ({box.get('fate') or SAID[how]})" if how in ways else "") for box, how in steps if box]
         parts.append(f"{'' if alone else f'{half.capitalize()}: '}{titles[half]}. The {part}s are {'; '.join(labels)}.")
         if both.kind in PARTS:
             wires = [
