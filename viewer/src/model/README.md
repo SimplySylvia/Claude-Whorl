@@ -13,5 +13,6 @@ and never touches the page.
 | [`health.js`](health.js) | The health score behind the heat map. |
 | [`machines.js`](machines.js) | How healthy a state machine is. |
 | [`modules.js`](modules.js) | Modules: the folders the code lives in. On the System picture they are the repos, and on a folder's picture the circles of imports. |
+| [`names.js`](names.js) | The names that Claude gave: which one a box has, and whether to show it. |
 | [`tech.js`](tech.js) | What each part is built with, and which logo stands for it. |
 | [`mermaid.js`](mermaid.js) | The current picture as Mermaid text. |

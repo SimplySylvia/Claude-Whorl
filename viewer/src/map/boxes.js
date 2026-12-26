@@ -8,6 +8,7 @@ import { BOX_H, BOX_W, TITLE_H } from '../layout/sizes.js';
 import { SEVERITY_CLASSES, SEVERITY_NAMES, findingsBeneath } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { HEAT_WORDS, healthOf } from '../model/health.js';
+import { saidName, saidOf } from '../model/names.js';
 import { techOf } from '../model/tech.js';
 import { playStep } from '../views/play.js';
 import { boxTitle, subtitleSVG, titleSVG } from './box-title.js';
@@ -303,13 +304,14 @@ function box(scene, n) {
  * Returns
  * -------
  * string
- *     Its name, its line below, its worst finding and what it opens.
+ *     Its name, Claude's name for it, its line below, its worst finding and what it opens.
  */
 function boxName({ boxSeverity, touched }, n) {
   const severity = SEVERITY_NAMES[boxSeverity.get(n.id)],
     views = kids(n).length;
   return (
     n.label +
+    (saidName(n) ? `, called ${saidName(n)} by Claude` : '') +
     (n.sub ? `, ${n.sub}` : '') +
     (touched.has(n.id) ? `, ${touched.get(n.id)} in the last commit` : '') +
     (severity ? `, in a loop with a ${severity} finding` : '') +
@@ -328,11 +330,12 @@ function boxName({ boxSeverity, touched }, n) {
  * Returns
  * -------
  * string
- *     Its name, its line below, what it is built with, and its health while the heat map is on.
+ *     Its name, its line below, what it is built with, what Claude says it does, and its health while the heat map is on.
  */
 function boxTooltip(n) {
   const tech = techOf(S.cur, n),
-    parts = [n.label, n.sub, tech?.s.join(', ')];
+    said = saidOf(n),
+    parts = [n.label, n.sub, tech?.s.join(', '), said && !said.old && `Claude: ${said.name}${said.does ? `. ${said.does}` : ''}`];
   if (S.heat) {
     const { score, b, why } = healthOf(S.cur, n);
     parts.push(`health ${score}/100, ${HEAT_WORDS[b]}${why.length ? `: ${why.join(', ')}` : ''}`);

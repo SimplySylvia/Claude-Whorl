@@ -4,10 +4,11 @@ import { esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { centre } from '../layout/geometry.js';
 import { BOX_H, BOX_W, TITLE_H } from '../layout/sizes.js';
+import { saidName } from '../model/names.js';
 import { LANGUAGES, LANGUAGE_LOGOS, techOf } from '../model/tech.js';
 import { boxLogo, logo } from './icons.js';
 import { LOGO } from './logos.js';
-import { wrapLines } from './text.js';
+import { SANS, fitText, wrapLines } from './text.js';
 
 /**
  * Fit a box's name at the current level of detail.
@@ -136,7 +137,7 @@ export function titleSVG(n, title, drop) {
 }
 
 /**
- * Draw the line below a box's name: what it is built with, or else its own description.
+ * Draw the line below a box's name: what Claude calls it, or what it is built with, or else its own description.
  *
  * Parameters
  * ----------
@@ -153,6 +154,9 @@ export function titleSVG(n, title, drop) {
  *     SVG. Nothing when the name takes both lines.
  */
 export function subtitleSVG(n, title, drop) {
+  const name = saidName(n);
+  // When a step is taken matters more than another name for it.
+  if (name && !n.sub?.startsWith('if ')) return nameSVG(name, n, drop);
   const tech = techOf(S.cur, n),
     stack = tech ? tech.s.slice(0, 3).join(' · ') : '',
     full = stack || n.sub;
@@ -169,4 +173,32 @@ export function subtitleSVG(n, title, drop) {
     ? logo(language, x + 18, y + 20.5 + shift, 12)
     : `<circle class="ldot" cx="${x + 17}" cy="${y + 21 + shift}" r="4" style="fill:${LANGUAGES[tech.l][1]}"/>`;
   return `${mark}<text class="s tech" x="${x + 26}" y="${y + 25 + shift}">${esc(text)}</text>`;
+}
+
+/**
+ * Draw what Claude calls a box, in the dashed frame that marks all of Claude's words.
+ *
+ * Parameters
+ * ----------
+ * name : string
+ *     The name.
+ * n : Object
+ *     The box.
+ * drop : number
+ *     How far to move it down, for a cylinder's lid.
+ *
+ * Returns
+ * -------
+ * string
+ *     SVG. Nothing from afar, where the name is among the large chips.
+ */
+function nameSVG(name, n, drop) {
+  if (S.far) return '';
+  const x = centre(n).x - BOX_W / 2,
+    y = centre(n).y - BOX_H / 2 + TITLE_H + drop * 0.55,
+    text = fitText(name, `600 13px ${SANS}`, BOX_W - 36);
+  return (
+    `<g class="said"><rect x="${x + 9}" y="${y + 9}" width="${BOX_W - 18}" height="23" rx="7"/>` +
+    `<text x="${x + 17}" y="${y + 25}">${esc(text)}</text></g>`
+  );
 }

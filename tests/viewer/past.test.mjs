@@ -50,6 +50,12 @@ test('a map takes the parts that another one has too', () => {
   assert.equal(shared.sources['a.ts'], NOW.map.sources['a.ts']);
 });
 
+test('a name that Claude gave today does not make a picture another one', () => {
+  const map = box => ({ rest: {}, sources: {}, pictures: new Map([['a', { graph: { id: 'a' }, nodes: [box], edges: [] }]]) }),
+    named = map({ id: 'a#1', llm_label: 'Pay', llm_summary: 'Charges the card.' });
+  assert.equal(shareParts(map({ id: 'a#1' }), named).pictures.get('a'), named.pictures.get('a'));
+});
+
 test('a finding that is dismissed today is dismissed in the past', () => {
   const today = { findings: [{ id: 'one', status: 'dismissed', dismiss: { reason: 'intended' }, at: 'a.ts:9' }] };
   const { findings } = withVerdicts({ findings: [{ id: 'one', status: 'open', at: 'a.ts:1' }, { id: 'two', status: 'open' }] }, today);

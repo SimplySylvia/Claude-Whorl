@@ -3,12 +3,32 @@
 import json
 import sqlite3
 from pathlib import Path
+from typing import NamedTuple
 
 TABLES = {
     "triage": ("finding", "agent", "graph_rev", "explanation", "fp_reason", "cites"),
-    "labels": ("node", "agent", "graph_rev", "label", "summary"),
+    "labels": ("node", "agent", "graph_rev", "label", "summary", "code_key"),
 }
-"""The tables and their columns. Whorl never changes these, so that what was said can move to a store of a later version."""
+"""The tables and their columns. A later version may only add columns at the end, so that what was said can move to its store."""
+
+
+class Label(NamedTuple):
+    """
+    A name that Claude gave.
+
+    Attributes
+    ----------
+    label : str
+        The name.
+    summary : str or None
+        What it does.
+    key : str or None
+        What `names.keys` made of the code it was given to.
+    """
+
+    label: str
+    summary: str | None
+    key: str | None
 
 
 def make_tables(db, kept=None):
@@ -44,7 +64,9 @@ def read_all(db):
     kept = {}
     for table, columns in TABLES.items():
         try:
-            kept[table] = db.execute(f"SELECT {', '.join(columns)} FROM {table}").fetchall()
+            there = {column for _, column, *_ in db.execute(f"PRAGMA table_info({table})")}
+            wanted = (column if column in there else f"NULL AS {column}" for column in columns)
+            kept[table] = db.execute(f"SELECT {', '.join(wanted)} FROM {table}").fetchall()
         except sqlite3.DatabaseError:
             continue
     return kept
@@ -117,7 +139,7 @@ def labels_of(db):
 
     Returns
     -------
-    dict of str to tuple of (str, str or None)
-        The name and the sentence, by the box's id.
+    dict of str to Label
+        By the box's id.
     """
-    return {node: (label, summary) for node, label, summary in db.execute("SELECT node, label, summary FROM labels")}
+    return {node: Label(*said) for node, *said in db.execute("SELECT node, label, summary, code_key FROM labels ORDER BY node")}

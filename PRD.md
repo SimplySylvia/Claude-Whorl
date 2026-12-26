@@ -234,7 +234,7 @@ A trial on 300 commits of a public TypeScript repo (344,000 lines) passed this w
 
 ### How the parts fit
 
-Scripts own the facts, agents own the words. A deterministic engine (`whorl`) scans, parses, builds the graph, runs the rules and writes a SQLite store; an MCP server exposes that store to Claude; a static viewer draws it. One agent and a handful of skills read the store and explain it, and can only write to agent-owned tables through validated MCP tools.
+Scripts own the facts, agents own the words. A deterministic engine (`whorl`) scans, parses, builds the graph, runs the rules and writes a SQLite store; an MCP server exposes that store to Claude; a static viewer draws it. Two agents and a handful of skills read the store and explain it, and can only write to agent-owned tables through validated MCP tools.
 
 ```mermaid
 flowchart TD
@@ -264,14 +264,15 @@ whorl/
 │   └── marketplace.json       # one-plugin marketplace, source "./"
 ├── .mcp.json                  # server "whorl": engine/whorl serve
 ├── agents/
-│   └── auditor.md
+│   ├── auditor.md
+│   └── namer.md
 ├── skills/
 │   ├── map/  audit/  open/  ingest/   # user-run: SKILL.md + steps.md
 │   ├── baseline/  review-pr/   # set aside: stubs only
 │   ├── pr-diagram/            # Claude-run or user-run: a picture for a PR description
 │   ├── explore/               # Claude-run: how to query the graph
 │   ├── whorl-laws/            # Claude-run: what Whorl is, which command comes next
-│   └── label-clusters/        # context: fork, small model
+│   └── label-clusters/        # starts the namer, a small model
 ├── hooks/
 │   ├── hooks.json
 │   ├── session-start.sh  post-edit.sh  post-commit.sh  stop-delta.sh  subagent-cite.sh
@@ -345,11 +346,12 @@ standard for doc comments.
 
 | Agent | Model | Tools | Rules |
 | --- | --- | --- | --- |
+| `namer` | the `label_model` setting, haiku by default | `unnamed`, `excerpt`, `post_label` | Names apps, flows and functions from the facts a script lists; reads nothing else, judges nothing |
 | `auditor` | opus, effort high | whorl MCP read tools, `post_triage`, `post_label`, Read, Grep | Marks likely false positives with a reason; cannot delete hits; every claim cites a node or hit id; describes the problem and never a remedy |
 
 **Who owns what.** Script-owned tables (`nodes`, `edges`, `loops`, `rule_hits`, `rt_*`, `db_*`) are read-only to agents. Agent-owned tables (`labels`, `triage`) record `agent` and `graph_rev`. The MCP write tools reject a payload that fails its JSON Schema, cites an id not in the current `graph_rev`, quotes code that does not byte-match `whorl excerpt`, or tries to delete a hit. That is how "agents never invent facts" is enforced by scripts, not prompts.
 
-**MCP tools.** Read: `whorl_context(file, symbol)` (about 300 tokens of callers, loops, open findings and impact; call before editing), `query`, `path`, `callers`, `impact`, `findings`, `excerpt`. Write: `post_label`, `post_triage`.
+**MCP tools.** Read: `whorl_context(file, symbol)` (about 300 tokens of callers, loops, open findings and impact; call before editing), `query`, `path`, `callers`, `impact`, `findings`, `excerpt`, `unnamed` (what has no friendly name yet, with the facts to make one from). Write: `post_label`, `post_triage`.
 
 ### Hooks
 
@@ -569,7 +571,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: all five rules and the lens. Files that import each other in a circle have a picture of their own, since most `index.ts` files have no functions and so no box on their folder's picture.
 7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code. Built, in `engine/whorl_core/history/`. `.whorl/history/` has one script per commit, which turns the map of the commit after it into its own. Old commits are checked with today's rules and settings. `whorl open` and each commit on an open page start it in the background, for up to 10 minutes at a time.
 8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare. Built: `viewer/src/shell/timeline.js` draws the bar, and `viewer/src/views/past.js` goes from map to map and compares two of them. `--base` isn't there yet. It isn't on a phone yet.
-9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.
+9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim. (Built with an agent, `namer`, in place of a fork, since a forked skill can't take its model from a setting. A name keeps a key of the code it was made from and leaves the box when that changes.)
 
 Gate:
 

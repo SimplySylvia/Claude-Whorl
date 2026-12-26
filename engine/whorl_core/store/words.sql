@@ -14,5 +14,6 @@ CREATE TABLE IF NOT EXISTS labels (
   agent TEXT NOT NULL,
   graph_rev TEXT NOT NULL,
   label TEXT NOT NULL,             -- a short name for it
-  summary TEXT                     -- what it does, in a sentence
+  summary TEXT,                    -- what it does, in a sentence
+  code_key TEXT                    -- tells whether it still has the code it was named for, from names/keys.py
 ) WITHOUT ROWID;
