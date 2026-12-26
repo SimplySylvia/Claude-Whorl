@@ -75,6 +75,19 @@ def test_a_rule_fires_where_it_should_and_nowhere_else(found, rule):
     assert [finding["at"] for finding in result["findings"] if finding["rule"] == rule] == marked
 
 
+def test_every_rule_with_a_look_at_python_has_python_fixtures():
+    for name in ("fire.py", "nofire.py"):
+        assert sorted(file.parent.name for file in FIXTURES.glob(f"*/{name}")) == [rule.id for rule in RULES if rule.look_python]
+
+
+@pytest.mark.parametrize("rule", [rule.id for rule in RULES if rule.look_python])
+def test_a_rule_fires_in_python_where_it_should_and_nowhere_else(found, rule):
+    fire, nofire = ((FIXTURES / rule / name).read_text() for name in ("fire.py", "nofire.py"))
+    _, result = found({"fire.py": fire, "nofire.py": nofire})
+    marked = [f"fire.py:{number}" for number, line in enumerate(fire.splitlines(), 1) if line.endswith(f"# {rule}")]
+    assert [finding["at"] for finding in result["findings"] if finding["rule"] == rule] == marked
+
+
 @pytest.mark.parametrize("rule", [rule.id for rule in RULES])
 def test_a_finding_rests_on_boxes_and_lines_that_exist(git, found, rule):
     jsonschema = pytest.importorskip("jsonschema")

@@ -147,7 +147,7 @@ test('every function and table has a doc comment that matches it', () => assert.
 
 test('every code folder has a README that names each of its files', () => {
   const code = [...walk('viewer/src'), ...walk('engine'), ...walk('tests/viewer')]
-    .filter(f => /\.(m?js|css|py|schema\.json)$/.test(f) && !/__init__|\/test_/.test(f));
+    .filter(f => /\.(m?js|css|py|schema\.json)$/.test(f) && !/__init__|\/test_|\/rules\/fixtures\//.test(f));
   const missing = code.filter(file => {
     const readme = `${root}${path.dirname(file)}/README.md`;
     return !fs.existsSync(readme) || !fs.readFileSync(readme, 'utf8').includes(path.basename(file));

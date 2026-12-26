@@ -292,6 +292,7 @@ whorl/
 │   │   ├── store/             #   .whorl/graph.db, brought up to date by what changed
 │   │   ├── layout/            #   folder, file, function and loop pictures: the boxes, their columns and rows, and the wires
 │   │   ├── rules/             #   what each rule looks for, how serious a finding is, and the id it keeps
+│   │   │   └── python/        #     what the rules look for in a Python file
 │   │   ├── export/            #   making the whole map, as graph.json and findings.json
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
@@ -655,7 +656,7 @@ Goal: the full States view and state lens, the remaining rules, and Python.
    - WH038: not tried yet.
 3. WH024 cache stampede (opt-in). Built.
 4. `whorl draw` for a state change, such as `whorl draw Order.status`. Built: it shows which state follows which before and after, and `pr-diagram` offers it when a status changes in another way.
-5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply. Python files are read: their functions, calls, loops and imports are on the map, and WH001, WH002, WH004, WH010 and WH011 check them. Routes of FastAPI, Flask and Django, tasks of Celery and Dramatiq and what runs at set times are entries, and each has its flow with the replies and the calls to a database. A Python app has its box on System, with the services its code calls.
+5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply. Python files are read: their functions, calls, loops and imports are on the map, and WH001, WH002, WH003, WH004, WH007, WH010, WH011 and WH015 check them. Routes of FastAPI, Flask and Django, tasks of Celery and Dramatiq and what runs at set times are entries, and each has its flow with the replies and the calls to a database. A Python app has its box on System, with the services its code calls.
    - A list comprehension isn't a loop on the map yet, and a rule that looks at the code itself says nothing about Python until it has its own look at it.
    - A circle of imports that goes through a package's own `__init__.py` from a file in its folder isn't one for WH010: the package has always started to load by then. Nor is one with an import inside a function, which doesn't happen while files load.
 6. Optional: Cytoscape renderer for very large views.

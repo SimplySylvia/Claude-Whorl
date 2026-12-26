@@ -9,6 +9,7 @@ from ..layout.loop import draw_loop
 from .boxes import box_at
 from .clues import clues
 from .lists import around, list_body
+from .python import asks
 from .rule import Hit, Rule
 from .slow import ASKS, FILE_READS, asks_through, chain, outside
 
@@ -191,5 +192,6 @@ RULE = Rule(
     ),
     _hits,
     look=_look,
+    look_python=asks.look,
 )
 """The rule."""
