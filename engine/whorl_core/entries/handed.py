@@ -1,36 +1,40 @@
-"""Find out which code picks up the work that a call hands out."""
+"""Find out which code goes on with the work of a call: a worker, or a route of an app in the repo."""
 
 from typing import NamedTuple
 
+from .answers import answered
 from .find import noted_in
 from .texts import Meanings
 
 
 class Handed(NamedTuple):
     """
-    Work that a call hands out.
+    Work that a call hands out, or a web address that it asks for.
 
     Attributes
     ----------
     node : str
         The id of the function with the call.
     to : str
-        The queue, the task or the event.
+        The queue, the task or the event. For an address the route, such as ``GET /users/:id``.
     job : str
         What the job is called. Empty when it has no name, or one that is only known when the code runs.
     picked_up : tuple of find.Entry
         What starts with it. Without a job's name, all that the queue starts. Empty when that isn't in this repo.
+    way : str
+        The kind of wire that shows it: ``emits``, or ``http_call`` for an address.
     """
 
     node: str
     to: str
     job: str
     picked_up: tuple
+    way: str = "emits"
 
 
 def handed_out(db, found):
     """
-    List the work that is handed out by calls, where the queue or the event has a name that stays the same.
+    List the work that is handed out by calls, where the queue, the event or the address stays the same.
 
     Parameters
     ----------
@@ -64,6 +68,11 @@ def handed_out(db, found):
         if job is not None and data["call"].rpartition(".")[2] in ("add", "addBulk"):
             starts = [entry for entry in starts if entry.method in ("", "*", job)]
         work.setdefault((clue.file, clue.lines[0], data["call"]), []).append(Handed(clue.node, to, job or "", tuple(starts)))
+    packages = [path.removesuffix("package.json") for (path,) in db.execute("SELECT path FROM files WHERE path LIKE '%package.json'")]
+    for clue, routes in answered(noted, found, packages):
+        name = f"{clue.data['method'] or routes[0].method} {routes[0].path}"
+        handed = Handed(clue.node, name, "", tuple(routes), "http_call")
+        work.setdefault((clue.file, clue.lines[0], clue.data["call"]), []).append(handed)
     return work
 
 

@@ -154,7 +154,7 @@ class Flows:
         for number, step in enumerate(steps, 1):
             drawing.step({**step.box, **self._opens(step.calls)}, step)
             for one in step.handed:
-                drawing.hand_over(self._workers(one), one.to)
+                drawing.hand_over(self._workers(one), one)
             drawing.below(early.get(number, ()))
         drawing.close_loops()
         last = list({one.label: one for one in exits if not one.early}.values())
@@ -185,7 +185,8 @@ class Flows:
             return [{"kind": "flow", "label": f"One of {len(found)} workers", "sub": cut(names), "opens": opens}]
         boxes = []
         for entry in found:
-            box = {"kind": "flow", "label": cut(entry.method or entry.path), "sub": f"{entry.file.rpartition('/')[2]}:{entry.line}"}
+            name = title_of(entry, self.names) if entry.kind == "route" else entry.method or entry.path
+            box = {"kind": "flow", "label": cut(name), "sub": f"{entry.file.rpartition('/')[2]}:{entry.line}"}
             boxes.append({**box, "opens": [self.pictures[entry]], "module": module_of(entry.file)})
         return boxes
 
@@ -289,7 +290,7 @@ class _Drawing:
             self.regions.append(frame)
         frame["nodes"].append(made)
 
-    def hand_over(self, workers, topic):
+    def hand_over(self, workers, handed):
         """
         Put what picks up the work of the last step below it.
 
@@ -297,15 +298,16 @@ class _Drawing:
         ----------
         workers : list of dict
             The boxes, without an id and a place. For this flow itself, a wire leads back to its start.
-        topic : str
-            The queue or the event.
+        handed : entries.handed.Handed
+            The work.
         """
+        more = {"topic": handed.to} if handed.way == "emits" else {}
         for box in workers:
             if box["opens"] == [self.picture]:
-                self._wire(self.last, self.boxes[0][2]["id"], "emits", topic=topic)
+                self._wire(self.last, self.boxes[0][2]["id"], handed.way, **more)
             else:
                 self.under += 1
-                self._wire(self.last, self._add(box, self.under), "emits", topic=topic)
+                self._wire(self.last, self._add(box, self.under), handed.way, **more)
 
     def below(self, exits):
         """

@@ -2,8 +2,10 @@
 
 import json
 
+from ..entries.find import entries
+from ..entries.handed import handed_out
 from ..flows.lists import draw_lists
-from ..flows.make import draw_flows
+from ..flows.make import draw_flows, lead_on
 from ..layout.contents import owners
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
@@ -35,8 +37,11 @@ def build_graph(db, root):
     [revision] = db.execute("SELECT value FROM meta WHERE key = 'graph_rev'").fetchone()
     functions, name = _functions(db, loops, revision), app_name(root)
     drawn = [picture["graph"]["id"].removeprefix("fn-") for picture in functions]
-    flows = draw_flows(db, owners(db), set(drawn))
-    system, app_lists, others = draw_system(db, root, name, flows)
+    found = entries(db)
+    work = handed_out(db, found)
+    flows = draw_flows(db, found, work, owners(db), set(drawn))
+    lead_on(functions, flows, work)
+    system, app_lists, others = draw_system(db, root, name, flows, work)
     ways_in, lists = draw_lists(others)
     places = draw_places(db, name, drawn, ways_in)
     if system and places:

@@ -5,8 +5,8 @@ import re
 from ..facts.seen import Clue
 from ..facts.syntax import called, dotted, field, given, text, unquoted, unwrapped
 
-ABOUT = re.compile(r"queue|job|event|task|topic|process|worker|cron|schedule|channel", re.I)
-"""What a constant is called that other files may name a queue or a job with, so that not every constant has to be kept."""
+ABOUT = re.compile(r"queue|job|event|task|topic|process|worker|cron|schedule|channel|url|base|api|path|host|endpoint", re.I)
+"""What a constant is called that other files may name a queue, a job or an address with, so that not every constant has to be kept."""
 
 NAMES_IT = re.compile(r"[A-Z]\w*(\.\w+)*")
 """How code is written that stands for the same text wherever it is, such as ``QueueName.Mail``."""

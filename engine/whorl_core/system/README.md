@@ -18,7 +18,7 @@ shares with others, and end at a package in the table. A client that another fil
 `prisma.user.create`. The database behind an ORM is the one that the Prisma schema names.
 
 **The wires:** `writes` when an app changes what a database keeps, and `reads` when it only looks; `emits` into a queue, and `subscribes`
-from it to an app that has workers; `http_call` to a service of somebody else.
+from it to an app that has workers; `http_call` to a service of somebody else, or to another app whose route it asks for.
 
 **Queues** have a box each when there are at most six and the code names them. It opens the flows of the workers. Otherwise a box stands
 for all queues of a library.
@@ -35,4 +35,4 @@ in the order of the code, and a fixed place would break that.
 **To add a service,** put its packages in `SERVICES` in `known.py`.
 
 **What is left out:** a package that isn't in the table; a service that is called by its address alone, with `fetch`; calls from one app to
-another, except through a queue; which queue is which, when an app uses two libraries for queues.
+another whose address the code doesn't have; which queue is which, when an app uses two libraries for queues.

@@ -9,7 +9,7 @@ from .seen import Seen
 from .syntax import called, dotted, is_awaited, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 11
+VERSION = 15
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}

@@ -19,7 +19,9 @@ in a frame with their name. A flow has at most eight steps. When there are more,
 
 **Work for a queue** leads on: below the step that hands it out is a box for the worker that picks it up, with a dotted wire that has the
 queue's name as its `topic`. The box opens the worker's own flow. With more than two workers, one box stands for all. A flow that hands
-work to itself has a wire back to its start.
+work to itself has a wire back to its start. A call that asks for an address of a route in the repo leads to that route's flow in the
+same way, with a solid wire. On the pictures of functions, those calls open the flow too, so there is a way from a web page to the code
+that answers it.
 
 **The ends** hang below the step they come after, each with its condition. The last one is beside the last step. A web route always has one,
 also when the code only returns a value.

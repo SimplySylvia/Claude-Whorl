@@ -69,7 +69,7 @@ export const kids = n => n.flows || (n.child ? [n.child] : []);
  *     Their ids. The flows of a service are named above each other, so the first one stands for all. Lists and folders aren't, and
  *     neither are the flows of what picks up the work of a queue.
  */
-export const openings = n => (n.kind === 'flow' || n.kind === 'queue' || kids(n).some(id => G[id]?.name) ? kids(n) : kids(n).slice(0, 1));
+export const openings = n => (['flow', 'queue', 'emit'].includes(n.kind) || kids(n).some(id => G[id]?.name) ? kids(n) : kids(n).slice(0, 1));
 
 /** The boxes that open each picture, as `{ g, n }` by the picture's id. `indexModel` fills it. */
 export const parentsOf = {};
