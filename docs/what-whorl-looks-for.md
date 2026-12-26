@@ -1050,7 +1050,8 @@ The details are in [the rules' README](../engine/whorl_core/rules/README.md).
 ## What it can't see yet
 
 - **TypeScript and Python** (`.ts`, `.tsx` and `.py`). Plain JavaScript files aren't read yet. Python files are on the map, but most rules still
-  look at TypeScript only. On Python code these work: [WH001](#wh001), [WH002](#wh002), [WH004](#wh004), [WH010](#wh010) and [WH011](#wh011).
+  look at TypeScript only. On Python code these work: [WH001](#wh001), [WH002](#wh002), [WH003](#wh003), [WH004](#wh004), [WH007](#wh007),
+  [WH010](#wh010), [WH011](#wh011) and [WH015](#wh015).
 - **Whorl goes by names, not types.** It knows `prisma.user.findUnique` asks a database because of how it's written. A method on a value whose type
   isn't clear from its name can be missed.
 - **It reads the code and doesn't run it.** It can't know how long a list gets or how fast a service answers.

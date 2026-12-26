@@ -1,5 +1,7 @@
 """WH003: a loop that changes the list it goes over, so a turn is skipped or done twice."""
 
+import re
+
 from ..facts.seen import Clue
 from ..facts.syntax import called, dotted, field, text, unwrapped
 from ..facts.variables import within
@@ -7,6 +9,7 @@ from ..layout.loop import draw_loop
 from .boxes import box_at
 from .clues import clues
 from .lists import gone_over, root_name
+from .python import changes
 from .rule import Hit, Rule
 
 MOVES = {"splice", "shift", "unshift", "pop", "sort", "reverse"}
@@ -207,10 +210,14 @@ def _hits(db):
     """
     for clue in clues(db, "WH003"):
         changes = clue.data["changes"]
-        calls = [
-            db.execute("SELECT name, line FROM calls WHERE caller = ? AND number = ?", (clue.node, change["call"])).fetchone()
-            for change in changes
-        ]
+        calls = []
+        for at, change in enumerate(changes):
+            if "code" in change:  # a ``del`` in Python, which calls nothing
+                calls.append((change["code"], clue.lines[at]))
+                continue
+            row = "SELECT name, line FROM calls WHERE caller = ? AND number = ?"
+            name, line = db.execute(row, (clue.node, change["call"])).fetchone()
+            calls.append((f"{name}()", line))
         yield _hit(db, clue.loop, calls, "med" if any(change["sure"] for change in changes) else "low")
 
 
@@ -225,7 +232,7 @@ def _hit(db, loop, calls, confidence):
     loop : str
         Its id.
     calls : list of tuple of (str, int)
-        The name and the line of each call that changes it.
+        What each change is, such as ``rows.shift()``, and its line.
     confidence : str
         How sure that is.
 
@@ -237,15 +244,15 @@ def _hit(db, loop, calls, confidence):
     [first, last] = db.execute("SELECT first_line, last_line FROM loops WHERE id = ?", (loop,)).fetchone()
     picture = draw_loop(db, loop)
     head = picture["nodes"][1]
-    name = calls[0][0].rpartition(".")[0]
+    name = re.split(r"\[|\.\w+\(\)$", calls[0][0].removeprefix("del "))[0]
     path = [(head["id"], f"{head['label']} goes over {name}")]
     marks = [{"line": first, "kind": "effect", "step": 1, "note": f"goes over {name}"}]
     for called, line in calls:
-        path.append((box_at(picture, line)["id"], f"{called}() changes it"))
+        path.append((box_at(picture, line)["id"], f"{called} changes it"))
         marks.append({"line": line, "kind": "cause", "step": len(path), "note": f"changes {name}"})
     marks.append({"line": first, "end_line": last, "kind": "span"})
     why = [f"{head['label']} (L{first}) reads {name} itself on every turn, not a copy of it."]
-    why += [f"{called}() (L{line}) moves or takes away items, and the loop goes on after it." for called, line in calls]
+    why += [f"{called} (L{line}) moves or takes away items, and the loop goes on after it." for called, line in calls]
     return Hit(picture, path, why, marks, confidence)
 
 
@@ -259,5 +266,6 @@ RULE = Rule(
     ),
     _hits,
     look=_look,
+    look_python=changes.look,
 )
 """The rule."""

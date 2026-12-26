@@ -8,3 +8,4 @@ checks = [
     "EX01",  # an Examples section
 ]
 exclude = ['(^|\.)test_[a-z_]+$', '\.__init__$']
+exclude_files = ['/rules/fixtures/', '^engine/rules/fixtures/']  # code that rules must fire on

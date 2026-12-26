@@ -58,6 +58,8 @@ class Rule(NamedTuple):
     look : collections.abc.Callable or None
         For a rule that has to know something the map doesn't hold. It gets each file as `facts.seen.Seen` while it is read, and
         yields a `facts.seen.Clue` for what it sees. ``hits`` gets them back from `clues.clues`.
+    look_python : collections.abc.Callable or None
+        The same for a Python file. Without it, a rule that has a ``look`` says nothing about Python.
     """
 
     id: str
@@ -67,3 +69,4 @@ class Rule(NamedTuple):
     hits: Callable
     on: bool = True
     look: Callable | None = None
+    look_python: Callable | None = None

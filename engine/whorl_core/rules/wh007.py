@@ -10,6 +10,7 @@ from ..layout.loop import draw_loop
 from .boxes import box_at
 from .clues import clues
 from .lists import LOOPS
+from .python import quiet
 from .rule import Hit, Rule
 from .slow import chain
 
@@ -122,12 +123,14 @@ def _hits(db):
             continue
         picture = draw_loop(db, clue.loop)
         head, line = picture["nodes"][1], clue.lines[0]
+        [file] = db.execute("SELECT file FROM nodes WHERE id = ?", (clue.node,)).fetchone()
+        word = "except" if file.endswith(".py") else "catch"
         note = "nothing is thrown, logged or kept"
-        path = [(head["id"], f"{head['label']}: tries again"), (box_at(picture, line)["id"], f"catch: {note}")]
+        path = [(head["id"], f"{head['label']}: tries again"), (box_at(picture, line)["id"], f"{word}: {note}")]
         marks = [{"line": line, "kind": "cause", "step": 2, "note": note}]
         marks.append({"line": head["lines"][0], "kind": "effect", "step": 1})
         sure = "low" if clue.data["comment"] else "high"  # somebody thought about it
-        why = [f"The catch on L{line} leaves no trace of the failure.", "Nothing after the loop tells that every try failed."]
+        why = [f"The {word} on L{line} leaves no trace of the failure.", "Nothing after the loop tells that every try failed."]
         yield Hit(picture, path, why, marks, sure)
 
 
@@ -141,5 +144,6 @@ RULE = Rule(
     ),
     _hits,
     look=_look,
+    look_python=quiet.look,
 )
 """The rule."""

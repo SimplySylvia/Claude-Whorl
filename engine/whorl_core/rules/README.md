@@ -9,6 +9,7 @@
 | [`switch.py`](switch.py) | Turns a rule on or off in that file |
 | [`rule.py`](rule.py) | What a rule is, and what it says when it fires |
 | [`deployed.py`](deployed.py) | What the rules about the platform have in common: which app runs where, and where it calls a package |
+| [`python/`](python/) | What the rules look for in a Python file |
 | [`waits.py`](waits.py) | Notes the time limits in the code, for the rule about platforms that give up earlier |
 | [`env.py`](env.py) | Notes the settings that the code reads, for the rule about those that nothing sets |
 | [`clues.py`](clues.py) | Gets back what a rule saw while the code was read |
@@ -84,7 +85,8 @@ of the rule, the loop or function, and its code. A rule about a small part of a 
 **A rule can look at the code itself** when the map doesn't hold what it needs. It gives its `RULE` a `look`, which gets every file once,
 taken apart into functions, loops, calls and variables, and yields a `Clue` for what it sees. `clues(db, "WH###")` gives them back when
 the rule runs on the whole map. `wh002.py` is a short example. Clues are kept like all other facts, so only files that changed are looked
-at again, and a change to a rule makes every file be looked at again by itself.
+at again, and a change to a rule makes every file be looked at again by itself. A `look` is for TypeScript. One for Python goes in
+[`python/`](python/), and the rule names it as its `look_python` and gets `fire.py` and `nofire.py` too.
 
 **A team sets the rules** in `.whorl/config.toml`, which it commits:
 
