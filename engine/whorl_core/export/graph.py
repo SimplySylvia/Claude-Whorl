@@ -17,14 +17,16 @@ from ..layout.function import draw_function
 from ..layout.loop import draw_loop
 from ..layout.places import draw_places
 from ..machines.picture import draw_machines
+from ..platform.match import place_apps, runs_on
+from ..platform.said import read_said
 from ..source.commits import is_edited, newest_commit
 from ..store.drawings import keep_drawings, kept_drawings
-from ..system.draw import draw_system, lead_to_tables, put_folders_in
+from ..system.draw import apps_in, draw_system, lead_to_tables, put_folders_in
 from ..system.places import place_boxes, read_places
 from ..system.uses import settings_texts
 
 
-def build_graph(db, root, places=None):
+def build_graph(db, root, places=None, said=None):
     """
     Draw the whole map.
 
@@ -36,6 +38,8 @@ def build_graph(db, root, places=None):
         The top of the repo.
     places : dict of str to tuple of (int, int), optional
         Where the boxes of the first picture stand. By default, where the repo's ``.whorl/layout.json`` says.
+    said : dict of str to (str or None), optional
+        Which app each part of the platform runs. By default, what the repo's ``.whorl/overrides.json`` says.
 
     Returns
     -------
@@ -50,7 +54,9 @@ def build_graph(db, root, places=None):
     work = handed_out(db, found)
     flows = draw_flows(db, found, work, owners(db), set(drawn))
     lead_on(functions, flows, work)
-    system, app_lists, others = draw_system(db, name, flows, work)
+    apps = apps_in(db, name)
+    platforms = place_apps(settings_texts(db), apps, name, read_said(root) if said is None else said)
+    system, app_lists, others = draw_system(db, name, flows, work, apps, runs_on(platforms))
     ways_in, lists = draw_lists(others)
     shown = {picture["graph"]["file"] for picture in functions}
     in_circles, in_middle = circles(db), hubs(db)
@@ -68,8 +74,22 @@ def build_graph(db, root, places=None):
     data = draw_data(db, settings_texts(db), lines_of, functions)
     if system and data:
         lead_to_tables(system, data[0]["graph"]["id"])
-    pictures = [*([system] if system else []), *folders, *app_lists, *lists, *flows, *rounds, *functions, *loops, *data, *draw_machines(db, functions)]
-    files = sorted({picture["graph"]["file"] for picture in functions} | {box["file"] for one in [*rounds, *app_lists] for box in one["nodes"] if "file" in box})
+    pictures = [
+        *([system] if system else []),
+        *folders,
+        *app_lists,
+        *lists,
+        *flows,
+        *rounds,
+        *functions,
+        *loops,
+        *data,
+        *draw_machines(db, functions),
+    ]
+    files = sorted(
+        {picture["graph"]["file"] for picture in functions}
+        | {box["file"] for one in [*rounds, *app_lists] for box in one["nodes"] if "file" in box}
+    )
     return {
         "schema_version": 1,
         "graph_rev": revision,

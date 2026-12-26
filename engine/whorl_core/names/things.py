@@ -10,7 +10,7 @@ from ..export.graph import app_name
 from ..flows.make import draw_flows
 from ..layout.contents import owners
 from ..layout.words import function_label
-from ..system.draw import draw_system
+from ..system.draw import apps_in, draw_system
 from .keys import key_of_app, key_of_code, key_of_flow, uses
 
 TESTS = re.compile(r"(^|[/._-])(tests?|specs?|mocks?|stories|fixtures?|e2e|cypress|playwright)([/._-])")
@@ -70,7 +70,7 @@ def ways_in(db, root):
     work = handed_out(db, found)
     every = {id for [id] in db.execute("SELECT id FROM nodes")}
     drawn = draw_flows(db, found, work, owners(db), every)
-    system, _, _ = draw_system(db, app_name(root), drawn, work)
+    system, _, _ = draw_system(db, app_name(root), drawn, work, apps_in(db, app_name(root)))
     apps = [box for box in system["nodes"] if box["kind"] == "service"] if system else []
     return [_app(box, system, drawn) for box in apps], [_flow(entry, picture) for entry, picture in drawn]
 
@@ -89,7 +89,8 @@ def functions(db, root):
     Yields
     ------
     Thing
-        The function that is called from the most places first. Those of tests, and those with no name, are left out, and so are calls by
+        The function that is called from the most places first. Those of tests, and those with no name, are left out,
+        and so are calls by
         tests.
     """
     rows = db.execute("SELECT id, file, name, first_line, last_line FROM nodes").fetchall()
@@ -131,7 +132,13 @@ def _app(box, system, drawn):
     begins = Counter(re.sub(r"^/(?:api/|v\d+/)*", "/", one).split("/")[1] for one in mine if "/" in one)
     top = [f"/{word}" for word, _ in sorted(begins.items(), key=lambda item: (-item[1], item[0])) if word][:MOST_PATHS]
     used = uses(box, system["nodes"], system["edges"])
-    facts = [box["label"], f"in {path}", box.get("sub"), used and f"uses {', '.join(used)}", top and f"paths begin with {' '.join(top)}"]
+    facts = [
+        box["label"],
+        f"in {path}",
+        box.get("sub"),
+        used and f"uses {', '.join(used)}",
+        top and f"paths begin with {' '.join(top)}",
+    ]
     return Thing(box["id"], " · ".join(fact for fact in facts if fact), key_of_app(box, system["nodes"], system["edges"]))
 
 

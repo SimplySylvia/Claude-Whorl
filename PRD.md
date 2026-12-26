@@ -383,7 +383,7 @@ standard for doc comments.
 | --- | --- |
 | `.whorl/config.toml` (which rules are on, their severities, the files they skip, how many past commits to map, thresholds, entry-point hints, languages, latency budgets) | Yes |
 | `.whorl/dismissed.json` (findings a person dismissed, why, and who) | Yes |
-| `.whorl/overrides.json` (flow renames) | Yes |
+| `.whorl/overrides.json` (which app a part of the platform runs, where Whorl can't tell; later flow renames) | Yes |
 | `.whorl/layout.json` (where System boxes sit) | Yes |
 | `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `runtime/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
 
@@ -610,7 +610,7 @@ Goal: a layer above System that shows where everything runs, on AWS or Google Cl
 
 1. Readers for Terraform and OpenTofu, Docker Compose, Kubernetes YAML and Cloud Run `service.yaml`, one per PR, each giving the same `platform` nodes and edges. A module kept outside the repo shows as one closed box. All built, in `engine/whorl_core/platform/`; `whorl platform` lists what they deploy. The files are read and never run, so what is given only at run time isn't known. The same platform in several environments counts once, as production.
 2. Resource maps for AWS and Google Cloud: which resource types are services, workers, stores, queues, schedules, secrets (names only) and ways in and out. Built, in `aws.py`, `google.py` and `registry.py` there. A module from a registry is told by its address.
-3. Join each System-layer service to its resource by image name, folder or port; let a person point out a missing match once, in `.whorl/overrides.json`.
+3. Join each System-layer service to its resource by image name, folder or port; let a person point out a missing match once, in `.whorl/overrides.json`. Built, in `engine/whorl_core/platform/match.py`; `whorl platform --runs <part> <app>` writes the file. An app's box on System says where it runs.
 4. Platform layer in the viewer: network and account frames, the fifth step in the layer stepper, zoom from a resource to its service.
 5. Platform rules from WH042 up, one per PR, with `fire` and `nofire` fixtures on both clouds. Start with a job queue on a store that evicts keys, a platform timeout shorter than the code's wait, a worker with no CPU between requests, and a setting the code reads that nothing sets.
 

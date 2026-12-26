@@ -5,7 +5,7 @@
 | [`open.py`](open.py) | `whorl open [target]`: write the page and open it in the browser |
 | [`map.py`](map.py) | `whorl map [folder]`: connect a repo's code into a map, or bring the map up to date |
 | [`entries.py`](entries.py) | `whorl entries [folder]`: list where work enters the app, such as its web routes and queue workers |
-| [`platform.py`](platform.py) | `whorl platform [folder]`: list what the app is deployed on, from its Terraform, Kubernetes, Cloud Run and Docker Compose files, and who uses what there |
+| [`platform.py`](platform.py) | `whorl platform [folder]`: list what the app is deployed on, from its Terraform, Kubernetes, Cloud Run and Docker Compose files, which app each part runs, and who uses what there. `--runs` says it where Whorl can't tell |
 | [`history.py`](history.py) | `whorl history [folder]`: map the commits before the newest one. `--commits` says how many |
 | [`ingest.py`](ingest.py) | `whorl ingest otel <file>`: read how fast and how often the app does things, from a file of traces |
 | [`check.py`](check.py) | `whorl check [folder]`: bring the map up to date and say which problems there are on it. `--all` shows the dismissed ones too |

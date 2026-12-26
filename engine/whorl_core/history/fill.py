@@ -7,6 +7,7 @@ from collections import Counter
 from pathlib import Path
 
 from ..export.graph import build_graph
+from ..platform.said import read_said
 from ..rules.run import check
 from ..rules.settings import read_settings
 from ..store.update import update
@@ -99,7 +100,7 @@ class _Walk:
 
     def __init__(self, root, kept, later):
         self.root, self.kept, self.later = root, kept, later
-        self.wanted = read_settings(root)
+        self.wanted, self.said = read_settings(root), read_said(root)
         self.places = {**kept.places, **(read_places(root) or {})}
         self.today = set(read_places(root) or ())
         self.map, self.copy, self.codes = None, None, {}
@@ -215,7 +216,7 @@ class _Walk:
         check_out(self.copy, commit)
         db = update(self.copy, lambda line: None, self.copy.parent / "graph.db").db
         try:
-            graph, findings = build_graph(db, self.copy, self.places), check(db, self.wanted)
+            graph, findings = build_graph(db, self.copy, self.places, self.said), check(db, self.wanted)
         finally:
             db.close()
         for box in graph["nodes"]:
@@ -287,7 +288,7 @@ def _made_by(root):
     """
     here = Path(__file__).resolve().parents[1]
     code = [file.read_bytes().replace(b"\r\n", b"\n") for file in sorted(here.rglob("*.*")) if file.suffix in (".py", ".sql")]
-    return hashlib.sha1(b"\0".join([*code, repr(read_settings(root)).encode()])).hexdigest()[:16]
+    return hashlib.sha1(b"\0".join([*code, repr((read_settings(root), read_said(root))).encode()])).hexdigest()[:16]
 
 
 def _copy_store(store, to):
@@ -332,7 +333,9 @@ def _alone(folder):
         try:
             db.execute("BEGIN EXCLUSIVE")
         except sqlite3.OperationalError as e:
-            raise Busy("another whorl is filling in this repo's history already, and the page shows each commit once it is mapped") from e
+            raise Busy(
+                "another whorl is filling in this repo's history already, and the page shows each commit once it is mapped"
+            ) from e
         yield
     finally:
         db.close()
