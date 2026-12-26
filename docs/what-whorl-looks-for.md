@@ -53,6 +53,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH035](#wh035) | Status that is asked for and never set | Low |
 | [WH036](#wh036) | Branch that forgets a status | Medium |
 | [WH037](#wh037) | Status that can be any text | Low |
+| [WH040](#wh040) | Job that overwrites what a request has set | High |
 | **Where the app runs** | | |
 | [WH042](#wh042) | Job queue on a store that removes keys when full | Medium |
 | [WH043](#wh043) | Worker that stands still between requests | High |
@@ -768,6 +769,36 @@ export function mayStop(job: Job) {
 **Left alone:** a field whose name doesn't say that it holds a status, a kind or a mode, one that only one function looks at, and one that the
 code also sets to something other than a fixed text.
 
+<a id="wh040"></a>
+
+### WH040: Job that overwrites what a request has set
+
+A person changes a status while a background job works on the same row. When the job is done, it sets a status of its own, and its query doesn't
+ask what the status is by then. What the person did is lost. Here somebody cancels an export, and it still ends up as done.
+
+```ts
+import express from 'express'
+import { Worker } from 'bullmq'
+
+const app = express()
+
+app.post('/exports/:id/cancel', async (req, res) => {
+  await prisma.export.update({ where: { id: req.params.id }, data: { status: 'CANCELLED' } })
+  res.end()
+})
+
+new Worker('exports', async (job) => {
+  const file = await writeFile(job.data.id)
+  await prisma.export.update({ where: { id: job.data.id }, data: { status: 'DONE', file } })
+})
+```
+
+Whorl reads Prisma calls and SQL. A job is what a queue, an event or a timer starts. The finding leads from the request to the job, each on its
+own picture.
+
+**Left alone:** a query that asks for the status, a version or a time of change (`where: { id, status: 'RUNNING' }`), a change in a transaction, a
+job that looks at that status earlier in the same function, and a status that jobs set too.
+
 ## Where the app runs
 
 These look at the code and at the files that deploy it, so a finding has a line in both. They need to know which app each part runs, which
@@ -979,4 +1010,4 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 6** | A status nothing can leave, two writers that race for one status, and many requests that rebuild the same cached answer at once |
+| **Phase 6** | A status nothing can leave, and many requests that rebuild the same cached answer at once |

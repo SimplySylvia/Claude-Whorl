@@ -279,7 +279,7 @@ Phases 0 to 2 are built: the map works on your own TypeScript repo, from the who
 
 - [x] Read a TypeScript repo and connect its functions, calls and loops into a map
 - [x] Work out how each function and loop is drawn
-- [x] Find problems with loops, requests, retries and React effects ([37 rules](docs/what-whorl-looks-for.md))
+- [x] Find problems with loops, requests, retries and React effects ([38 rules](docs/what-whorl-looks-for.md))
 - [x] Turn rules on or off for a team, and dismiss a finding with a reason
 - [x] Rules about statuses and flags
 - [x] Each status as a picture: its states, and which code moves it from one to the next

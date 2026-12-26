@@ -15,8 +15,14 @@ MAKES = ("create", "createMany", "createManyAndReturn")
 INSERT = re.compile(r"[\"'`(]\s*insert\s+into\s+[\"\w.]*?\"?(\w+)\"?\s*\(([^()]*)\)\s*values\s*\(([^()]*)\)", re.I | re.S)
 """SQL that makes a row: the table, the columns and what they get. One with a call among them isn't read."""
 
+IN_ONE = re.compile(r"tx|trx|transaction", re.I)
+"""Names of a transaction."""
+
 NESTS = {"create", "createMany", "connectOrCreate", "update", "updateMany", "upsert"}
 """What a field of a Prisma write says when it changes the rows of another model."""
+
+HELD = re.compile(r"version|revision|updated_?at|lock|claim|attempt|lease", re.I)
+"""Fields that a condition names to change a row only while it is as it was read."""
 
 SET = re.compile(rf"\"?\b({STATUS.pattern})\"?\s*=\s*('[\w-]+'|[^,\s]+)", re.I)
 """A status that SQL sets, and to what."""
@@ -35,12 +41,43 @@ def stored(call, function):
 
     Yields
     ------
-    tuple of (str, str, str or None, bool, Before)
+    tuple of (str, str, str or None, bool, Before, bool)
         The table, the field, the name it gets in double quotes, whether the row is new, and what is known of the status before.
-        The name is None when it is anything else.
+        The name is None when it is anything else. Last, whether the call itself may leave a row alone that somebody else changed
+        in the meantime.
     """
     for table, field, state, makes, asks in _written(call):
-        yield table, field, state, makes, NOTHING if makes else asks.both(_in_code(call, function, (table, field)))
+        known = NOTHING if makes else asks.both(_in_code(call, function, (table, field)))
+        yield table, field, state, makes, known, not makes and _picks(call, field)
+
+
+def _picks(call, field):
+    """
+    Tell whether the condition of a call may leave a row alone that was changed since the code read it.
+
+    Parameters
+    ----------
+    call : tree_sitter.Node
+        The call.
+    field : str
+        The status that it sets.
+
+    Returns
+    -------
+    bool
+        True when the condition names the status, a version, a lock or a time of change, or when part of it comes from elsewhere.
+        Also for a call in a transaction, where an earlier step may hold the row.
+    """
+    if any(IN_ONE.fullmatch(name) for name in chain(call)):
+        return True
+    first = unwrapped(given(call)[0])
+    if first.type != "object":
+        sql = SQL.match(text(first))
+        return sql is None or bool(re.search(rf"\b{field}\b|\b(and|or|where)\s*\$\{{|{HELD.pattern}", f"where {sql[3]}", re.I))
+    where = fields(first).get("where")
+    if where is None or where.type != "object" or any(part.type == "spread_element" for part in where.named_children):
+        return True
+    return re.search(rf"\b{field}\b|{HELD.pattern}", text(where), re.I) is not None
 
 
 def unseen(call):

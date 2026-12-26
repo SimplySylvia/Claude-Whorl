@@ -207,7 +207,7 @@ The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and ke
 | WH037 | Status typed as plain string | States | Low | Every write is a literal but the type is string/number or TEXT without CHECK | 1 |
 | WH038 | State inferred from which data is present | States | Med | Ordered null-check chain over 2+ fields; a path sets one without clearing another | 6 |
 | WH039 | Lifecycle timestamps disagree with status | States | Med | A later `*At` field written where no check requires the earlier one | 6 |
-| WH040 | Racing writers with no compare-and-set | States | High | Written from 2+ entry kinds and at least one write is not compare-and-set | 6 |
+| WH040 | Job that overwrites what a request has set | States | High | Only requests set a status to a name that is neither its first nor one that jobs set, and a job (queue, event or timer) sets the same column to another name without the status, a version or a time of change in its query. Quiet in a transaction, and when the job's function rules that name out before | 6 |
 | WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
 | WH042 | Job queue on a store that removes keys when full | Platform | Med | An app with Bull or BullMQ runs on a part that is told about a Redis whose `maxmemory-policy` isn't `noeviction`, written or by the cloud's default. Quiet when the policy isn't known, or the app has another Redis that keeps its keys | 4 |
 | WH043 | Worker that stands still between requests | Platform | High | An app that starts a queue's worker or a timer only runs on Lambda, or on Cloud Run without a CPU between requests, written or by default | 4 |

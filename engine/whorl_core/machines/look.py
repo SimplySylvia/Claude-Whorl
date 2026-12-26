@@ -32,9 +32,9 @@ def look(seen):
     facts.seen.Clue
         One for each status in a new object of a known type: ``of``, ``field`` and ``state``. One for each place that sets or
         compares a field of a known type, which also has ``how``, and ``only`` and ``never`` as `before.Before` has them. One for
-        each status in the database that a call sets: the same, with its ``table``. One for each call that may set one without
-        naming it: its ``table``, and ``unseen``, as `stored.unseen` has them. One for each state variable: its ``name``, its
-        type, and what each use of it does. And one for each group of ``flags``.
+        each status in the database that a call sets: the same, with its ``table``, and ``picks`` when the query has a condition
+        for it. One for each call that may set one without naming it: its ``table``, and ``unseen``, as `stored.unseen` has them.
+        One for each state variable: its ``name``, its type, and what each use of it does. And one for each group of ``flags``.
     """
     variables, nodes = [], dict(seen.functions)
     for function, node in seen.functions:
@@ -50,8 +50,9 @@ def look(seen):
                         yield Clue(function, None, data, [pair.start_point.row + 1])
     for function, calls in seen.calls.items():
         for _, call in calls:
-            for table, field, state, makes, known in stored(call, nodes[function]):
+            for table, field, state, makes, known, picks in stored(call, nodes[function]):
                 data = {"table": table, "field": field, "state": state, "how": "makes" if makes else "sets", **_plain(known)}
+                data |= {"picks": True} if picks else {}
                 yield Clue(function, None, data, [call.start_point.row + 1])
             for table, field in unseen(call):
                 yield Clue(function, None, {"table": table, "unseen": field}, [call.start_point.row + 1])
