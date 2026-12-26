@@ -13,6 +13,7 @@ from .commands import hook as hook_command
 from .commands import ingest as ingest_command
 from .commands import map as map_command
 from .commands import open as open_command
+from .commands import platform as platform_command
 from .commands import rules as rules_command
 from .commands import scan as scan_command
 from .commands import serve as serve_command
@@ -20,7 +21,7 @@ from .commands import validate as validate_command
 from .commands import watch as watch_command
 
 COMMANDS = (
-    map_command, entries_command, check_command, dismiss_command, rules_command, export_command, open_command, watch_command,
+    map_command, entries_command, platform_command, check_command, dismiss_command, rules_command, export_command, open_command, watch_command,
     history_command, ingest_command, scan_command,
     serve_command, hook_command, facts_command, validate_command,
 )

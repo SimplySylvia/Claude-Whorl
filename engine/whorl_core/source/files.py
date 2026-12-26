@@ -17,8 +17,13 @@ SETTINGS = re.compile(r"package\.json|[tj]sconfig(\.[\w.-]+)?\.json")
 
 SYSTEM = re.compile(
     r"project\.json|pnpm-workspace\.yaml|Dockerfile(\.[\w-]+)?|wrangler\.(toml|jsonc?)|vercel\.json|fly\.toml|Procfile|serverless\.ya?ml|[\w-]+\.prisma"
+    r"|[\w.-]+\.(tf|tofu)"
 )
-"""The names of files that say what a repo is made of: its apps, where they run, and its database."""
+"""
+The names of files that say what a repo is made of: its apps, where they run, and its database.
+
+Terraform's state and its ``.tfvars`` are not among them, and neither are ``.env`` files. They hold passwords.
+"""
 
 
 class NotARepo(Exception):

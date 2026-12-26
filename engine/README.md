@@ -16,6 +16,7 @@ packages in `requirements.txt`, which it installs in a folder of its own the fir
 engine/whorl scan path/to/repo              # read a repo's code and count what is in it
 engine/whorl map path/to/repo               # connect it into a map, or bring the map up to date
 engine/whorl entries path/to/repo           # list where work enters the app, such as its web routes and queue workers
+engine/whorl platform path/to/repo          # list what its Terraform files deploy it on, and who uses what there
 engine/whorl check path/to/repo             # say which problems there are on the map
 engine/whorl rules path/to/repo             # list the rules, or turn one off with --off WH004
 engine/whorl dismiss wh-290b6d918640 --reason intended   # say that a finding is wrong or meant
