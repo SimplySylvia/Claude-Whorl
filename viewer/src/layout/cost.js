@@ -3,8 +3,11 @@
 import { pathLength, segCross, segHits, sharedRun } from './geometry.js';
 import { BOX_H, BOX_W, SPACE } from './sizes.js';
 
+/** How far apart two level or upright lines may be and still matter to each other. */
+const REACH = 16;
+
 /**
- * Score one path for a wire.
+ * Gather what the paths of one wire are scored against, once for all of them.
  *
  * Parameters
  * ----------
@@ -14,12 +17,43 @@ import { BOX_H, BOX_W, SPACE } from './sizes.js';
  *     The box the wire leaves.
  * B : Object
  *     The box it reaches.
- * pts : Array<Object>
- *     The path.
  * others : Array<Array<Object>>
  *     The paths of the other wires.
  * borders : Array<Object>
  *     The outlines of the loops.
+ *
+ * Returns
+ * -------
+ * Object
+ *     `A`, `B`, `dir` and `borders`. `outlines` and `boxes`, each rectangle with its `pad` and what going through it costs. And
+ *     `lines`, each part of another wire with its two ends and the area it covers.
+ */
+export function surroundings(gr, A, B, others, borders) {
+  const { heads, frames, rects, dir } = gr._lay,
+    crossed = frames.filter(f => !f.ids.includes(A.id) && !f.ids.includes(B.id));
+  const outlines = [...heads.map(rect => ({ rect, pad: 3, cost: 2500 })), ...crossed.map(rect => ({ rect, pad: 2, cost: 450 }))];
+  const boxes = gr.nodes.flatMap(n => {
+    const own = n === A || n === B;
+    return rects(n).map((rect, part) => ({ rect, pad: own ? (part ? 4 : -2) : SPACE.pad, cost: own ? 900 : 3000 }));
+  });
+  const lines = others.flatMap(path =>
+    path.slice(1).map((u, i) => {
+      const s = path[i];
+      return { s, u, l: Math.min(s.x, u.x), r: Math.max(s.x, u.x), t: Math.min(s.y, u.y), b: Math.max(s.y, u.y) };
+    }),
+  );
+  return { A, B, dir, borders, outlines, boxes, lines };
+}
+
+/**
+ * Score one path for a wire.
+ *
+ * Parameters
+ * ----------
+ * pts : Array<Object>
+ *     The path.
+ * around : Object
+ *     From `surroundings`.
  * limit : number
  *     The best score so far. Counting stops once the path is worse.
  *
@@ -30,25 +64,27 @@ import { BOX_H, BOX_W, SPACE } from './sizes.js';
  *
  * Notes
  * -----
- * It adds up the length, the corners, the sides used, and everything the path crosses, runs along or shares.
+ * It adds up the length, the corners, the sides used, and everything the path crosses, runs along or shares. A picture has
+ * thousands of paths to score, so nothing is made anew in here, and lines that are too far away are passed over first.
  */
-export function routeCost(gr, A, B, pts, others, borders, limit) {
-  const { heads, frames, rects, dir } = gr._lay;
+export function routeCost(pts, { A, B, dir, borders, outlines, boxes, lines }, limit) {
   let cost = pathLength(pts) + 26 * (pts.length - 2) + pinCost(A, B, pts, dir);
   for (let i = 1; i < pts.length && cost < limit; i++) {
     const p = pts[i - 1],
       q = pts[i];
-    for (const head of heads) if (segHits(p, q, head, 3)) cost += 2500;
-    for (const f of frames) if (!f.ids.includes(A.id) && !f.ids.includes(B.id) && segHits(p, q, f, 2)) cost += 450;
+    for (const one of outlines) if (segHits(p, q, one.rect, one.pad)) cost += one.cost;
     for (const border of borders) cost += alongBorder(p, q, border);
-    for (const n of gr.nodes) {
-      const own = n === A || n === B;
-      rects(n).forEach((rect, part) => {
-        if (segHits(p, q, rect, own ? (part ? 4 : -2) : SPACE.pad)) cost += own ? 900 : 3000;
-      });
+    for (const one of boxes) if (segHits(p, q, one.rect, one.pad)) cost += one.cost;
+    if (cost >= limit) break;
+    const l = Math.min(p.x, q.x) - REACH,
+      r = Math.max(p.x, q.x) + REACH,
+      t = Math.min(p.y, q.y) - REACH,
+      b = Math.max(p.y, q.y) + REACH;
+    for (const line of lines) {
+      if (line.r < l || line.l > r || line.b < t || line.t > b) continue;
+      cost += betweenWires(p, q, line.s, line.u);
+      if (cost >= limit) return cost;
     }
-    for (const other of others)
-      for (let j = 1; j < other.length; j++) cost += betweenWires(p, q, other[j - 1], other[j]);
   }
   return cost;
 }
