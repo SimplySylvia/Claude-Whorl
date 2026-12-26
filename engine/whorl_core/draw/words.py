@@ -5,6 +5,9 @@ from ..layout.folders import counted
 SAID = {"new": "new", "gone": "goes away", "changed": "changed"}
 """The word on a box, by what became of it."""
 
+PARTS = {"system": "part"}
+"""What a box is called, by the kind of picture. It is a step in all others."""
+
 
 def title_of(both):
     """
@@ -20,6 +23,8 @@ def title_of(both):
     str
         What it shows, such as ``for (attempt <= 5) · pay.ts:4``.
     """
+    if both.kind == "system":
+        return f"Who talks to whom in {both.after['graph']['title']}"
     return both.after["graph"]["title"]
 
 
@@ -42,15 +47,25 @@ def subtitle(both, maps, half):
         What Whorl finds there. When it finds nothing in either half, how many steps change.
     """
     found = {side: findings_in(getattr(maps, side), getattr(both, side)) for side in ("before", "after")}
-    if any(found.values()):
+    if any(found.values()) and both.sides != ("after",):
         return f"Whorl finds: {', '.join(found[half])}" if found[half] else "Whorl finds nothing here"
     ways = ("gone", "changed") if half == "before" else ("new", "changed")
     many = sum(step.how in ways for step in both.steps.values())
+    part = PARTS.get(both.kind, "step")
+    if both.sides == ("after",):
+        joined = sum(how == "new" for how in both.wires.values())
+        return (
+            "All of it is new"
+            if not both.before
+            else f"{counted(many, f'new {part}')}"
+            if many
+            else f"{counted(joined, 'new connection')}"
+        )
     if not many:
-        return "The same steps, joined in another way" if half == "after" else "Every step stays"
+        return f"The same {part}s, joined in another way" if half == "after" else f"Every {part} stays"
     if half == "after":
-        return f"{counted(many, 'step')} new or changed"
-    return f"{counted(many, 'step')} {'changes or goes away' if many == 1 else 'change or go away'}"
+        return f"{counted(many, part)} new or changed"
+    return f"{counted(many, part)} {'changes or goes away' if many == 1 else 'change or go away'}"
 
 
 def findings_in(taken, picture):
@@ -61,7 +76,7 @@ def findings_in(taken, picture):
     ----------
     taken : history.changes.Taken
         The map it is on.
-    picture : dict
+    picture : dict or None
         The picture.
 
     Returns
@@ -69,6 +84,8 @@ def findings_in(taken, picture):
     list of str
         The title of each finding, once.
     """
+    if not picture:
+        return []
     id = picture["graph"]["id"]
     return sorted({one["title"] for one in taken.findings.values() if any(level["graph"] == id for level in one["stack"])})
 
@@ -91,11 +108,22 @@ def alt_text(both, names, titles):
     str
         A few sentences. They name every step that changes, and how the rest goes.
     """
-    parts = [f"{titles['title']}, before and after, in {both.after['graph']['file']}."]
+    alone, file = both.sides == ("after",), both.place[0]
+    part = PARTS.get(both.kind, "step")
+    parts = [f"{titles['title']}{'' if alone else ', before and after'}{f', in {file}' if file else ''}."]
     for half, ways in (("before", ("gone", "changed")), ("after", ("new", "changed"))):
+        if half not in both.sides:
+            continue
         steps = [(getattr(both.steps[name], half), both.steps[name].how) for name in names]
         labels = [f"{box['label']}{f' ({SAID[how]})' if how in ways else ''}" for box, how in steps if box]
-        parts.append(f"{half.capitalize()}: {titles[half]}. The steps are {'; '.join(labels)}.")
+        parts.append(f"{'' if alone else f'{half.capitalize()}: '}{titles[half]}. The {part}s are {'; '.join(labels)}.")
+        if both.kind == "system":
+            wires = [
+                f"{getattr(both.steps[start], half)['label']} to {getattr(both.steps[end], half)['label']}{f' ({SAID[how]})' if how in ways else ''}"
+                for (start, end, _), how in both.wires.items()
+                if how in ("same", *ways) and start in names and end in names
+            ]
+            parts.append(f"The connections are {'; '.join(wires)}." if wires else "Nothing is connected.")
     return " ".join(parts)
 
 
@@ -115,9 +143,12 @@ def left_out(both, names):
     str
         A line. Empty when everything is there.
     """
+    part, small = PARTS.get(both.kind, "step"), both.after["graph"].get("note", "")
     rest = [step.how for name, step in both.steps.items() if name not in names]
     changed = len(rest) - rest.count("same")
     same = rest.count("same")
-    said = [f"{counted(same, 'step')} that {'stays' if same == 1 else 'stay'} the same"] if same else []
+    said = [f"{counted(same, part)} that {'stays' if same == 1 else 'stay'} the same"] if same else []
     said += [f"{counted(changed, 'more change')}"] if changed else []
+    if small.endswith(" not drawn"):  # the map leaves some out too
+        said.append(small.removesuffix(" not drawn"))
     return f"Not drawn: {' and '.join(said)}" if said else ""

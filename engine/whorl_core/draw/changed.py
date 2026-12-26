@@ -10,8 +10,11 @@ from .words import findings_in
 ALIKE = 0.6
 """How much two labels must look like each other, from 0 to 1, to be the same step with a change in it."""
 
-DRAWN = ("function", "loop")
+DRAWN = ("function", "loop", "flow", "system")
 """The kinds of pictures that this compares."""
+
+WHOLE = ("flow", "system")
+"""Those that need no half for before when something only came: a path, and who talks to whom."""
 
 LINE = re.compile(r"[^·]*\bL\d+(–\d+)?|:\d+")
 """The part of a box's second line that says where it is, and that changes when code moves."""
@@ -68,6 +71,50 @@ class Both(NamedTuple):
         """
         return sum(step.how != "same" for step in self.steps.values()) + sum(how != "same" for how in self.wires.values())
 
+    @property
+    def kind(self):
+        """
+        Tell what sort of picture it is.
+
+        Returns
+        -------
+        str
+            One of `DRAWN`.
+        """
+        return self.after["graph"]["kind"]
+
+    @property
+    def place(self):
+        """
+        Find the code that it shows.
+
+        Returns
+        -------
+        tuple of (str, int)
+            The file and the line. Empty and 0 for who talks to whom, which has no code of its own.
+        """
+        graph = self.after["graph"]
+        file, _, line = (
+            graph["seed"].rpartition(":") if "seed" in graph else (graph.get("file", ""), "", graph.get("start_line", 0))
+        )
+        return file, int(line)
+
+    @property
+    def sides(self):
+        """
+        Say which halves are worth drawing.
+
+        Returns
+        -------
+        tuple of str
+            ``before`` and ``after``. Only the last when there was nothing before, and for one of `WHOLE` where nothing goes away
+            or changes.
+        """
+        ways = {step.how for step in self.steps.values()}
+        ways |= set(self.wires.values()) if self.kind == "system" else set()  # a step put into a path always cuts a wire
+        alone = not self.before or self.kind in WHOLE and ways <= {"same", "new"}
+        return ("after",) if alone else ("before", "after")
+
 
 def pair(maps, id):
     """
@@ -114,7 +161,7 @@ def pair(maps, id):
 
 def changed_pictures(maps):
     """
-    Find the functions and loops that look different after a change.
+    Find the pictures that look different after a change.
 
     Parameters
     ----------
@@ -125,19 +172,15 @@ def changed_pictures(maps):
     -------
     list of tuple of (str, Both)
         Each picture's id and what differs: first those where Whorl finds something else than before, then by how much changes.
-        Those that are new aren't in it, and neither are those of tests.
+        A new function or loop isn't in it, but a new path is. Tests aren't.
     """
     found = []
     for id, picture in maps.after.pictures.items():
-        if (
-            picture["graph"]["kind"] in DRAWN
-            and picture != maps.before.pictures.get(id)
-            and not TESTS.search(picture["graph"]["file"])
-        ):
+        if picture["graph"]["kind"] in DRAWN and picture != maps.before.pictures.get(id):
             both = pair(maps, id)
-            if both.before and both.changes:
+            if both.changes and (both.before or both.kind in WHOLE) and not TESTS.search(both.place[0]):
                 same = findings_in(maps.before, both.before) == findings_in(maps.after, both.after)
-                found.append((same, -both.changes, picture["graph"]["file"], picture["graph"]["start_line"], id, both))
+                found.append((same, -both.changes, *both.place, id, both))
     return [(id, both) for *_, id, both in sorted(found, key=lambda one: one[:5])]
 
 
@@ -206,6 +249,11 @@ def _boxes(picture):
         By the box's id within the picture.
     """
     boxes = {box["id"].partition("#")[2]: box for box in picture["nodes"]} if picture else {}
+    if picture and picture["graph"]["kind"] == "flow":  # the box has a shorter form of a long path
+        first = next(name for name, box in boxes.items() if "entry" in box.get("tags", ()))
+        boxes[first] = {**boxes[first], "label": picture["graph"]["title"]}
+    if picture and picture["graph"]["kind"] == "system":  # the way to all files talks to nobody
+        boxes = {name: box for name, box in boxes.items() if box["kind"] != "folder"}
     return {name: box for name, box in boxes.items() if name != FROM_OUTSIDE}
 
 
@@ -286,7 +334,9 @@ def _looks(taken, picture, box):
         Its words, and in a loop its code without the spaces around each line. A way out has no code of its own. Code that only
         moved to other lines looks the same.
     """
-    if picture["graph"]["kind"] == "function":  # there a box is a call, and what is done with its answer isn't drawn
+    if picture["graph"]["kind"] == "system":  # its second line counts routes and jobs
+        return (box["label"],)
+    if picture["graph"]["kind"] != "loop":  # there a box is a call, and what is done with its answer isn't drawn
         return box["label"], LINE.sub("", box.get("sub", ""))
     lines = taken.files.get(picture["graph"]["file"], [])
     code = () if "exit" in box.get("tags", ()) else [lines[at - 1].strip() for at in box.get("lines", ()) if at <= len(lines)]
