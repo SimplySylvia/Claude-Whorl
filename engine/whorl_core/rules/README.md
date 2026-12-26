@@ -25,6 +25,7 @@
 | [`retries.py`](retries.py) | What the rules about trying again have in common |
 | [`tries.py`](tries.py) | Notes what tries again and how often, for the rule about stacked retries |
 | [`slow.py`](slow.py) | Tells which calls reach outside the program, by their names |
+| [`starts.py`](starts.py) | Finds what starts a function: a request, a job or a timer |
 | [`surely.py`](surely.py) | Notes the calls that a function makes each time it runs, for the rule about queues |
 | [`states.py`](states.py) | What the rules about statuses have in common: the names a type gives, and where the code uses them |
 | [`wh001.py`](wh001.py) | A loop that nothing can leave |
@@ -52,6 +53,7 @@
 | [`wh022b.py`](wh022b.py) | Questions asked one after the other though none needs the one before; off by default |
 | [`wh022c.py`](wh022c.py) | One request for each item of a list, all at the same moment |
 | [`wh023.py`](wh023.py) | A timer that asks again before the last answer is back, or a loop that waits for ever |
+| [`wh024.py`](wh024.py) | An answer that every request works out again when it leaves the cache. Off by default |
 | [`wh025.py`](wh025.py) | A query by columns that no index starts with |
 | [`wh027.py`](wh027.py) | A request that sets the status of a row, whatever the status is now |
 | [`wh030.py`](wh030.py) | True/false flags that together say one thing |

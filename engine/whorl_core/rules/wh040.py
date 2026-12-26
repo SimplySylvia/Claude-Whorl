@@ -1,66 +1,13 @@
 """WH040: a background job that overwrites the status that a request has set in the meantime."""
 
-from ..entries.find import entries
-from ..layout.contents import owners
 from ..machines.carriers import carriers
 from ..machines.diagram import plain, writer
 from .boxes import call_box, function_picture
 from .rule import Hit, Rule
-
-DEEPEST = 5
-"""How many callers up from a change the search for what starts it goes."""
+from .starts import Starts
 
 MOST = 5
 """How many more changes of the job are shown."""
-
-
-class _Starts:
-    """
-    Finds what can start a function.
-
-    Parameters
-    ----------
-    db : sqlite3.Connection
-        The store.
-    """
-
-    def __init__(self, db):
-        self.owner, self.callers, self.starts, self.known = owners(db), {}, {}, {}
-        for caller, target in db.execute("SELECT caller, to_node FROM calls WHERE to_node IS NOT NULL ORDER BY caller, number"):
-            self.callers.setdefault(self.owner[target], []).append(self.owner[caller])
-        for node, around in db.execute("SELECT id, around FROM nodes WHERE around IS NOT NULL ORDER BY id"):
-            if self.owner[node] == node:
-                self.callers.setdefault(node, []).append(self.owner[around])
-        for one in entries(db):
-            for node in one.runs:
-                self.starts.setdefault(self.owner[node], one)
-
-    def of(self, node):
-        """
-        List what starts a function.
-
-        Parameters
-        ----------
-        node : str
-            Its id.
-
-        Returns
-        -------
-        dict of str to entries.find.Entry
-            The nearest one of each kind, by the kind.
-        """
-        first = self.owner[node]
-        if first not in self.known:
-            waiting, been, found = [(first, 0)], {first}, {}
-            for here, up in waiting:
-                if here in self.starts:
-                    found.setdefault(self.starts[here].kind, self.starts[here])
-                elif up < DEEPEST:
-                    new = [caller for caller in dict.fromkeys(self.callers.get(here, ())) if caller not in been]
-                    been.update(new)
-                    waiting += [(caller, up + 1) for caller in new]
-            self.known[first] = found
-        return self.known[first]
 
 
 def _hits(db):
@@ -82,7 +29,7 @@ def _hits(db):
         sets = [use for use in carrier.uses if use.how == "sets" and use.state] if carrier.kind == "column" else []
         if len({use.state for use in sets}) < 2 or all(use.picks for use in sets):
             continue
-        starts = starts or _Starts(db)
+        starts = starts or Starts(db)
         jobs = [use for use in sets if starts.of(use.node) and "route" not in starts.of(use.node)]
         theirs = {carrier.start, *(use.state for use in jobs)}
         asked = [use for use in sets if set(starts.of(use.node)) == {"route"} and use.state not in theirs]

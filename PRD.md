@@ -194,7 +194,7 @@ The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and ke
 | WH022b | Sequential awaits that could be parallel | L3 | Info | Lines next to each other that each wait for a question to a database or a server, where none uses the answer of one before it. Off by default | 1 |
 | WH022c | Unbounded `Promise.all` fan-out | L3 | Med | `Promise.all(items.map(…))` where each item sends a request (Med) or asks a database (Low), with no limiter, and the list is neither written out nor cut into parts | 1 |
 | WH023 | Polling with no overlap guard or stop | L3 | Med | A `setInterval` under 30 seconds whose function waits for an answer and never looks whether the last turn is done; or a loop that waits between turns, where nothing counts, looks at the clock or can be set from outside | 1 |
-| WH024 | Cache stampede | L2 | Med | get → miss → expensive call → set, no lock, on a hot path. Opt-in | 6 |
+| WH024 | Answer that every request works out again at once | L2 | Med, off by default | In one function that a route leads to: an awaited `get` of a shared cache, then a call that asks a database or a service, then a `set` with the same key. Quiet with a lock or a stale answer, and for addresses under `/cron` and such | 6 |
 | WH025 | Query by a column without an index | Data | Low | A Prisma query filters by plain columns, and no index in the schema starts with one of them. How often it runs and how the server does it come from PostgreSQL, beside the finding, since findings.json depends on the commit alone | 3 |
 | WH027 | State write without a state check | Data/States | Med | A web route or tRPC mutation reaches an UPDATE of a status column to a fixed value, with no current state in WHERE and no mention of the status in the functions on the way or in what they call before it; the repo sets 2+ values | 3 |
 | WH030 | Boolean flag soup | States | Med | 3+ booleans read together in branches, or 2 reset together at 2+ sites | 1 |
@@ -652,7 +652,7 @@ Goal: the full States view and state lens, the remaining rules, and Python.
    - WH041: a save or a send in an effect that waits for one value of a React state was looked for on 6 repos, and the one hit was wrong.
    - WH032: true by definition for most shared statuses, and nothing is broken when it fires. The state's own picture shows who sets it.
    - WH038: not tried yet.
-3. WH024 cache stampede (opt-in).
+3. WH024 cache stampede (opt-in). Built.
 4. `whorl draw` for a state change, such as `whorl draw Order.status`. Built: it shows which state follows which before and after, and `pr-diagram` offers it when a status changes in another way.
 5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.
 6. Optional: Cytoscape renderer for very large views.

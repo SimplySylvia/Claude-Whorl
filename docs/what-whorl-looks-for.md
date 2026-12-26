@@ -1,7 +1,7 @@
 # What Whorl looks for
 
 Whorl checks TypeScript code with fixed rules, with no model involved. This page lists every rule that works today: what it finds, a short example,
-and what it leaves alone. The [last part](#coming-later) lists what comes next.
+and what it leaves alone. [The rules catalog](../PRD.md#rules-catalog) says what may come next.
 
 To see what the rules find in a repo, from a clone of this one:
 
@@ -45,6 +45,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
 | **Statuses and flags** | | |
+| [WH024](#wh024) | Answer that every request works out again at once | Medium, off by default |
 | [WH025](#wh025) | Query by a column without an index | Low |
 | [WH027](#wh027) | Status changed without a look at the one before | Medium |
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
@@ -543,6 +544,32 @@ export function Items() {
 
 ## Statuses and flags
 
+<a id="wh024"></a>
+
+### WH024: Answer that every request works out again at once
+
+A request looks in a cache, asks the database when nothing is there, and puts the answer in the cache. That is fine for one request. When a
+hundred come in the moment the answer expires, all of them find nothing and ask the database at once. Here that happens each minute.
+
+```ts
+import express from 'express'
+
+const app = express()
+
+app.get('/prices', async (req, res) => {
+  const known = await redis.get('prices')
+  if (known) return res.json(JSON.parse(known))
+  const prices = await prisma.price.findMany()
+  await redis.set('prices', JSON.stringify(prices), 'EX', 60)
+  res.json(prices)
+})
+```
+
+It only matters with many visitors, so this rule is off until you turn it on: `WH024 = "on"` under `[rules]`.
+
+**Left alone:** a function with a lock or one that gives an older answer in the meantime, addresses that only a timer or another program asks
+(`/cron/…`), and work between the two that never leaves the program.
+
 <a id="wh025"></a>
 
 ### WH025: Query by a column without an index
@@ -1026,11 +1053,3 @@ The details are in [the rules' README](../engine/whorl_core/rules/README.md).
 - **Whorl goes by names, not types.** It knows `prisma.user.findUnique` asks a database because of how it's written. A method on a value whose type
   isn't clear from its name can be missed.
 - **It reads the code and doesn't run it.** It can't know how long a list gets or how fast a service answers.
-
-## Coming later
-
-These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalog) says how each will work.
-
-| When | What it will look for |
-| --- | --- |
-| **Phase 6** | Many requests that rebuild the same cached answer at once |
