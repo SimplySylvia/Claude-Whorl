@@ -181,7 +181,7 @@ The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and ke
 | WH011 | God module | Modules lens | Low | Fan-in and fan-out above p95, and at least 15 each | 2 |
 | WH012a | Retry with no limit | L1 | High | A loop with a `try` whose `catch` leads back to the start, where nothing that ends it reads a counter, the clock or a flag from outside | 1 |
 | WH012b | Retry with no wait | L1 | Med | The same with nothing in it that lets time pass. One that tries something else each time, or goes on after one kind of error only, is left alone | 1 |
-| WH013 | State with no path to a terminal state | States | Med | Reachable state with no path to terminal | 6 |
+| WH013 | State with no path to a terminal state | States | Med | Reachable state with no path to terminal (tried, not built: see Phase 6) | 6 |
 | WH014 | Service cycle | L0 | Med | SCC across L0 units, by the requests between them; an answer through a queue does not count | 2 |
 | WH015 | N+1 I/O in a loop | L3 | Med | Awaited query or request that asks about the item, also through the repo's own functions. Quiet for batches, for a search that stops at the first match, and when a turn needs the last answer | 1 |
 | WH016 | Retry without jitter or timeout | L1 | Med | A retry whose request has no time limit (Med), or whose wait has nothing random in it, also in the functions it calls (Low) | 1 |
@@ -199,16 +199,16 @@ The Platform rules have ids from WH042 up. Rule ids use the prefix **WH** and ke
 | WH027 | State write without a state check | Data/States | Med | A web route or tRPC mutation reaches an UPDATE of a status column to a fixed value, with no current state in WHERE and no mention of the status in the functions on the way or in what they call before it; the repo sets 2+ values | 3 |
 | WH030 | Boolean flag soup | States | Med | 3+ booleans read together in branches, or 2 reset together at 2+ sites | 1 |
 | WH031 | Impossible flag combination reachable | States | High | Members written together at one site; another site sets one alone | 1 |
-| WH032 | Scattered writers | States | Med | Carrier written from 3+ functions in 2+ modules with no owner | 6 |
-| WH033 | Unguarded transition | States | Med | Write `F = v` with `from = *` and v not initial | 6 |
+| WH032 | Scattered writers | States | Med | Carrier written from 3+ functions in 2+ modules with no owner (not built: see Phase 6) | 6 |
+| WH033 | Unguarded transition | States | Med | Write `F = v` with `from = *` and v not initial (not built: see Phase 6) | 6 |
 | WH034 | Unknown or misspelled state written | States | High | Literal not in the declared set, or within edit distance 2 of one | 1 |
 | WH035 | Status that is asked for and never set | States | Low | A comparison, a `case` or a Prisma `where` asks for a name of a Prisma enum, and no write and no `@default` gives it to any column with that enum. Quiet when a write to one of those tables can hold a status that isn't read (a spread, a variable). A state that is only declared isn't reported: on real repos those were mostly names kept for later | 6 |
 | WH036 | Non-exhaustive branch over states | States | Med | switch/if chain misses known states with no useful default | 1 |
 | WH037 | Status typed as plain string | States | Low | Every write is a literal but the type is string/number or TEXT without CHECK | 1 |
-| WH038 | State inferred from which data is present | States | Med | Ordered null-check chain over 2+ fields; a path sets one without clearing another | 6 |
-| WH039 | Lifecycle timestamps disagree with status | States | Med | A later `*At` field written where no check requires the earlier one | 6 |
+| WH038 | State inferred from which data is present | States | Med | Ordered null-check chain over 2+ fields; a path sets one without clearing another (not built: see Phase 6) | 6 |
+| WH039 | Status that is set without its time | States | Low | One write of a database status sets the time of the same name too (`SIGNED` and `signedAt`), and another sets only the status and names the time nowhere. Quiet when fields come from elsewhere, or the schema fills the time in | 6 |
 | WH040 | Job that overwrites what a request has set | States | High | Only requests set a status to a name that is neither its first nor one that jobs set, and a job (queue, event or timer) sets the same column to another name without the status, a version or a time of change in its query. Quiet in a transaction, and when the job's function rules that name out before | 6 |
-| WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition | 6 |
+| WH041 | Side effect fired from a state watcher | States | Med | I/O side effect runs from a watcher on the carrier instead of at the transition (tried, not built: see Phase 6) | 6 |
 | WH042 | Job queue on a store that removes keys when full | Platform | Med | An app with Bull or BullMQ runs on a part that is told about a Redis whose `maxmemory-policy` isn't `noeviction`, written or by the cloud's default. Quiet when the policy isn't known, or the app has another Redis that keeps its keys | 4 |
 | WH043 | Worker that stands still between requests | Platform | High | An app that starts a queue's worker or a timer only runs on Lambda, or on Cloud Run without a CPU between requests, written or by default | 4 |
 | WH044 | Platform that gives up before the code does | Platform | Med | A time limit in the code (`AbortSignal.timeout`, a timer that aborts, or the `timeout` of a known client) is longer than that of the part it runs on or of the way in before it, written or by default. On a service, only for code that a route waits for | 4 |
@@ -646,7 +646,12 @@ What the scripts do of both is tested, on the branches that the evals use too: w
 Goal: the full States view and state lens, the remaining rules, and Python.
 
 1. Machine extraction from React useState plus effects and SQL status updates; transitions labelled by writer; vendor machines (Stripe PaymentIntent). Built for typed fields, enums, React state, flags, and statuses that Prisma or SQL sets, in `engine/whorl_core/machines/`. A move starts where the function's own conditions or the query say, and else from "any state". Still open: vendor machines, and the effects that watch a React state.
-2. State lens and the States view on real data; rules WH013, WH032, WH033, WH035, WH038–WH041.
+2. State lens and the States view on real data; rules WH013, WH032, WH033, WH035, WH038–WH041. Built: WH035, WH039 and WH040. The others were weighed against real repos first, and are left out until there is a case for them:
+   - WH013: no status of work in progress that nothing leaves, on 12 repos.
+   - WH033: WH027 finds the same thing, and only where a request leads to it. Without that it reported ordinary code.
+   - WH041: a save or a send in an effect that waits for one value of a React state was looked for on 6 repos, and the one hit was wrong.
+   - WH032: true by definition for most shared statuses, and nothing is broken when it fires. The state's own picture shows who sets it.
+   - WH038: not tried yet.
 3. WH024 cache stampede (opt-in).
 4. `whorl draw` for a state change.
 5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.

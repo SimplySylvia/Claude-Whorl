@@ -46,7 +46,7 @@ def stored(call, function):
         The name is None when it is anything else. Last, whether the call itself may leave a row alone that somebody else changed
         in the meantime.
     """
-    for table, field, state, makes, asks in _written(call):
+    for table, field, state, makes, asks in written(call):
         known = NOTHING if makes else asks.both(_in_code(call, function, (table, field)))
         yield table, field, state, makes, known, not makes and _picks(call, field)
 
@@ -165,7 +165,7 @@ def _in_code(call, function, status):
             What it sets the status to, when it is sure to be the same row. Nothing is known when it may be. None when the call
             leaves the status alone.
         """
-        states = [state for there, name, state, *_ in _written(other) if (there, name) == (table, field)]
+        states = [state for there, name, state, *_ in written(other) if (there, name) == (table, field)]
         if not states:
             return None
         return Before(frozenset(states)) if None not in states and _row(other) and _row(other) == _row(call) else NOTHING
@@ -195,7 +195,7 @@ def _row(call):
     return "" if row is None else text(row)
 
 
-def _written(call):
+def written(call):
     """
     Read what one call sets.
 
