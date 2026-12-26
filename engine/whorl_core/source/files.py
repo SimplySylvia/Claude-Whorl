@@ -75,9 +75,26 @@ def map_files(root):
     settings : dict of str to str
         The files that say where imports lead and what the repo is made of, in the same form.
     """
-    found = _hashed(root, lambda path: language(path) or _is_settings(path))
+    found = _hashed(root, is_read)
     settings = {path: blob for path, blob in found.items() if _is_settings(path)}
     return {path: blob for path, blob in found.items() if path not in settings}, settings
+
+
+def is_read(path):
+    """
+    Tell whether the map is made from a file.
+
+    Parameters
+    ----------
+    path : str
+        The file's path.
+
+    Returns
+    -------
+    bool
+        Whether it is code that Whorl reads, or settings.
+    """
+    return bool(language(path)) or _is_settings(path)
 
 
 def _is_settings(path):
