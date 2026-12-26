@@ -278,5 +278,5 @@ function queryChip(x, y, n) {
 function runtimeMarks(left, top, r) {
   const over = r.budget && r.p95 > r.budget,
     glow = `<rect class="heat" x="${left - 6}" y="${top - 6}" width="${BOX_W + 12}" height="${BOX_H + 12}" rx="22"/>`;
-  return (over ? glow : '') + (S.far ? chip(left, top - 36, runtimeText(r), `rtc${over ? ' over' : ''}`, '') : '');
+  return (over || r.over ? glow : '') + (S.far ? chip(left, top - 36, runtimeText(r), `rtc${over ? ' over' : ''}`, '') : '');
 }

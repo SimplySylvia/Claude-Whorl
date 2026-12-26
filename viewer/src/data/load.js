@@ -408,7 +408,8 @@ function machines(graph) {
 function production(rt) {
   const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACE: null };
   for (const m of rt.metrics ?? []) {
-    out.RT[m.node] = tidy({ p95: m.p95_ms, rps: m.calls_per_s, err: m.error_pct, budget: m.budget_ms, note: m.note });
+    out.RT[m.node] = tidy({ p95: m.p95_ms, rps: m.calls_per_s, err: m.error_pct, budget: m.budget_ms, note: m.note,
+      over: m.over && { flow: m.over.graph, p95: m.over.p95_ms, budget: m.over.budget_ms } });
   }
   for (const e of rt.edges ?? []) { const [gid, f] = split(e.from); out.RTE[`${gid}#${f}>${local(e.to)}`] = e.calls_per_s; }
   for (const l of rt.log_patterns ?? []) (out.LOGS[l.node] ??= []).push([l.level, l.count, l.pattern]);

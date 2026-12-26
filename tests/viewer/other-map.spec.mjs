@@ -182,3 +182,18 @@ test('numbers without a latency budget are shown, and nothing says there is one'
   await expect(page.locator('#pHealth')).toContainText('Hardly any errors, no open findings');
   await expect(page.locator('#pHealth')).not.toContainText('budget');
 });
+
+test('a box that leads to a request over its budget is hot, and names it', async ({ page }) => {
+  const over = { graph: 'lp-a', p95_ms: 800, budget_ms: 200 };
+  const runtime = {
+    source: 'OpenTelemetry', window: '24 h', edges: [],
+    metrics: [{ node: 'system#web', p95_ms: 22, calls_per_s: 4, error_pct: 0, over }],
+  };
+  await openMap(page, { ...TINY, graph: { ...TINY.graph, runtime } });
+  await page.keyboard.press('2');
+  await box(page, 'web').click();
+  await expect(page.locator('.rtcard')).toContainText('Over budget: while (true), p95 800 ms · budget 200 ms');
+  await page.keyboard.press('t');
+  await expect(page.locator('#pHealth')).toContainText('while (true): p95 800 ms, 4× its 200 ms budget');
+  await expect(page.locator('#pHealth')).toContainText('score 0-100 from p95 against budget, error rate and open findings');
+});

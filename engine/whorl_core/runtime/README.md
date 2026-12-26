@@ -11,6 +11,8 @@
 | [`spread.py`](spread.py) | Keeps how long something took each time in little room, for the percentiles |
 | [`kept.py`](kept.py) | Keeps the sums and reads them back |
 | [`measure.py`](measure.py) | Puts the numbers on the map, and keeps that for the page |
+| [`by_box.py`](by_box.py) | Adds up the numbers of each box and each wire, and says which are over budget |
+| [`budgets.py`](budgets.py) | Reads how long a team lets each request and job take |
 | [`match.py`](match.py) | Finds the boxes that each thing is |
 | [`boxes.py`](boxes.py) | Knows every box that stands for a flow, a function, a call or a service |
 | [`calls.py`](calls.py) | Finds the call in the code that a query, a request or a piece of work came from |
@@ -36,6 +38,21 @@ address or their queue. **Where two places fit equally well, neither gets the nu
 **The page gets `measured.json`,** made again with each map, since a commit can move everything. It names the map it was made for, and
 the page shows it with no other: a commit from last month on the timeline has no numbers. It counts the newest 24 hours, and only one
 environment: the one called production, or else the busiest.
+
+**A team says what is too slow** in `.whorl/config.toml`, which it commits. Without that, Whorl shows how long things take and calls none
+of them slow.
+
+```toml
+[budgets]
+requests = "1 s"                     # every request, unless a line below fits it
+jobs = "5 min"
+"/api/reports/**" = "3 s"            # * is any text in one part of the route, ** also the parts below
+"GET /api/orders/:id" = "200 ms"
+"queue mails" = "30 s"
+```
+
+The closest one counts: a named route before a pattern, and that before `requests`. It is held against the time that 95 in 100 stay within. A
+box that leads to several requests has no budget of its own. It names the one below that is furthest over.
 
 **Numbers never make a finding,** and change none.
 

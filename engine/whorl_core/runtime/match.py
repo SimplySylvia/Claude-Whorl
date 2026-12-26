@@ -1,15 +1,12 @@
 """Find the boxes on a map that the things in the traces are."""
 
-import re
 from collections import Counter
 from typing import NamedTuple
 
 from ..flows.make import flow_ids
 from ..system.known import ENGINES
+from .budgets import shape
 from .calls import query_ways, request_ways
-
-HOLES = re.compile(r":\w+(\{[^/]*\})?\??|\[+(\.\.\.)?\w+\]+|\{\*?\w+\}|\*\w*")
-"""How the frameworks write a part of a route that stands for any text."""
 
 
 class Match(NamedTuple):
@@ -73,7 +70,7 @@ class Matcher:
         self.flows = dict(zip(entries, flow_ids(entries), strict=True))
         self.by_route, self.above, self.apps = {}, {}, {}
         for entry in entries:
-            self.by_route.setdefault((entry.kind, _shape(entry.path)), []).append(entry)
+            self.by_route.setdefault((entry.kind, shape(entry.path)), []).append(entry)
         for (one, other), count in links.items():
             self.above.setdefault(other, Counter())[one] += count
         self.found = {}
@@ -121,7 +118,7 @@ class Matcher:
             The one entry that fits, or None.
         """
         kind = "route" if thing.kind == "request" else "queue"
-        fits = self.by_route.get((kind, _shape(thing.name)), ()) if thing.name else ()
+        fits = self.by_route.get((kind, shape(thing.name)), ()) if thing.name else ()
         for name in (thing.how if kind == "route" else thing.detail, "ANY" if kind == "route" else ""):
             if found := [entry for entry in fits if entry.method == name]:
                 return found[0] if len(found) == 1 else None
@@ -286,20 +283,3 @@ def add_apps_asked(found, links):
     for one, other in links:
         if one.kind == "call" and other.kind == "request" and one in found and other in found and not found[one].service:
             found[one] = found[one]._replace(service=found[other].service)
-
-
-def _shape(path):
-    """
-    Write a route so that it is the same whichever framework wrote it.
-
-    Parameters
-    ----------
-    path : str
-        Such as ``/users/:id`` or ``/users/[id]``. The name of a queue stays as it is.
-
-    Returns
-    -------
-    str
-        For example ``/users/*``.
-    """
-    return HOLES.sub("*", path).rstrip("/") or path

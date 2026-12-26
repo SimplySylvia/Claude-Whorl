@@ -305,6 +305,17 @@
               "calls_per_s": { "$ref": "#/$defs/count" },
               "error_pct": { "type": "number", "minimum": 0, "maximum": 100 },
               "budget_ms": { "$ref": "#/$defs/count" },
+              "over": {
+                "type": "object",
+                "description": "For a box that leads to several flows: the one that is furthest over its budget.",
+                "additionalProperties": false,
+                "required": ["graph", "p95_ms", "budget_ms"],
+                "properties": {
+                  "graph": { "$ref": "#/$defs/graphId" },
+                  "p95_ms": { "$ref": "#/$defs/count" },
+                  "budget_ms": { "$ref": "#/$defs/count" }
+                }
+              },
               "note": { "type": "string" }
             }
           }
