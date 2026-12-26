@@ -22,6 +22,8 @@ code,.kbd,pre{font-family:var(--font-mono)}
 .brand .logo{width:30px;height:30px;border-radius:var(--radius-xs)}
 .tool .ic{color:inherit}
 .app:not(.m) .tool{gap:7px;font-size:14px}
+.app:not(.m) .snug .tool{min-width:34px;padding:6px}
+.few :is(#tSel,#tHand,#tHand+.tsep,#bCons,#bMer),.fewer .lstep,.fewer .lstep+.tsep{display:none}
 .tight .txt{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 .lstep .lv{font:600 13px var(--font-mono);color:var(--text-secondary)}
 .pct{font:600 13px var(--font-mono)!important}

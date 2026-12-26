@@ -7,9 +7,10 @@ import { goToBox, setGraph } from '../map/navigate.js';
 import { render } from '../map/render.js';
 import { severityOf } from '../model/findings.js';
 import { parentsOf } from '../model/graph.js';
-import { dayOf } from '../model/timeline.js';
+import { dayOf, largest } from '../model/timeline.js';
 import { severityIcon } from '../map/severity.js';
 import { refresh } from '../shell/header.js';
+import { compareMarks, goToMark, stopComparing } from '../views/past.js';
 import { selectFinding } from './finding-actions.js';
 
 /** How many functions are listed. The rest are counted. */
@@ -128,6 +129,7 @@ const LONGEST_BIG = 72;
 
 /** Draw the tab. */
 export function drawChanges() {
+  if (S.since) return drawComparison();
   if (S.past) return drawPastChanges(S.past.stop);
   const [stop, ...earlier] = S.stops,
     commit = stop?.commit ?? LIVE.commit,
@@ -157,8 +159,49 @@ function drawPastChanges(stop) {
     about = [id.slice(0, 7), dayOf(at), files != null && `${files} file${files === 1 ? '' : 's'}`].filter(Boolean).join(' · ');
   $('pChanges').innerHTML =
     `<h2${title.length > LONGEST_BIG ? ' class="long"' : ''}>${esc(title)}</h2><p class="chc">${esc(about)}</p>` +
-    (S.past.isKnown ? stopHTML(stop) : '<p class="note">What this commit changed isn’t known, since the one before it has no map.</p>') +
-    `<div class="chb"><button class="chip" id="chLit" aria-pressed="${S.lit}">Lit on the map</button></div>`;
+    thenAndNow(S.past) +
+    `<div class="chb"><button class="go" id="chSince">What changed since then</button><button class="chip" id="chLit" aria-pressed="${S.lit}">Lit on the map</button></div>` +
+    `<h3 class="cap">In this commit</h3>` +
+    (S.past.isKnown ? stopHTML(stop) : '<p class="note">What this commit changed isn’t known, since the one before it has no map.</p>');
+  listen();
+}
+
+/**
+ * Write how much there was, and how much there is.
+ *
+ * Parameters
+ * ----------
+ * counts : Object
+ *     `then` and `now`, each with `functions` and `findings`.
+ *
+ * Returns
+ * -------
+ * string
+ *     HTML.
+ */
+const thenAndNow = ({ then, now }) =>
+  `<div class="tally"><div><b>${then.functions}</b>functions then</div><div><b>${now.functions}</b>now</div>` +
+  `<div><b>${then.findings}</b>findings then</div><div><b>${now.findings}</b>now</div></div>`;
+
+/** How many of the commits between two are listed. */
+const MOST_BETWEEN = 8;
+
+/** Draw the tab for two commits that are compared: what is different, and the largest commits that made it so. */
+function drawComparison() {
+  const { at, files, stop } = S.since,
+    to = S.past?.at ?? 0,
+    [older, newer] = [S.marks[at], S.marks[to]],
+    n = at - to,
+    until = to ? dayOf(newer.at) : 'now';
+  const row = i =>
+    `<button class="chr" data-chm="${i}"><code>${esc(dayOf(S.marks[i].at, { month: 'short' }))}</code><span class="chn"><b>${esc(S.marks[i].title)}</b></span></button>`;
+  $('pChanges').innerHTML =
+    `<h2>From ${esc(dayOf(older.at))} to ${esc(until)}</h2>` +
+    `<p class="chc">${esc([`${older.id.slice(0, 7)} to ${to ? newer.id.slice(0, 7) : 'now'}`, `${n} commit${n > 1 ? 's' : ''}`, `${files} file${files === 1 ? '' : 's'}`].join(' · '))}</p>` +
+    thenAndNow(S.since) +
+    `<div class="chb"><button class="go" id="chStop">Stop comparing</button><button class="chip" id="chLit" aria-pressed="${S.lit}">Lit on the map</button></div>` +
+    (n > 1 ? `<h3 class="cap">The largest commits in between</h3><div class="chl">${largest(S.marks, to, at, MOST_BETWEEN).map(row).join('')}</div>` : '') +
+    `<h3 class="cap">What is different</h3>${stopHTML(stop)}`;
   listen();
 }
 
@@ -175,6 +218,9 @@ function listen() {
   };
   flip('chLit', 'lit');
   flip('chFollow', 'following');
+  if ($('chSince')) $('chSince').onclick = () => compareMarks(S.past.at, 0);
+  if ($('chStop')) $('chStop').onclick = stopComparing;
+  for (const b of $('pChanges').querySelectorAll('[data-chm]')) b.onclick = () => goToMark(+b.dataset.chm);
   for (const b of $('pChanges').querySelectorAll('[data-chg]')) b.onclick = () => openFunction(b.dataset.chg);
   for (const b of $('pChanges').querySelectorAll('[data-chf]')) b.onclick = () => selectFinding(b.dataset.chf);
 }

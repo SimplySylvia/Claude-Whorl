@@ -105,6 +105,16 @@ test('a finding that appears, closes or is dismissed is told', () => {
   assert.deepEqual([findings.new, findings.gone.map(f => f.id)], [['3', '4'], ['1', '2']]);
 });
 
+test('a function that only has another place is not told, nor is a finding in it', () => {
+  const file = (id, title, lines) => ({ [id]: { layer: 2, file: `${id}.ts`, start: 1, code: lines, title, nodes: [], edges: [] } }),
+    finding = (id, place) => ({ id, rule: 'WH001', status: 'open', stack: [[place, []]] });
+  const was = { G: { ...file('old', 'a()', ['1']), ...file('was', 'b()', ['2']) }, CODE: {}, F: [finding('x', 'old')] },
+    now = { G: { ...file('new', 'a()', ['1']), ...file('is', 'b()', ['3']) }, CODE: {}, F: [finding('y', 'new')] },
+    names = { new: 'old', is: 'was' };
+  const { functions, findings } = compare(was, now, new Set(['old.ts', 'was.ts', 'new.ts', 'is.ts']), id => names[id] ?? id);
+  assert.deepEqual([functions, findings], [{ new: [], changed: ['is'], gone: [] }, { new: [], gone: [] }]);
+});
+
 test('adding a change gives the next map', () => {
   const after = map([['a', 1, 6], ['c', 7, 9]], CODE.with(6, 'function c() {'));
   const { graphs, nodes, edges, loops, sources, ...rest } = after;

@@ -5,7 +5,7 @@ import { S } from '../core/state.js';
 import { LIVE } from '../data/index.js';
 import { setGraph } from '../map/navigate.js';
 import { dayOf, markDays, markHeight, markText } from '../model/timeline.js';
-import { goToMark, isFilling, isWaiting, readStops, stepMark } from '../views/past.js';
+import { compareMarks, goToMark, isFilling, isWaiting, readStops, stepMark } from '../views/past.js';
 import { layout } from './frame.js';
 import { icon24 } from './icons.js';
 
@@ -35,7 +35,7 @@ export function drawTimeline() {
   if ($('tline').hidden || !mark) return drawEmpty(!mark);
   drawEmpty(S.marks.length < 2);
   $('tlTitle').textContent = mark.title;
-  $('tlAbout').textContent = [mark.id !== 'now' && mark.id.slice(0, 7), at ? `${at} commit${at > 1 ? 's' : ''} ago` : ''].filter(Boolean).join(' · ');
+  $('tlAbout').textContent = [mark.id !== 'now' && mark.id.slice(0, 7), at ? `${at} commit${at > 1 ? 's' : ''} ago` : '', S.since && `compared with ${S.since.id.slice(0, 7)}`].filter(Boolean).join(' · ');
   $('tlLive').hidden = !!at;
   $('tlNow').hidden = !at;
   $('tlOlder').disabled = at === S.marks.length - 1;
@@ -81,6 +81,10 @@ function drawMarks(at) {
     on = marks[last - at];
   on.classList.add('on');
   for (let i = last - at + 1; i <= last; i++) marks[i].classList.add('later');
+  [...marks].forEach((el, i) => {
+    el.classList.toggle('base', last - i === S.since?.at);
+    el.classList.toggle('between', !!S.since && last - i < S.since.at && last - i > at);
+  });
   strip.setAttribute('aria-valuemin', 1);
   strip.setAttribute('aria-valuemax', last + 1);
   strip.setAttribute('aria-valuenow', last - at + 1);
@@ -116,15 +120,18 @@ function markHTML(mark, i, day) {
 }
 
 /**
- * Write over the map when it is from, unless it is the newest one.
+ * Write over the map when it is from, unless it is the newest one, and what it is compared with.
  *
  * Returns
  * -------
  * string
  *     HTML.
  */
-export const pastNote = () =>
-  S.past ? `<span class="pastn">You’re looking at ${dayOf(S.past.stop.commit.at, { hour: '2-digit', minute: '2-digit' })}</span>` : '';
+export function pastNote() {
+  const time = { hour: '2-digit', minute: '2-digit' };
+  if (S.since) return `<span class="pastn">What changed from ${dayOf(S.marks[S.since.at].at)} to ${S.past ? dayOf(S.past.stop.commit.at) : 'now'}</span>`;
+  return S.past ? `<span class="pastn">You’re looking at ${dayOf(S.past.stop.commit.at, time)}</span>` : '';
+}
 
 /** Open or close the timeline, and remember it in this browser. */
 export function toggleTimeline() {
@@ -214,7 +221,8 @@ export function initTimeline() {
     const mark = e.target.closest('[data-mark]');
     if (!mark) return;
     filmStop();
-    goToMark(+mark.dataset.mark);
+    if (e.shiftKey) compareMarks(+mark.dataset.mark, S.past?.at ?? 0);
+    else goToMark(+mark.dataset.mark);
   };
   $('tlStrip').onkeydown = onStripKey;
   setInterval(() => isWaiting() && !document.hidden && readStops(), FILLING_MS);

@@ -163,3 +163,54 @@ export function follow(marks, id, from, to) {
   for (let i = from - 1; i >= to; i--) id = Object.keys(marks[i].moved ?? {}).find(newer => marks[i].moved[newer] === id) ?? id;
   return id;
 }
+
+/**
+ * Get what the pictures of one commit were called on an older one.
+ *
+ * Parameters
+ * ----------
+ * marks : Array<Object>
+ *     From `marksOf`.
+ * from : number
+ *     The place in the list of the commit.
+ * to : number
+ *     The place of the older one.
+ *
+ * Returns
+ * -------
+ * function(string): string
+ *     Takes a picture's id, and gives the one it had. That is the same id for most.
+ */
+export function namesBefore(marks, from, to) {
+  const moved = marks.slice(from, to).flatMap(mark => Object.keys(mark.moved ?? {})),
+    was = new Map(moved.map(id => [id, follow(marks, id, from, to)]));
+  return id => was.get(id) ?? id;
+}
+
+/**
+ * Choose the commits between two that changed the most.
+ *
+ * Parameters
+ * ----------
+ * marks : Array<Object>
+ *     From `marksOf`.
+ * from : number
+ *     The place in the list of the newer one, which counts too when it is a commit.
+ * to : number
+ *     The place of the older one, which doesn't count.
+ * most : number
+ *     How many to choose.
+ *
+ * Returns
+ * -------
+ * Array<number>
+ *     Their places, the newest first. A commit that changed no code is left out.
+ */
+export function largest(marks, from, to, most) {
+  const places = [];
+  for (let i = from; i < to; i++) if (marks[i].id !== 'now' && marks[i].lines) places.push(i);
+  return places
+    .sort((a, b) => marks[b].lines - marks[a].lines)
+    .slice(0, most)
+    .sort((a, b) => a - b);
+}

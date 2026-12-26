@@ -182,7 +182,7 @@ test('the keys step, and a commit shows what it changed', async ({ page }) => {
   await page.keyboard.press('.');
   await page.keyboard.press(',');
   await expect(page.locator('#pChanges h2')).toHaveText('Send mail');
-  await expect(page.locator('#pChanges')).toContainText('newsend()');
+  await expect(page.locator('#pChanges')).toContainText('changedsend()');
   await expect(box(page, 'mail.ts')).toHaveClass(/t-new/);
   await page.keyboard.press(',');
   await page.keyboard.press(',');
@@ -196,6 +196,31 @@ test('the keys step, and a commit shows what it changed', async ({ page }) => {
   await expect(strip).toHaveAttribute('aria-valuetext', /^Start with orders · /);
   await page.keyboard.press('End');
   await expect(strip).toHaveAttribute('aria-valuetext', /^Words · .*no code changed$/);
+  await expect(page.locator('.pastn')).toHaveCount(0);
+});
+
+test('two commits are compared, and what changed between them is lit', async ({ page }) => {
+  await open(page);
+  await page.keyboard.press('l');
+  await page.locator('.tlk').first().click();
+  const tab = page.locator('#pChanges');
+  await expect(tab).toContainText('functions then');
+  await page.getByRole('button', { name: 'What changed since then' }).click();
+  await expect(tab.locator('h2')).toHaveText('From 12 November 2023 to now');
+  await expect(tab).toContainText('2 commits · 2 files');
+  await expect(tab).toContainText('changedsend()');
+  await expect(page.locator('.pastn')).toContainText('What changed from');
+  await expect(box(page, 'mail.ts')).toHaveClass(/t-new/);
+  await expect(page.locator('.tlk.base')).toHaveAttribute('data-mark', '2');
+  await page.keyboard.press(',');
+  await expect(page.locator('#tlAbout')).toContainText('1 commit ago · compared with 1111111');
+  await tab.getByRole('button', { name: 'Stop comparing' }).click();
+  await expect(tab.locator('h2')).toHaveText('Send mail');
+  await page.locator('.tlk').first().click({ modifiers: ['Shift'] });
+  await expect(tab.locator('h2')).toContainText('From 12 November 2023 to 13');
+  await page.keyboard.press(',');
+  await expect(tab.locator('h2')).toHaveText('Start with orders');
+  await page.locator('#tlNow').click();
   await expect(page.locator('.pastn')).toHaveCount(0);
 });
 
@@ -276,6 +301,16 @@ test('it says so when a part of the history is missing', async ({ page }) => {
   await expect(page.locator('.toast')).toContainText('can’t be shown');
   await expect(page.locator('#pChanges h2')).toHaveText('Send mail');
   await expect(page.locator('#pChanges')).toContainText('isn’t known');
+});
+
+test('the tool bar stays off the inspector, however narrow the page is', async ({ page }) => {
+  await open(page);
+  for (const width of [1280, 1440, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect
+      .poll(() => page.evaluate(() => document.getElementById('side').getBoundingClientRect().left - document.getElementById('tbar').getBoundingClientRect().right))
+      .toBeGreaterThan(0);
+  }
 });
 
 test('it says so when there is no history', async ({ page }) => {
