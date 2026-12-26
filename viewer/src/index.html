@@ -127,6 +127,19 @@
     </div>
   </div>
 
+  <section class="hud tline" id="tline" aria-label="Timeline" hidden>
+    <div class="tlh"><b id="tlTitle"></b><span class="note" id="tlAbout"></span>
+      <span class="tlkey" aria-hidden="true"><i class="k1"></i>taller for a bigger change<i class="k2"></i>finding appeared<i class="k3"></i>finding closed</span>
+      <span class="tllive" id="tlLive">Live</span><button class="go" id="tlNow" hidden>Back to now</button></div>
+    <div class="tlb">
+      <button class="hb" id="tlOlder" aria-label="Older commit" title="Older commit (,)"><i data-ic="first" data-size="18"></i></button>
+      <button class="hb" id="tlPlay" aria-label="Play the commits"><i data-ic="play" data-size="18"></i></button>
+      <button class="hb" id="tlNewer" aria-label="Newer commit" title="Newer commit (.)"><i data-ic="last" data-size="18"></i></button>
+      <div class="tls" id="tlStrip" role="slider" tabindex="0" aria-label="Commit" aria-orientation="horizontal"></div>
+      <p class="note" id="tlNone"></p>
+    </div>
+  </section>
+
   <div class="hud tbar" id="tbar" role="toolbar" aria-label="Tools">
     <button class="tool dsk" id="tSel" aria-pressed="true" title="Select (V)"><i data-ic="cursor" data-size="18"></i><span class="sr">Select</span></button>
     <button class="tool dsk" id="tHand" aria-pressed="false" title="Hand, pan only (H, or hold Space)"><i data-ic="hand" data-size="18"></i><span class="sr">Hand</span></button>
@@ -137,6 +150,7 @@
     <button class="tool wide" id="bHeat" aria-pressed="false" title="Health heat map: where systems work well and where they struggle (T)"><i data-ic="flame" data-size="18"></i><span class="txt">Heat</span></button>
     <button class="tool wide" id="bMod" aria-pressed="false" title="Show modules (folders, or repos on the System layer)"><i data-ic="boxes" data-size="18"></i><span class="txt">Modules</span></button><button class="tool wide" id="bWires" aria-haspopup="dialog" aria-expanded="false" title="Show or hide kinds of wires (W)"><i data-ic="wire" data-size="18"></i><span class="txt">Wires</span></button>
     <button class="tool wide" id="bPlay" title="Play through the logic, step by step (P)"><i data-ic="play" data-size="18"></i><span class="txt">Play</span></button>
+    <button class="tool wide dsk" id="bTime" aria-pressed="false" title="Timeline: the map of every commit (L)" hidden><i data-ic="history" data-size="18"></i><span class="txt">Timeline</span></button>
     <span class="tsep" aria-hidden="true"></span>
     <button class="tool dsk" id="bLayers" aria-pressed="false" title="Layers panel (O)"><i data-ic="layers" data-size="18"></i><span class="sr">Layers</span></button>
     <button class="tool dsk" id="bCons" aria-pressed="false" title="What Claude sees ( ` )"><i data-ic="eye" data-size="18"></i><span class="sr">What Claude sees</span></button>

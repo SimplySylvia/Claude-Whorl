@@ -25,6 +25,7 @@ import { initSelectionBar } from './shell/selection-bar.js';
 import { initSheet, initSheetSwipe } from './shell/sheet.js';
 import { initInspectorFade, initTabPill } from './shell/tab-pill.js';
 import { initLegendToggle, initLenses, initShellClicks, initToolbar, initZoomButtons } from './shell/toolbar.js';
+import { initTimeline } from './shell/timeline.js';
 import { initTooltip } from './shell/tooltip.js';
 import { initWireMenu } from './shell/wire-menu.js';
 import { initFollow } from './views/follow.js';
@@ -76,6 +77,7 @@ const STEPS = [
   initMinimap,
   initShortcutLabels,
   initTabPill,
+  initTimeline,
   initInspectorFade,
 ];
 

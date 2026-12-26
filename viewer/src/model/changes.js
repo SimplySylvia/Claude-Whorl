@@ -1,19 +1,6 @@
 /** What a commit changed: which functions, which boxes and wires on each picture, and which findings. */
 
-/**
- * List the pictures a box opens.
- *
- * Parameters
- * ----------
- * n : Object
- *     A box.
- *
- * Returns
- * -------
- * Array<string>
- *     Their ids.
- */
-const opens = n => n.flows ?? (n.child ? [n.child] : []);
+import { openersOf } from './openers.js';
 
 /**
  * Name a wire within its picture.
@@ -89,25 +76,6 @@ export function compare(was, now, files) {
   for (const f of functions.gone) for (const p of before[f.id] ?? []) if (now.G[p.g]) markAbove(p.g);
   for (const [gid, gr] of Object.entries(now.G)) if (gr.layer === 3 && boxes[gid]) markAbove(gid);
   return { boxes, wires, functions, findings: compareFindings(was.F, now.F) };
-}
-
-/**
- * Find the boxes that open each picture.
- *
- * Parameters
- * ----------
- * G : Object
- *     The pictures.
- *
- * Returns
- * -------
- * Object
- *     By picture, a list of `{ g, n }`.
- */
-function openersOf(G) {
-  const found = {};
-  for (const [g, gr] of Object.entries(G)) for (const n of gr.nodes) for (const id of opens(n)) (found[id] ??= []).push({ g, n: n.id });
-  return found;
 }
 
 /**

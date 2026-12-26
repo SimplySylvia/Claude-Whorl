@@ -30,6 +30,8 @@ class Kept:
         What is known about each commit, by its hash.
     places : dict of str to tuple of (int, int)
         Where the boxes of the first picture stood that are gone today.
+    whole : str or None
+        The commit that ``whole.js`` has the map of.
     """
 
     def __init__(self, root, made_by):
@@ -42,8 +44,9 @@ class Kept:
                 raise ValueError
             self.stops = {stop["id"]: stop for stop in [*said["stops"], *said["beyond"]]}
             self.places = {key: tuple(at) for key, at in said["places"].items()}
+            self.whole = said["whole"] if (self.folder / "whole.js").exists() else None
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
-            self.stops, self.places = {}, {}
+            self.stops, self.places, self.whole = {}, {}, None
 
     def step(self, older, newer):
         """
@@ -75,8 +78,21 @@ class Kept:
             From `changes.change`. None when the maps are the same.
         """
         if change is not None:
-            packed = base64.b64encode(zlib.compress(compact(change).encode(), 9)).decode()
-            self._write(self._place(stop["id"]), f'(window.WHORL_BACK??={{}})["{stop["id"]}"]="{packed}";\n')
+            self._write(self._place(stop["id"]), f'(window.WHORL_BACK??={{}})["{stop["id"]}"]="{_packed(change, 9)}";\n')
+
+    def write_whole(self, commit, change):
+        """
+        Keep a whole map to start from, for a page whose own map isn't the one of the newest commit.
+
+        Parameters
+        ----------
+        commit : str
+            The hash of the commit it is of.
+        change : dict
+            From `changes.change`, from a map with nothing on it.
+        """
+        self._write(self.folder / "whole.js", f'window.WHORL_WHOLE="{_packed(change, 3)}";\n')
+        self.whole = commit
 
     def write_stops(self, stops, start):
         """
@@ -92,14 +108,15 @@ class Kept:
         """
         listed = {stop["id"] for stop in stops}
         beyond = [stop for id, stop in self.stops.items() if id not in listed] if start == "filling" else []
-        said = {"made_by": self.made_by, "start": start, "stops": stops, "places": self.places, "beyond": beyond}
+        about = {"made_by": self.made_by, "start": start, "whole": self.whole}
+        said = {**about, "stops": stops, "places": self.places, "beyond": beyond}
         self._write(self.folder / "stops.js", f"{STOPS}{compact(said)};\n")
         self.stops = {stop["id"]: stop for stop in [*stops, *beyond]}
 
     def tidy(self):
         """Delete the scripts of commits that aren't on the list."""
         for script in self.folder.glob("*.js"):
-            if script.stem != "stops" and script.stem not in self.stops:
+            if script.stem not in ("stops", "whole", *self.stops):
                 script.unlink(missing_ok=True)
 
     def _place(self, commit):
@@ -132,3 +149,22 @@ class Kept:
         half = path.with_suffix(f".{os.getpid()}")
         half.write_text(text, encoding="utf-8", newline="\n")
         half.replace(path)
+
+
+def _packed(value, level):
+    """
+    Write a value as short as it gets, for a script.
+
+    Parameters
+    ----------
+    value : object
+        Anything JSON can hold.
+    level : int
+        How hard to try, from 1 to 9.
+
+    Returns
+    -------
+    str
+        Its JSON, packed with zlib and written in base64.
+    """
+    return base64.b64encode(zlib.compress(compact(value).encode(), level)).decode()

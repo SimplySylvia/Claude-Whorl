@@ -43,6 +43,10 @@ class Taken:
         self.rules = findings["rules"]
 
 
+EMPTY = Taken({"graphs": [], "nodes": [], "edges": [], "loops": [], "sources": {}}, {"findings": [], "rules": {}})
+"""A map with nothing on it."""
+
+
 def change(before, after):
     """
     Say how to turn one map into another.

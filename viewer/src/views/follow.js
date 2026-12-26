@@ -2,6 +2,7 @@
 
 import { $ } from '../core/dom.js';
 import { announce, toast } from '../core/messages.js';
+import { runScript } from '../core/script.js';
 import { S } from '../core/state.js';
 import { CODE, F, G, LIVE, TOP, replaceMap } from '../data/index.js';
 import { pointers } from '../input/pointer.js';
@@ -14,6 +15,7 @@ import { indexModel } from '../model/findings.js';
 import { defaultTrail } from '../model/graph.js';
 import { refresh } from '../shell/header.js';
 import { indexBoxes } from '../shell/palette.js';
+import { forgetPast, readStops } from './past.js';
 
 /** How often to look, in milliseconds. */
 const EVERY = 250;
@@ -34,42 +36,17 @@ const LONGEST = 72;
 let looking = false;
 
 /**
- * Run a script that sits beside the page. A promise of whether it was there.
- *
- * Parameters
- * ----------
- * file : string
- *     Its path from the page.
- *
- * Returns
- * -------
- * Promise<boolean>
- *     Whether it ran.
- */
-function run(file) {
-  return new Promise(done => {
-    const script = document.createElement('script');
-    // Without a new address each time, the browser would answer with the script it already has.
-    script.src = `${file}?${Date.now()}`;
-    script.onload = script.onerror = e => {
-      script.remove();
-      done(e.type === 'load');
-    };
-    document.head.append(script);
-  });
-}
-
-/**
  * Tell whether the page can change now without getting in someone's way.
  *
  * Returns
  * -------
  * boolean
- *     False while the camera moves, a pointer is down, the play-through runs, or a form, the search or a dialog is open.
+ *     False while the page shows an old commit, the camera moves, a pointer is down, the play-through runs, or a form, the search or a
+ *     dialog is open.
  */
 function isFree() {
   const typing = document.activeElement?.matches('input:not([type=checkbox]), textarea');
-  return !busy && !S.play && !S.dis && !pointers.size && !typing && $('pal').hidden && !$('dlg').classList.contains('on');
+  return !S.past && !busy && !S.play && !S.dis && !pointers.size && !typing && $('pal').hidden && !$('dlg').classList.contains('on');
 }
 
 /** Look for newer maps, and show each one in turn. A promise, settled once the page is up to date. */
@@ -77,7 +54,7 @@ async function look() {
   if (looking || !S.following || document.hidden) return;
   looking = true;
   try {
-    const found = await run('newest.js');
+    const found = await runScript('newest.js');
     misses = found ? 0 : misses + 1;
     if (misses >= MOST_MISSES) S.following = false;
     if (found && isFree()) await catchUp(window.WHORL_NEWEST);
@@ -102,7 +79,7 @@ async function catchUp(newest) {
   if (newest.run !== LIVE.run || number < newest.first || number > newest.number) return location.reload();
   while (number < newest.number) {
     window.WHORL_CHANGES = {};
-    if (!(await run(`changes/${number + 1}.js`))) return location.reload();
+    if (!(await runScript(`changes/${number + 1}.js`))) return location.reload();
     number++;
     show(window.WHORL_CHANGES[number]);
   }
@@ -118,6 +95,7 @@ async function catchUp(newest) {
  */
 function show(change) {
   const was = replaceMap(change);
+  forgetPast();
   for (const { graph } of change.pictures) {
     const old = was.G[graph.id],
       gr = G[graph.id];
@@ -132,6 +110,7 @@ function show(change) {
   S.stops.unshift({ commit: change.commit, ...compare(was, now, files) });
   stay();
   tell(S.stops[0]);
+  readStops();
 }
 
 /**
@@ -141,7 +120,7 @@ function show(change) {
  * -----
  * The camera stays too, unless it shows the whole picture. Then it goes on showing all of it, so a new box is never out of sight.
  */
-function stay() {
+export function stay() {
   if (!F.some(f => f.id === S.sel)) Object.assign(S, { sel: null, step: null, drill: false, ask: null });
   if (S._place && !G[S._place]) S._place = null;
   if (!G[S.cur]) {
@@ -184,7 +163,7 @@ function tell({ commit, functions, findings }) {
 
 /** Start keeping up. A page that was made without a repo has nothing to follow. */
 export function initFollow() {
-  Object.assign(S, { stops: [], lit: true, following: !!LIVE });
+  Object.assign(S, { stops: [], lit: true, following: !!LIVE, marks: [], past: null, tl: false, film: false });
   if (!LIVE) return;
   setInterval(look, EVERY);
   document.addEventListener('visibilitychange', look);

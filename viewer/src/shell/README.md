@@ -11,6 +11,7 @@ The frame of the page, and the bars, menus and dialogs that float over the map.
 | [`inspector.js`](inspector.js) | The width of the panel on the right. |
 | [`sheet.js`](sheet.js) | The sheet that holds the panels on a phone. It stops at three heights: peek, half and full. |
 | [`toolbar.js`](toolbar.js) | The buttons of the toolbar, the header and the menus. |
+| [`timeline.js`](timeline.js) | The timeline: one mark for every commit, the newest on the right, and the words that say the page shows the past. |
 | [`selection-bar.js`](selection-bar.js) | The small bar above the selected box. |
 | [`menus.js`](menus.js) | The menus: the app's, the zoom's, the canvas's, a box's own, and the list of systems. |
 | [`palette.js`](palette.js) | Search and commands. |

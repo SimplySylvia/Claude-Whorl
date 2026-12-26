@@ -42,6 +42,16 @@ export function sheetHeight(s) {
 }
 
 /**
+ * Tell how much the timeline takes at the bottom.
+ *
+ * Returns
+ * -------
+ * number
+ *     Its height and the gaps around it in pixels, 0 when it isn't there. The drawer and the player take its place.
+ */
+const timelineSpace = () => ($('tline').hidden ? 0 : $('tline').offsetHeight + 16);
+
+/**
  * Measure what the panels cover on each side of the map.
  *
  * Returns
@@ -69,7 +79,7 @@ export function insets() {
     t: Math.max(70, top),
     b: S.cons
       ? Math.min(320, app.clientHeight * 0.4) + 80
-      : Math.max(70, minimap.hidden ? 0 : minimap.offsetHeight + 84),
+      : timelineSpace() + Math.max(70, minimap.hidden ? 0 : minimap.offsetHeight + 84),
   };
 }
 
@@ -203,11 +213,13 @@ function sizePanels() {
   slidePanel($('lpanel'), !S.mobile && S.lp, -1);
   slidePanel($('side'), S.mobile || S.rp, 1);
   $('drawer').classList.toggle('closed', !S.mobile && !S.cons);
+  $('tline').hidden = !S.tl || S.mobile || S.bare || S.cons || !!S.play;
+  css.setProperty('--tl', `${timelineSpace()}px`);
 }
 
 /** Show on the buttons what is open and which tool is in use. */
 function showPressed() {
-  const pressed = { bInsp: S.rp, bLayers: S.lp, bCons: S.cons, tSel: S.tool === 'select', tHand: S.tool === 'hand' };
+  const pressed = { bInsp: S.rp, bLayers: S.lp, bCons: S.cons, bTime: !!S.tl, tSel: S.tool === 'select', tHand: S.tool === 'hand' };
   Object.entries(pressed).forEach(([id, on]) => $(id).setAttribute('aria-pressed', on));
   $('board').dataset.tool = S.tool;
   $('bWheel').setAttribute('aria-checked', S.wheelZoom);

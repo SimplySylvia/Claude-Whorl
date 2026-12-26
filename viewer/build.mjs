@@ -34,7 +34,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...parts) => path.join(here, ...parts);
 
 /** The style sheets, in order. A later one overrides an earlier one, as in the demo. */
-const STYLES = ['base', 'shell', 'views', 'phone', 'map', 'drawing', 'controls', 'motion'];
+const STYLES = ['base', 'shell', 'views', 'phone', 'map', 'drawing', 'controls', 'timeline', 'motion'];
 
 /**
  * Turn the design system's tokens into CSS.

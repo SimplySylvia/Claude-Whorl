@@ -11,7 +11,7 @@ from ..rules.run import check
 from ..rules.settings import PLACE, read_settings
 from ..store.update import update
 from ..system.places import key_of, read_places
-from .changes import Taken, change
+from .changes import EMPTY, Taken, change
 from .commits import code_of, commits_back, compare
 from .copy import check_out, hidden_copy
 from .kept import Kept
@@ -54,6 +54,8 @@ def fill(root, most=MOST):
         listed, start = commits_back(root, most)
         walk = _Walk(root, kept, later)
         stops = [walk.stop(commit) for commit in listed]
+        if stops:
+            walk.start(stops[0])
         for at in range(1, len(stops)):
             newer, older = stops[at - 1], stops[at]
             known = kept.step(older["id"], newer["id"])
@@ -68,8 +70,6 @@ def fill(root, most=MOST):
             if not older.get("same"):
                 kept.write_stops(stops[: at + 1], "filling")
                 yield at + 1, len(stops), "filling"
-        if stops and "open" not in stops[0]:
-            walk.count(stops[0])
         start = start or "more"
         kept.write_stops(stops, start)
         kept.tidy()
@@ -157,17 +157,23 @@ class _Walk:
         self.kept.write_step(older, change(before, after))
         return True
 
-    def count(self, stop):
+    def start(self, newest):
         """
-        Count the findings of a commit that no step needed the map of.
+        Keep the whole map of the newest commit, unless the one that is kept is the same.
 
         Parameters
         ----------
-        stop : dict
-            The commit, which gets its ``open``.
+        newest : dict
+            The commit, from `stop`. It gets its ``open``.
         """
-        made = self._make(stop["id"])
-        stop["open"] = _levels(made.findings.values()) if made else {}
+        whole = self.kept.stops.get(self.kept.whole)
+        if whole and self._code(whole["id"]) == self._code(newest["id"]):
+            newest["open"] = whole["open"]
+            return
+        self.map = self._make(newest["id"])
+        newest["open"] = _levels(self.map.findings.values()) if self.map else {}
+        if self.map:
+            self.kept.write_whole(newest["id"], change(EMPTY, self.map))
 
     def _code(self, commit):
         """

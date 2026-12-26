@@ -3,7 +3,7 @@
 import { app } from './core/dom.js';
 import { S } from './core/state.js';
 import { APP, G, START, TOP } from './data/index.js';
-import { place } from './input/history.js';
+import { place, readAddress } from './input/history.js';
 import { segHits } from './layout/geometry.js';
 import { BOX_H, BOX_W } from './layout/sizes.js';
 import { applyView, busy, fit, fitView, putFitView, putView, view } from './map/camera.js';
@@ -40,7 +40,7 @@ let seen = false;
 export function openFirstPicture() {
   resizing.observe(app);
   S.diff = !!APP.branch;
-  const start = place(location.hash.slice(1)) ?? place(START) ?? (G.system ? null : { g: TOP });
+  const start = place(readAddress()[0]) ?? place(START) ?? (G.system ? null : { g: TOP });
   if (start) {
     S.cur = start.g;
     S.trail = defaultTrail(start.g);

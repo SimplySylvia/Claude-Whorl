@@ -1,8 +1,8 @@
 /** Questions about findings: how severe, whether open, and which boxes they touch. */
 
 import { S, STATUS } from '../core/state.js';
-import { F, G, MARKS, RULES } from '../data/index.js';
-import { forgetPictures, graphsUnder, kids, parentsOf } from './graph.js';
+import { F, MARKS, RULES } from '../data/index.js';
+import { graphsUnder, indexPictures, kids } from './graph.js';
 
 /**
  * Look up where a finding stands.
@@ -213,7 +213,5 @@ export function findingText(f) {
 export function indexModel(before = []) {
   const was = Object.fromEntries(before.map(f => [f.id, f.status]));
   for (const f of F) if (f.status !== was[f.id]) STATUS[f.id] = f.status;
-  forgetPictures();
-  for (const [id, gr] of Object.entries(G))
-    for (const n of gr.nodes) for (const c of kids(n)) (parentsOf[c] = parentsOf[c] || []).push({ g: id, n: n.id });
+  indexPictures();
 }

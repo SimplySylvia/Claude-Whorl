@@ -2,8 +2,8 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { applyChange } from '../../viewer/src/data/apply.js';
-import { load } from '../../viewer/src/data/load.js';
+import { applyChange, takeApart } from '../../viewer/src/data/apply.js';
+import { load, loadFrom } from '../../viewer/src/data/load.js';
 import { keepPlaces } from '../../viewer/src/layout/keep.js';
 import { compare } from '../../viewer/src/model/changes.js';
 
@@ -112,7 +112,12 @@ test('adding a change gives the next map', () => {
     rest, order: graphs.map(g => g.id), files: ['a.ts'], sources,
     pictures: ['file', 'fn-c'].map(id => ({ graph: graphs.find(g => g.id === id), nodes: nodes.filter(n => n.id.startsWith(`${id}#`)), edges: [] })),
   };
-  assert.deepEqual(applyChange(BEFORE, change), after);
+  const before = takeApart(BEFORE),
+    next = applyChange(before, change);
+  assert.deepEqual([next, [...next.pictures.keys()]], [takeApart(after), graphs.map(g => g.id)]);
+  const none = { rules: {}, findings: [] },
+    tables = loadFrom(next, none, [{ map: before, tables: load(BEFORE, none) }]);
+  assert.deepEqual([tables, Object.keys(tables.G)], [load(after, none), graphs.map(g => g.id)]);
 });
 
 test('boxes keep their places, and a new one takes the nearest that is free', () => {

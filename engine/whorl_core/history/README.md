@@ -14,6 +14,7 @@
 | Script | What it holds |
 | --- | --- |
 | `stops.js` | Every commit, the newest first: its title, its size, and how many findings came and went with it |
+| `whole.js` | The whole map of the newest commit, packed in the same way. A page starts from it when its own map also has edits that aren't committed |
 | `<commit>.js` | How to turn the map of the next newer commit into the map of this one, packed with zlib |
 
 A page opened from disk may only read scripts that sit near it, so these are scripts too. Going back one commit reads one of them. A

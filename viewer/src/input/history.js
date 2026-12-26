@@ -4,9 +4,22 @@ import { S } from '../core/state.js';
 import { F, G } from '../data/index.js';
 import { setGraph, up } from '../map/navigate.js';
 
+/**
+ * Read the page's address.
+ *
+ * Returns
+ * -------
+ * Array<string>
+ *     The picture, and the start of a commit's hash or an empty text.
+ */
+export function readAddress() {
+  const [, id, commit = ''] = location.hash.match(/^#?(.*?)(?:@([0-9a-f]{7,40}))?$/);
+  return [id, commit];
+}
+
 /** Show the picture the address names, going up when it is the one above. */
 const onAddressChange = () => {
-  const id = location.hash.slice(1);
+  const [id] = readAddress();
   if (!G[id] || id === S.cur) return;
   const i = S.trail.indexOf(id);
   if (i >= 0 && i === S.trail.length - 2) up();
@@ -36,8 +49,9 @@ export function place(id) {
   return G[g]?.nodes.some(m => m.id === n) ? { g, n } : null;
 }
 
-/** Listen for changes of the address. */
+/** Note the address the page was opened with, and listen for changes of it. */
 export function initHistory() {
+  S.address = readAddress();
   addEventListener('popstate', onAddressChange);
   addEventListener('hashchange', onAddressChange);
 }

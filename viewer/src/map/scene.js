@@ -20,7 +20,7 @@ import { backWires, cycles, graphOf, kids } from '../model/graph.js';
  *
  * `picked` is the chosen finding, `lit` the boxes it touches here, and `stepBox` the box of the chosen step. `through`
  * is every way through the selected box. `fresh` holds the boxes with a finding that isn't on main. `touched` says which
- * boxes the last commit made `new` or `changed`, and `addedWires` which wires it added. `boxSeverity` and
+ * boxes the commit made `new` or `changed`, and `addedWires` which wires it added. `boxSeverity` and
  * `wireSeverity` say what colour a finding gives each box and wire.
  */
 export function readScene() {
@@ -36,7 +36,7 @@ export function readScene() {
   if (S.diff) F.filter(x => x.isNew && isOpen(x)).forEach(x => boxesIn(x, S.cur)?.forEach(n => fresh.add(n)));
   S._hide = hidden;
   S._bl = S.diff ? new Set(BLAST[S.cur] || []) : new Set();
-  const [stop] = S.lit ? S.stops : [];
+  const stop = S.lit ? (S.past ?? { stop: S.stops[0] }).stop : null;
   return {
     gr,
     picked,

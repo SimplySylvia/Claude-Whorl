@@ -79,6 +79,15 @@ path/to/Claude-Whorl/engine/whorl watch
 Each time you commit, the page shows the new map by itself, lights what is new or changed, and leaves the other boxes where they were. Its
 Changes tab lists the functions and findings. As a plugin, Whorl does this without `watch` for the commits Claude makes.
 
+To look back, map the commits before the newest one, and press `L` on the page for the timeline:
+
+```bash
+path/to/Claude-Whorl/engine/whorl history
+```
+
+Pick a commit and the whole map is as it was then, with every box that still exists where it is today. `,` and `.` step from
+commit to commit, and "Back to now" returns to today's map.
+
 `engine/whorl check path/to/repo` lists the problems in the terminal instead:
 
 ```

@@ -155,8 +155,17 @@ def test_only_what_is_missing_is_made(git, commit):
     git("commit", "--quiet", "--amend", "--message", "three again")
     made, stops, _ = filled(git.root)
     assert (made, [stop["title"] for stop in stops]) == (1, ["three again", "two", "one"])
-    assert {file.stem for file in (git.root / ".whorl/history").glob("*.js")} == {"stops", *(stop["id"] for stop in stops[1:])}
+    assert {file.stem for file in (git.root / ".whorl/history").glob("*.js")} == {"stops", "whole", *(stop["id"] for stop in stops[1:])}
     check_all(git, stops)
+
+
+def test_the_newest_map_is_there_whole(git, commit):
+    commit("one", {"a.ts": ADD})
+    commit("two", {"b.ts": LOOP})
+    commit("words", {"README.md": "Words."})
+    filled(git.root)
+    empty = {"rest": {}, "pictures": {}, "findings": {}, "files": {}}
+    assert json.dumps(apply(empty, read_change(git.root, "whole"))) == json.dumps(mapped(git.root))
 
 
 def test_a_walk_that_was_stopped_goes_on(git, commit):

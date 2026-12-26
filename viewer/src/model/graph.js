@@ -2,6 +2,7 @@
 
 import { G, LAYERS } from '../data/index.js';
 import { layoutGraph } from '../layout/index.js';
+import { openersOf } from './openers.js';
 
 /**
  * Get a picture with its boxes placed and its wires routed.
@@ -71,15 +72,16 @@ export const kids = n => n.flows || (n.child ? [n.child] : []);
  */
 export const openings = n => (['flow', 'queue', 'emit'].includes(n.kind) || kids(n).some(id => G[id]?.name) ? kids(n) : kids(n).slice(0, 1));
 
-/** The boxes that open each picture, as `{ g, n }` by the picture's id. `indexModel` fills it. */
-export const parentsOf = {};
+/** The boxes that open each picture, as `{ g, n }` by the picture's id. `indexPictures` fills it. */
+export let parentsOf = {};
 
 /** What `graphsUnder` has worked out so far. */
-const underCache = {};
+let underCache = {};
 
-/** Empty both, for a map that is about to take this one's place. */
-export function forgetPictures() {
-  for (const found of [parentsOf, underCache]) for (const id of Object.keys(found)) delete found[id];
+/** Work out what opens what on the map that the page has now. */
+export function indexPictures() {
+  parentsOf = openersOf(G);
+  underCache = {};
 }
 
 /**

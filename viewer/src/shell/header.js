@@ -16,6 +16,7 @@ import { drawHeatKey, drawModuleKey } from './lens-keys.js';
 import { drawMinimap } from './minimap.js';
 import { placeSelectionBar } from './selection-bar.js';
 import { drawTabs } from './tabs.js';
+import { pastNote } from './timeline.js';
 
 /** How many of the pictures that lead here are named. Hundreds of flows may run the same function. */
 const MOST_SHARED = 6;
@@ -44,6 +45,7 @@ export function refresh() {
   drawBranch();
   $('vsegc').innerHTML =
     viewTabs() +
+    pastNote() +
     `<span class="cap">${gr.lens ? '' : `layer ${gr.layer + 1} of 4 · `}${layerName(gr).toLowerCase()} · ${gr.nodes.length} box${gr.nodes.length === 1 ? '' : 'es'}</span>`;
   drawMinimap();
   drawLegend();

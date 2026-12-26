@@ -25,6 +25,8 @@ export function showShortcuts() {
     ['F', 'Findings only'],
     ['T', 'Health heat map'],
     ['1 2 3 4', 'Views: Logic, Runtime, Data, States'],
+    ['L', 'Timeline'],
+    [', .', 'Older or newer commit'],
     ['P', 'Play through (Space pauses, ← → step)'],
     ['[ ]', 'Previous or next finding'],
     [MODK + '\\', 'Hide the interface'],

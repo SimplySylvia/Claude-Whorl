@@ -31,7 +31,7 @@ def read_change(root, commit):
     root : pathlib.Path
         The top of the repo.
     commit : str
-        Its hash.
+        Its hash. ``whole`` gives the change from a map with nothing on it to the newest one.
 
     Returns
     -------
@@ -39,7 +39,7 @@ def read_change(root, commit):
         The change.
     """
     text = (root / ".whorl" / "history" / f"{commit}.js").read_text("utf-8")
-    return json.loads(zlib.decompress(base64.b64decode(text.partition("]=")[2].strip('";\n'))))
+    return json.loads(zlib.decompress(base64.b64decode(text.partition('="')[2].strip('";\n'))))
 
 
 def apply(taken, change):
