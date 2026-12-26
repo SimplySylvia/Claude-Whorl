@@ -291,7 +291,7 @@ whorl/
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
 │   │   ├── runtime/           #   what the app did while it ran, added up from traces
-│   │   ├── platform/          #   what the app is deployed on, from its Terraform files
+│   │   ├── platform/          #   what the app is deployed on, from Terraform, Kubernetes, Cloud Run and Compose files
 │   │   ├── history/           #   the maps of past commits, as what each one changed
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
 │   │   └── …                  #   state joins them later
@@ -608,7 +608,7 @@ MVP gate, on top of the phase gates:
 
 Goal: a layer above System that shows where everything runs, on AWS or Google Cloud, read from files in the repo.
 
-1. Readers for Terraform and OpenTofu, Docker Compose, Kubernetes YAML and Cloud Run `service.yaml`, one per PR, each giving the same `platform` nodes and edges. A module kept outside the repo shows as one closed box. Terraform and OpenTofu are built, in `engine/whorl_core/platform/`; `whorl platform` lists what they deploy. The files are read and never run, so what is given only at run time isn't known. The same platform in several environments counts once, as production.
+1. Readers for Terraform and OpenTofu, Docker Compose, Kubernetes YAML and Cloud Run `service.yaml`, one per PR, each giving the same `platform` nodes and edges. A module kept outside the repo shows as one closed box. All built, in `engine/whorl_core/platform/`; `whorl platform` lists what they deploy. The files are read and never run, so what is given only at run time isn't known. The same platform in several environments counts once, as production.
 2. Resource maps for AWS and Google Cloud: which resource types are services, workers, stores, queues, schedules, secrets (names only) and ways in and out. Built, in `aws.py`, `google.py` and `registry.py` there. A module from a registry is told by its address.
 3. Join each System-layer service to its resource by image name, folder or port; let a person point out a missing match once, in `.whorl/overrides.json`.
 4. Platform layer in the viewer: network and account frames, the fifth step in the layer stepper, zoom from a resource to its service.

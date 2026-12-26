@@ -8,6 +8,13 @@ BY_TYPE = {
     "google_cloud_run_v2_service": ("template", "containers"),
     "google_cloud_run_service": ("template", "spec", "containers"),
     "google_cloud_run_v2_job": ("template", "template", "containers"),
+    **{
+        f"kubernetes_{name}{version}": ("spec", "template", "spec", "container")
+        for name in ("deployment", "stateful_set", "daemonset", "daemon_set", "job")
+        for version in ("", "_v1")
+    },
+    "kubernetes_cron_job": ("spec", "job_template", "spec", "template", "spec", "container"),
+    "kubernetes_cron_job_v1": ("spec", "job_template", "spec", "template", "spec", "container"),
 }
 """The way to the containers in the settings of each type."""
 
@@ -49,6 +56,8 @@ class Container(NamedTuple):
         What is run instead of the image's own command. None for that one.
     whole : bool
         Whether `settings` has all of them. False when a part of the list isn't known.
+    built : str
+        The Dockerfile it is built from, when these files name it.
     """
 
     name: str
@@ -57,6 +66,7 @@ class Container(NamedTuple):
     settings: tuple
     command: object
     whole: bool
+    built: str = ""
 
 
 def containers_of(type_, config):
@@ -188,12 +198,12 @@ def _from_ecs(one):
 
 def _from_run(block):
     """
-    Read a container of Cloud Run.
+    Read a container of Cloud Run, or of Kubernetes as Terraform writes it.
 
     Parameters
     ----------
     block : values.Config
-        The ``containers`` block.
+        The ``containers`` or ``container`` block.
 
     Returns
     -------
@@ -207,7 +217,7 @@ def _from_run(block):
             settings.append(Setting(item["name"], source if source else item.get("value"), bool(source)))
         else:
             whole = False
-    ports = _ports(*(port.get("container_port") for port in block.get("ports") or ()))
+    ports = _ports(*(port.get("container_port") for port in block.get("ports") or block.get("port") or ()))
     name = block.get("name")
     return Container(
         name if isinstance(name, str) else "",

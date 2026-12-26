@@ -6,11 +6,13 @@ from typing import NamedTuple
 from .aws import AWS
 from .containers import containers_of
 from .google import GOOGLE, LEADS
+from .images import sort_of_image
+from .objects import KUBERNETES
 from .registry import sort_of_module
 from .sorts import EDGES, RUNS, WORK, Sort
 from .values import Config, Text, Unknown, known_words, refs, spell
 
-CLOUDS = {"aws": AWS, "google": GOOGLE}
+CLOUDS = {"aws": AWS, "google": GOOGLE, "kubernetes": KUBERNETES, "helm": KUBERNETES}
 """What is known about each cloud, by how its types begin."""
 
 COMMON = re.compile(r"this|main|default|self|service|app|server|primary|instance|cluster|bucket|db|database|\d+")
@@ -163,7 +165,10 @@ def _sort_of(resource):
     if cloud is None:
         return NOTHING
     if resource.type in cloud.types:
-        return cloud.types[resource.type]
+        sort = cloud.types[resource.type]
+        boxes = containers_of(resource.type, resource.config) if cloud is KUBERNETES and sort.sort == "service" else ()
+        known = sort_of_image(say(boxes[0].image)) if boxes else None
+        return known._replace(facts=sort.facts, name=sort.name) if known else sort
     return NOTHING if resource.type.startswith(LEADS) or not resource.type.startswith(cloud.aside) else Sort("")
 
 
@@ -183,7 +188,7 @@ def _leads(resources, sorts):
     dict of str to list of tuple of (str, str)
         For each address, the addresses of those that traffic, work or a right goes on to, and the setting that says so.
     """
-    copies, found, by_address = {}, {}, {one.address: one for one in resources}
+    copies, by_address, found = {}, {one.address: one for one in resources}, _chosen(resources)
     for one in resources:
         copies.setdefault(_plain(one.address), []).append(one.address)
     for one in resources:
@@ -203,6 +208,31 @@ def _leads(resources, sorts):
                     found.setdefault(other if back else one.address, []).append((one.address if back else other, key))
                     if back and one.type.endswith("secret_version"):  # it stands for the secret, and holds what the secret says
                         found.setdefault(one.address, []).append((other, key))
+    return found
+
+
+def _chosen(resources):
+    """
+    List what each service of Kubernetes sends its traffic to, which it chooses by labels.
+
+    Parameters
+    ----------
+    resources : list of modules.Resource
+        Everything that is deployed.
+
+    Returns
+    -------
+    dict of str to list of tuple of (str, str)
+        In the form of `_leads`.
+    """
+    found = {}
+    for one in resources:
+        wanted = get(one.config, "spec.0.selector") if one.type.startswith("kubernetes_service") else None
+        if isinstance(wanted, dict) and wanted:
+            for other in resources:
+                labels = get(other.config, "spec.0.template.0.metadata.0.labels")
+                if isinstance(labels, dict) and all(labels.get(name) == value for name, value in wanted.items()):
+                    found.setdefault(one.address, []).append((other.address, "selector"))
     return found
 
 
@@ -314,7 +344,7 @@ def _part(resource, sort, leads, by_address):
         by_address[other] for other, _ in leads.get(resource.address, ()) if by_address[other].type == "aws_ecs_task_definition"
     ]
     inside = behind[0].config if behind and resource.type == "aws_ecs_service" else config
-    containers = containers_of(resource.type, inside) if sort.sort in RUNS else ()
+    containers = containers_of(resource.type, inside) if sort.sort in RUNS or resource.type.startswith("kubernetes_") else ()
     network = _network(config)
     name = _name(resource, sort)
     return Part(

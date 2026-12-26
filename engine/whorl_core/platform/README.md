@@ -12,7 +12,13 @@
 | [`google.py`](google.py) | The same for Google Cloud |
 | [`registry.py`](registry.py) | What a module makes whose files aren't in the repo, by its address |
 | [`containers.py`](containers.py) | What runs on a part: its image, ports and settings |
+| [`objects.py`](objects.py) | Which Kubernetes objects have a box when Terraform makes them |
 | [`parts.py`](parts.py) | Turns resources into parts, and follows what leads where to join them |
+| [`yaml_text.py`](yaml_text.py) | Reads YAML into settings that know their lines |
+| [`images.py`](images.py) | What an image is that many apps use, such as `postgres` |
+| [`hosts.py`](hosts.py) | Joins parts by the host names in their settings |
+| [`compose.py`](compose.py) | Reads Docker Compose files, with those they include, extend or override |
+| [`kubernetes.py`](kubernetes.py) | Reads Kubernetes objects from YAML, and Cloud Run's services and jobs |
 | [`find.py`](find.py) | Finds each platform in a repo, one for all its environments |
 
 **It only reads files.** It never opens Terraform's state, `.tfvars` or `.env` files, never signs in to a cloud, and never runs Terraform. Of
@@ -27,4 +33,11 @@ own, such as a listener, a role or a target group. It never passes a network, a 
 is joined by those. There are three sorts: `sends` (the platform hands traffic or work on), `uses` (a part is told of another) and `may use`
 (it only has the right to).
 
-**What isn't seen:** values given only when Terraform is run, what a module kept elsewhere makes inside, and Terraform written as JSON.
+**In Docker Compose and Kubernetes** a part is asked by its name, so an address such as `redis://cache:6379` in the settings of one leads to
+the other. In Kubernetes the name is that of a Service, which chooses its parts by their labels. A folder called `k8s`, `kubernetes`,
+`manifests` or `deploy` is one platform, with all folders in it.
+
+**Which counts.** Files for a cloud come before Docker Compose, which is often for work on one's own computer. A second Compose file that
+only says how to build the same services is part of the first.
+
+**What isn't seen:** Helm's own templates, Kustomize's changes for one environment, values given only when Terraform is run, what a module kept elsewhere makes inside, and Terraform written as JSON.
