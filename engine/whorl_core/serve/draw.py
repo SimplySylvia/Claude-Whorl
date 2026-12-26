@@ -1,13 +1,14 @@
 """``draw``: what a branch changes, as a picture for its pull request."""
 
 from ..draw.ask import CantDraw, Wanted, answer
+from ..draw.proof import PROOF
 from ..packages import PackagesMissing
 from ..rules.settings import BadSettings
 from ..source.files import NotARepo
 from .tool import CantAnswer, Tool
 
 
-def draw(map, compare, target="", form="", **titles):
+def draw(map, compare, target="", form="", proof=None, **titles):
     """
     Draw what changed, or list it.
 
@@ -21,6 +22,8 @@ def draw(map, compare, target="", form="", **titles):
         What to draw.
     form : str, optional
         ``png`` or ``mermaid``.
+    proof : dict, optional
+        What else is known, as `draw.proof.PROOF` has it.
     **titles : str
         Claude's words above the picture: ``title``, ``before`` and ``after``.
 
@@ -30,7 +33,7 @@ def draw(map, compare, target="", form="", **titles):
         As `draw.ask.answer` gives it.
     """
     try:
-        return answer(map.root, compare, Wanted(target, form, "", titles), map.tell)
+        return answer(map.root, compare, Wanted(target, form, "", titles, proof), map.tell)
     except (CantDraw, NotARepo, BadSettings, PackagesMissing, OSError) as e:
         raise CantAnswer(str(e)) from e
 
@@ -49,6 +52,7 @@ TOOL = Tool(
         "title": {"type": "string", "description": "What the picture shows, in at most ten plain words"},
         "before": {"type": "string", "description": "What the half for before shows, in a few plain words"},
         "after": {"type": "string", "description": "What the half for after shows, in a few plain words"},
+        "proof": PROOF,
     },
     needs=("compare",),
     answer=draw,

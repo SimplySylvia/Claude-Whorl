@@ -4,6 +4,7 @@ import json
 from html import escape
 from pathlib import Path
 
+from .columns import WIDE, draw_columns
 from .places import cut_down, places
 from .text import plain, width, wrap
 from .wires import Box, route
@@ -156,7 +157,7 @@ def _towards(at, to, far):
     return at[0] + (to[0] - at[0]) * part, at[1] + (to[1] - at[1]) * part
 
 
-def draw(both, titles, foot):
+def draw(both, titles, foot, proof=()):
     """
     Draw a picture before and after a change, or only after it when nothing went away.
 
@@ -168,6 +169,8 @@ def draw(both, titles, foot):
         The words above it: ``title``, ``before`` and ``after``.
     foot : str
         The words at the bottom right: the file and the two commits.
+    proof : list of proof.Column, optional
+        What goes below the picture. Nothing by default.
 
     Returns
     -------
@@ -183,6 +186,7 @@ def draw(both, titles, foot):
     half = max(inner, LEAST)
     sides = both.sides
     beside = len(sides) == 2 and 2 * half + 1 <= SIDE_BY_SIDE
+    half = max(half, WIDE) if proof and not beside else half
     canvas, whole = Canvas(), 2 * half + 1 if beside else half
     title = wrap(titles["title"], 18, whole - 48, "600")
     heads = {side: wrap(titles[side], 14, half - 48) for side in sides}
@@ -191,7 +195,8 @@ def draw(both, titles, foot):
     bodies = {side: sum(tall.values()) + (len(tall) - 1) * SPACE + 2 * EDGE for side, tall in rows.items()}
     legend = LEGEND if len(sides) == 2 else {"after": "new"}
     lines = _foot_lines(whole, foot, left_out(both, names), legend)
-    whole_height = top + (head + bodies["after"] if beside else len(sides) * head + sum(bodies.values())) + 48 + 20 * len(lines)
+    below = top + (head + bodies["after"] if beside else len(sides) * head + sum(bodies.values()))
+    whole_height = below + draw_columns(None, proof, below, whole) + 48 + 20 * len(lines)
     canvas.rect(Box(0, 0, whole, whole_height), "surface-0")
     for number, line in enumerate(title):
         canvas.text(24, 36 + 24 * number, line, 18, "text-primary", "600")
@@ -205,6 +210,7 @@ def draw(both, titles, foot):
         canvas.rect(Box(x, y, half, 1), "border-strong")
     if beside:
         canvas.rect(Box(half, top, 1, head + bodies["after"]), "border-strong")
+    draw_columns(canvas, proof, below, whole)
     _foot(canvas, (whole, whole_height), foot, lines, legend)
     return canvas.whole(whole, whole_height)
 

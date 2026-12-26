@@ -1,8 +1,12 @@
 """``whorl draw``: draw what a change does to a function, a loop, a path or who talks to whom, for a pull request."""
 
+import json
 import sqlite3
+from pathlib import Path
 
 from ..draw.ask import CantDraw, Wanted, answer
+from ..draw.proof import PROOF
+from ..mapfile.schema import errors
 from ..packages import PackagesMissing
 from ..rules.settings import BadSettings
 from ..source.files import NotARepo, repo_root
@@ -30,6 +34,7 @@ def add_command(commands):
     parser.add_argument("--title", help="what the picture shows, in a few words")
     parser.add_argument("--before", help="what the first half shows")
     parser.add_argument("--after", help="what the second half shows")
+    parser.add_argument("--proof", metavar="FILE", help="add what was measured, checked and expected, from a JSON file (engine/whorl_core/draw/README.md)")
     parser.set_defaults(run=run)
 
 
@@ -50,8 +55,37 @@ def run(args):
     form = "png" if args.png is not None else "mermaid" if args.mermaid else ""
     titles = {"title": args.title, "before": args.before, "after": args.after}
     try:
-        print(answer(repo_root("."), args.compare, Wanted(args.target or "", form, args.png or "", titles), tell))
+        proof = _read_proof(args.proof) if args.proof else None
+        print(answer(repo_root("."), args.compare, Wanted(args.target or "", form, args.png or "", titles, proof), tell))
     except (CantDraw, NotARepo, BadSettings, PackagesMissing, OSError, sqlite3.Error) as e:
         tell(e)
         return 1
     return 0
+
+
+def _read_proof(file):
+    """
+    Read what is known about the change.
+
+    Parameters
+    ----------
+    file : str
+        A JSON file.
+
+    Returns
+    -------
+    dict
+        As `draw.proof.PROOF` has it.
+
+    Raises
+    ------
+    CantDraw
+        When it isn't that.
+    """
+    try:
+        told = json.loads(Path(file).read_text(encoding="utf-8"))
+    except ValueError as e:
+        raise CantDraw(f"{file} isn't JSON: {e}") from e
+    for where, what in errors(told, PROOF):
+        raise CantDraw(f"{file}: {where or 'it'} {what}")
+    return told

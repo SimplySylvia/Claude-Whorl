@@ -30,6 +30,12 @@ half. Never draw a diagram of your own in its place, and never change a box, a w
 
    Say only what the picture or the diff shows. The first line of the answer is the file, and the last is its alt text.
 
+   **For a fix of something slow or broken,** also give `proof`, which adds three columns below the picture:
+   - `private`: true only when `gh repo view --json visibility -q .visibility` says `PRIVATE` or `INTERNAL`. Then Whorl adds what
+     production shows. Never write production's numbers anywhere else in the description of a public repo.
+   - `checked`: what you ran in this session on the code before and after, and what came out. If you ran nothing, leave it out.
+   - `expected`: your estimate, and what it follows from. Leave it out when you have no grounds for one.
+
 6. **Put it in the description,** right after the summary, between two marks that let you find it again:
 
    ```markdown
@@ -46,7 +52,7 @@ half. Never draw a diagram of your own in its place, and never change a box, a w
 
    `gh pr create` takes the same two options. In the alt text, write `(` and `)` for square brackets. Never commit the picture.
 
-7. **If the upload isn't possible,** ask `draw` again with `form: mermaid`, put the block between the marks instead of the image, and
+7. **If the upload isn't possible,** ask `draw` again with `form: mermaid`, put the block and the lines below it, all but the last, between the marks instead of the image, and
    tell the user why. That is so when `gh` is older than 2.99.0 and doesn't know `--attach`, when it isn't signed in with an account
    that can write to the repo, and on GitHub Enterprise Server. If you can't edit the pull request at all, give the user the file.
 
