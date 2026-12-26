@@ -47,9 +47,41 @@ def measure(folder, db, graph, budgets):
     -----
     It isn't put in graph.json: that file depends on the commit alone, so that the same commit gives the same bytes.
     """
+    said = numbers_for(folder, db, graph, budgets)
+    if not said:
+        return
+    if "unmatched" in said:
+        _log_unmatched(folder, said.pop("unmatched"))
+    own = make_own_folder(folder) / "runtime"
+    half = own / f"measured.{os.getpid()}"
+    half.write_text(json.dumps(said), encoding="utf-8")
+    half.replace(own / "measured.json")
+
+
+def numbers_for(folder, db, graph, budgets):
+    """
+    Work out what production says about each box, and keep nothing.
+
+    Parameters
+    ----------
+    folder : pathlib.Path
+        The repo's ``.whorl`` folder.
+    db : sqlite3.Connection
+        The store of the map, which can be an older one.
+    graph : dict
+        The map.
+    budgets : list of budgets.Budget
+        How long each request and job may take.
+
+    Returns
+    -------
+    dict or None
+        The ``runtime`` of graph.json's schema, with the ``graph_rev`` it is for, its ``sources``, and what `measured` says about
+        it. ``unmatched`` has the things of the traces that are nowhere on the map. None when there are no numbers.
+    """
     has_traces, answer = (folder / "runtime" / "numbers.db").exists(), kept(folder)
     if not has_traces and not answer:
-        return
+        return None
     calls, boxes = Calls(db, graph["sources"]), Boxes(graph)
     shown, about = (_traced(folder, db, graph, budgets, calls, boxes) if has_traces else None) or (None, {})
     sources = [about.pop("source")] if about else []
@@ -58,12 +90,7 @@ def measure(folder, db, graph, budgets):
         since = f"since {answer['since'][:10]}" if answer["since"] else "all it has"
         shown = {**(shown or {"source": "PostgreSQL", "window": since}), **tables}
         sources.append(_database(answer, tables, about["away"]))
-    if not shown:
-        return
-    own = make_own_folder(folder) / "runtime"
-    half = own / f"measured.{os.getpid()}"
-    half.write_text(json.dumps({"graph_rev": graph["graph_rev"], **about, "sources": sources, "runtime": shown}), encoding="utf-8")
-    half.replace(own / "measured.json")
+    return {"graph_rev": graph["graph_rev"], **about, "sources": sources, "runtime": shown} if shown else None
 
 
 def _traced(folder, db, graph, budgets, calls, boxes):
@@ -121,8 +148,8 @@ def _traced(folder, db, graph, budgets, calls, boxes):
         "missed": _missed(titles, took, limits),
         "unused": [one.name for one in budgets if not any(one.fits(entry) for entry in found)],
         "source": _source(covered[1], share),
+        "unmatched": [one for one in things if one not in placed],
     }
-    _log_unmatched(folder, [one for one in things if one not in placed])
     return shown, about
 
 

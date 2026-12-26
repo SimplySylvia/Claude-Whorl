@@ -12,6 +12,7 @@ from .maps import two_maps
 from .mermaid import mermaid
 from .places import cut_down
 from .png import png
+from .proof import columns_of, in_words
 from .svg import draw
 from .words import alt_text, losses, subtitle, title_of
 from .worth import sort
@@ -38,12 +39,15 @@ class Wanted(NamedTuple):
         Where the PNG goes. Empty for the ``.whorl`` folder.
     titles : dict of str to str
         The words above it: ``title``, ``before`` and ``after``. The script has its own for those that are missing or empty.
+    proof : dict or None
+        What else is known about the change, as `proof.PROOF` has it. None for a picture without the three columns.
     """
 
     target: str = ""
     form: str = ""
     file: str = ""
     titles: dict = MappingProxyType({})
+    proof: dict = None
 
 
 def answer(root, ref, wanted, tell=lambda message: None):
@@ -71,7 +75,7 @@ def answer(root, ref, wanted, tell=lambda message: None):
     CantDraw
         When there is nothing to draw, or it isn't clear what is meant.
     """
-    maps = two_maps(root, ref)
+    maps = two_maps(root, ref, bool(wanted.proof and wanted.proof.get("private")))
     first = [f"Say this first: {line}" for line in losses(maps.lost)]
     if not wanted.target:
         return "\n".join([*first, *_listed(maps)])
@@ -85,10 +89,11 @@ def answer(root, ref, wanted, tell=lambda message: None):
         raise CantDraw(f"{title_of(both)} looks the same since {maps.base[:7]}.")
     titles = {side: wanted.titles.get(side) or subtitle(both, maps, side) for side in ("before", "after")}
     titles["title"] = wanted.titles.get("title") or title_of(both)
+    proof = columns_of(both, maps.numbers, wanted.proof) if wanted.proof else []
     drawn = []
     if wanted.form == "png":
         foot = " · ".join(filter(None, (both.place[0], f"{maps.base[:7]} to {maps.head[:7]}")))
-        image = png(draw(both, titles, foot), tell)
+        image = png(draw(both, titles, foot, proof), tell)
         if not wanted.file:
             make_own_folder(root / ".whorl")
         file = Path(wanted.file or root / ".whorl" / "diagrams" / f"{found[0]}.png")
@@ -97,7 +102,9 @@ def answer(root, ref, wanted, tell=lambda message: None):
         drawn = [str(file)]
     elif wanted.form == "mermaid":
         drawn = ["```mermaid", mermaid(both, titles), "```"]
-    return "\n".join([*first, *drawn, alt_text(both, cut_down(both), titles)])
+        drawn += [f"- **{title}:** {said}" for title, said in in_words(proof)]
+    alt = [alt_text(both, cut_down(both), titles), *(f"{title}: {said}" for title, said in in_words(proof))]
+    return "\n".join([*first, *drawn, " ".join(alt)])
 
 
 def named(taken, target):

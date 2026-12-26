@@ -9,6 +9,8 @@
 | [`wires.py`](wires.py) | Finds the way of each wire between the boxes |
 | [`worth.py`](worth.py) | Says which changes are worth a picture, and why |
 | [`words.py`](words.py) | The titles, and the text for those who can't see the picture |
+| [`proof.py`](proof.py) | What is known besides the code: measured in production, checked on the branch, and expected |
+| [`columns.py`](columns.py) | Draws those three below the picture |
 | [`text.py`](text.py) | Measures words and breaks them into lines |
 | [`svg.py`](svg.py) | Writes the picture as an SVG |
 | [`png.py`](png.py) | Turns the SVG into a PNG, without a browser |
@@ -36,6 +38,15 @@ in 1120 pixels, the second goes below the first, since GitHub makes a wide pictu
 function's picture a box is a call, and only its name counts. In a loop's picture the code behind it counts too.
 
 **A name is never cut off.** It goes on in the next line, at a dot or where a new word begins. Only a long piece of code ends in "…".
+
+**Three columns never mix.** Only this script fills "Measured in production", from the numbers in `.whorl/runtime` matched to the code before
+the change, and only when it is told that the repo is private. Claude or a person gives what was checked and what is expected, and the last
+is always marked as an estimate. `proof.PROOF` is the form of what is told. The command reads the same from a file:
+
+```bash
+echo '{"private": true, "expected": {"says": "about 0.3 s", "why": "The query for each order is most of the time."}}' > proof.json
+engine/whorl draw 'listOrders()' --compare main --png --proof proof.json
+```
 
 `fonts/` has the design system's two fonts as TrueType files, which [`resvg-py`](https://github.com/baseplate-admin/resvg-py) needs, how
 wide each character is in `widths.json`, and their licenses. No font of the computer is used.
