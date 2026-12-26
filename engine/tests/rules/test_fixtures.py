@@ -7,8 +7,10 @@ import pytest
 
 from parts import parts
 from whorl_core.export.graph import build_graph
+from whorl_core.export.make import make_map
 from whorl_core.layout.function import draw_function
 from whorl_core.layout.loop import draw_loop
+from whorl_core.mapfile.check import check_findings, check_graph
 from whorl_core.rules.boxes import call_box, function_picture
 from whorl_core.rules.registry import RULES
 from whorl_core.rules.rule import Hit
@@ -94,6 +96,15 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(git, found, rule):
             boxes = {box["id"] for box in draw(db, stop["graph"][3:])["nodes"]}
             assert set(stop["nodes"]) <= boxes
         assert {step["node"] for step in finding["path"]} <= boxes
+
+
+@pytest.mark.parametrize("rule", [rule.id for rule in RULES])
+def test_the_page_can_open_what_a_rule_finds(git, found, rule):
+    """`whorl open` turns down a map with a problem, so one bad mark would hide the whole app."""
+    found(parts("fire.ts", (FIXTURES / rule / "fire.ts").read_text()))
+    graph, findings = make_map(git.root, print)
+    assert rule in {finding["rule"] for finding in findings["findings"]}
+    assert (check_graph(graph), check_findings(findings, graph)) == ([], [])
 
 
 def test_an_id_stays_when_code_moves_and_changes_with_the_loop(found):
