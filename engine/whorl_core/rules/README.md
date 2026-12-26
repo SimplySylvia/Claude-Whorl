@@ -31,6 +31,7 @@
 | [`wh008.py`](wh008.py) | Functions that call themselves again on every way through |
 | [`wh009.py`](wh009.py) | A function that nothing uses |
 | [`wh010.py`](wh010.py) | Files that import each other in a circle |
+| [`wh011.py`](wh011.py) | A file that many files need, and that needs many itself |
 | [`wh012a.py`](wh012a.py) | A loop that tries again for ever |
 | [`wh012b.py`](wh012b.py) | A loop that tries the same thing again without waiting |
 | [`wh015.py`](wh015.py) | One query or request for each item of a list |

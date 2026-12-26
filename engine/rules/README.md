@@ -6,7 +6,7 @@
 | `fixtures/WH###/nofire.ts` | Code that looks alike and that the rule must leave alone |
 
 An example that needs several files has them all in one. A line `// file: cart.ts` starts another file, which the test puts at
-`fire/cart.ts`.
+`fire/cart.ts`. A line `// file: page1.ts to page16.ts` starts 16 files that hold the same.
 
 `pytest engine/tests/rules` runs every rule on its own two files. It fails when a rule has no files, or fires on a line that isn't
 marked. The rules themselves are in [`whorl_core/rules/`](../whorl_core/rules/).

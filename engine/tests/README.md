@@ -14,7 +14,7 @@
 | `entries/` | Each way to set up a web route, and its full path; what queues and clocks start |
 | `flows/` | Which steps a flow has, where it ends and when, and that every flow can be reached from the front page |
 | `system/` | Which parts of a repo are apps, which services they use, and where their boxes lead |
-| `imports/` | Which files count as needing each other, and which way round is shown |
+| `imports/` | Which files count as needing each other, which way round is shown, and which files are in the middle of many |
 | `machines/` | What the States view lists, why, and what it leaves out |
 | `serve/` | What each of Claude's tools answers, what they refuse to keep, and the messages of MCP |
 | `session/` | Which findings count as new, and what the hooks say about them |

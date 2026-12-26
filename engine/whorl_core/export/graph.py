@@ -7,7 +7,8 @@ from ..entries.handed import handed_out
 from ..flows.lists import draw_lists
 from ..flows.make import draw_flows, lead_on
 from ..imports.circles import circles
-from ..imports.draw import draw_circles
+from ..imports.draw import draw_circles, draw_hubs
+from ..imports.hubs import hubs
 from ..layout.contents import owners
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
@@ -45,8 +46,10 @@ def build_graph(db, root):
     lead_on(functions, flows, work)
     system, app_lists, others = draw_system(db, root, name, flows, work)
     ways_in, lists = draw_lists(others)
-    round_in, rounds = draw_circles(circles(db), {picture["graph"]["file"] for picture in functions})
-    places = draw_places(db, name, drawn, [*ways_in, *round_in])
+    shown = {picture["graph"]["file"] for picture in functions}
+    (round_in, rounds), (hub_in, middles) = draw_circles(circles(db), shown), draw_hubs(hubs(db), shown)
+    rounds += middles
+    places = draw_places(db, name, drawn, [*ways_in, *round_in, *hub_in])
     if system and places:
         [count] = db.execute("SELECT count(*) FROM files WHERE kind != 'settings'").fetchone()
         put_folders_in(system, places, count)

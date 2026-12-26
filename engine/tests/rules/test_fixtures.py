@@ -6,8 +6,10 @@ from pathlib import Path
 import pytest
 
 from parts import parts
+from whorl_core.imports.around import draw_hub
 from whorl_core.imports.circles import circles
 from whorl_core.imports.draw import draw_circle
+from whorl_core.imports.hubs import hubs
 from whorl_core.layout.function import draw_function
 from whorl_core.layout.loop import draw_loop
 from whorl_core.rules.boxes import call_box, function_picture
@@ -84,9 +86,9 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(found, rule):
         assert any(mark["kind"] == "cause" for mark in finding["marks"])
         kinds = [stop["graph"].partition("-")[0] for stop in finding["stack"]]
         if kinds == ["imports"]:
-            circle = next(circle for circle in circles(db) if circle.way[0].file == finding["marks"][0]["file"])
-            boxes = {box["id"] for box in draw_circle(circle)["nodes"]}
-            assert set(finding["stack"][0]["nodes"]) == {step["node"] for step in finding["path"]} == boxes
+            pictures = [*map(draw_circle, circles(db)), *map(draw_hub, hubs(db))]
+            [boxes] = [one["nodes"] for one in pictures if one["graph"]["id"] == finding["stack"][0]["graph"]]
+            assert set(finding["stack"][0]["nodes"]) == {step["node"] for step in finding["path"]} <= {box["id"] for box in boxes}
             continue
         assert kinds in (["fn", "lp"], ["fn"])
         for stop in finding["stack"]:

@@ -38,6 +38,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH016](#wh016) | Retry with no time limit, or the same wait for everybody | Medium |
 | **Files that lean on each other** | | |
 | [WH010](#wh010) | Files that import each other in a circle | Medium |
+| [WH011](#wh011) | A file in the middle of everything | Low |
 | **React effects** | | |
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
@@ -390,6 +391,43 @@ export class Base {
 
 **Left alone:** imports that only stand for a type, since they are gone when the code runs. Also `import()` inside a function, which waits until
 everything has loaded.
+
+<a id="wh011"></a>
+
+### WH011: A file in the middle of everything
+
+Many files need this one, and it needs many files itself. A change in any of those can reach it, and through it all the others. It
+counts from 15 files on each side, and only when 95 of 100 files in the repo have fewer. The picture shows the files on both sides, put
+together by folder.
+
+```ts
+import { part as part1 } from './WH011/part1'
+import { part as part2 } from './WH011/part2'
+import { part as part3 } from './WH011/part3'
+import { part as part4 } from './WH011/part4'
+import { part as part5 } from './WH011/part5'
+import { part as part6 } from './WH011/part6'
+import { part as part7 } from './WH011/part7'
+import { part as part8 } from './WH011/part8'
+import { part as part9 } from './WH011/part9'
+import { part as part10 } from './WH011/part10'
+import { part as part11 } from './WH011/part11'
+import { part as part12 } from './WH011/part12'
+import { part as part13 } from './WH011/part13'
+import { part as part14 } from './WH011/part14'
+import { part as part15 } from './WH011/part15'
+import { part as part16 } from './WH011/part16'
+export const shop = () => [part1, part2, part3, part4, part5, part6, part7, part8, part9, part10, part11, part12, part13, part14, part15, part16]
+// file: part1.ts to part16.ts
+export const part = 1
+// file: page1.ts to page16.ts
+import { shop } from '../WH011'
+
+export const page = () => shop()
+```
+
+**Left alone:** a file that many others need and that needs few itself, such as a list of colors. Also one that needs many and that few
+others need, such as a page. Tests don't count, and neither do imports of types alone.
 
 ## React effects
 
