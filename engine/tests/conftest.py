@@ -109,6 +109,40 @@ def git(tmp_path):
 
 
 @pytest.fixture
+def commit(git, write):
+    """
+    Make commits in the test's repo.
+
+    Parameters
+    ----------
+    git, write : collections.abc.Callable
+        The repo, and what writes files in it.
+
+    Returns
+    -------
+    collections.abc.Callable
+        Takes a title and what each file holds.
+    """
+
+    def run(title, files):
+        """
+        Make one.
+
+        Parameters
+        ----------
+        title : str
+            Its title.
+        files : dict of str to (str or None)
+            As `write` takes them.
+        """
+        write(files)
+        git("add", "--all")
+        git("commit", "--quiet", "--message", title)
+
+    return run
+
+
+@pytest.fixture
 def ask(git, write):
     """
     Map a repo and ask about it.

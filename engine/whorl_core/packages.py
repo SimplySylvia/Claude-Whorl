@@ -1,4 +1,4 @@
-"""Install the packages in ``engine/requirements.txt`` the first time they are needed, and let Python import them."""
+"""Install the packages in ``engine/requirements*.txt`` the first time they are needed, and let Python import them."""
 
 import hashlib
 import os
@@ -8,8 +8,30 @@ import sys
 import sysconfig
 import tempfile
 from pathlib import Path
+from typing import NamedTuple
 
 REQUIREMENTS = Path(__file__).resolve().parents[1] / "requirements.txt"
+"""What reading code takes."""
+
+
+class Needed(NamedTuple):
+    """
+    A list of packages.
+
+    Attributes
+    ----------
+    file : pathlib.Path
+        The list.
+    what : str
+        What it is for, in words for a person.
+    """
+
+    file: Path
+    what: str
+
+
+DRAWING = Needed(REQUIREMENTS.with_name("requirements-draw.txt"), "what draws a PNG")
+"""What `draw.png` takes. It is a list of its own, so that someone who never draws doesn't download it."""
 
 
 class PackagesMissing(Exception):
@@ -29,7 +51,7 @@ def data_folder():
     return Path(given) if given else Path.home() / ".cache" / "whorl"
 
 
-def ready(tell=lambda message: None):
+def ready(tell=lambda message: None, needed=None):
     """
     Make the packages importable, installing them if this machine doesn't have them yet.
 
@@ -37,6 +59,8 @@ def ready(tell=lambda message: None):
     ----------
     tell : collections.abc.Callable, optional
         Called with a line for the person before an install, because it takes a moment.
+    needed : Needed, optional
+        Which packages. By default those that read code.
 
     Raises
     ------
@@ -48,16 +72,17 @@ def ready(tell=lambda message: None):
     They go in a folder of Whorl's own, named for the exact list and for this Python, so a person's other projects never
     see them and a new list never meets an old copy.
     """
-    wanted = REQUIREMENTS.read_bytes() + sysconfig.get_platform().encode() + sys.implementation.cache_tag.encode()
+    needed = needed or Needed(REQUIREMENTS, "the TypeScript reader")
+    wanted = needed.file.read_bytes() + sysconfig.get_platform().encode() + sys.implementation.cache_tag.encode()
     folder = data_folder() / "packages" / hashlib.sha256(wanted).hexdigest()[:16]
     if not folder.exists():
-        tell("getting the TypeScript reader ready. This happens once.")
-        _install(folder)
+        tell(f"getting {needed.what} ready. This happens once.")
+        _install(folder, needed)
     if str(folder) not in sys.path:
         sys.path.append(str(folder))
 
 
-def _install(folder):
+def _install(folder, needed):
     """
     Install the packages into a folder that appears only when it is complete.
 
@@ -65,6 +90,8 @@ def _install(folder):
     ----------
     folder : pathlib.Path
         Where they go.
+    needed : Needed
+        Which ones.
 
     Raises
     ------
@@ -77,11 +104,9 @@ def _install(folder):
     except OSError as e:
         raise PackagesMissing(f"can't write to {folder.parent}: {e.strerror}") from e
     try:
-        problems = [_run(command) for command in _installers(made)]
+        problems = [_run(command) for command in _installers(made, needed.file)]
         if all(problems):
-            raise PackagesMissing(
-                "couldn't install the TypeScript reader, which needs the internet once.\n    " + "\n    ".join(problems)
-            )
+            raise PackagesMissing(f"couldn't install {needed.what}, which needs the internet once.\n    " + "\n    ".join(problems))
         try:
             made.rename(folder)
         except OSError:
@@ -91,7 +116,7 @@ def _install(folder):
         shutil.rmtree(made, ignore_errors=True)
 
 
-def _installers(folder):
+def _installers(folder, wanted):
     """
     List the commands that can install the packages. Each is made only when the one before it failed.
 
@@ -99,13 +124,15 @@ def _installers(folder):
     ----------
     folder : pathlib.Path
         Where the packages go.
+    wanted : pathlib.Path
+        The list.
 
     Yields
     ------
     list of str
         A command. The hashes in the list are always checked, and nothing is ever built from source.
     """
-    options = ["--target", str(folder), "--require-hashes", "--only-binary", ":all:", "-r", str(REQUIREMENTS)]
+    options = ["--target", str(folder), "--require-hashes", "--only-binary", ":all:", "-r", str(wanted)]
     yield [sys.executable, "-m", "pip", "install", "--quiet", "--disable-pip-version-check", *options]
     if not any(folder.iterdir()):
         yield ["uv", "pip", "install", "--quiet", "--python", sys.executable, *options]

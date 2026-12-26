@@ -103,6 +103,7 @@ Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e
 | Count what's in the code, without the rules | `engine/whorl map path/to/repo` |
 | List the web routes, queue workers and timed jobs, with the file and line of each | `engine/whorl entries path/to/repo` |
 | List what the app is deployed on, from Terraform (AWS and Google Cloud), Kubernetes, Cloud Run or Docker Compose files, which app each part runs, and who uses what there | `engine/whorl platform path/to/repo` |
+| Draw a loop or function before and after your branch, as a PNG for a pull request. Without a name it lists what changed | `engine/whorl draw pay.ts:42 --compare main --png` |
 | Say which app a part of the platform runs, when Whorl can't tell | `engine/whorl platform --runs <part> <app's folder>` |
 
 Whorl keeps its map in a `.whorl` folder in that repo and changes nothing else there.
@@ -265,7 +266,7 @@ have to ask, and a small change such as a rename gets none. You can also run `/w
 - **The same commit gives the same map.** The map and its findings come out byte for byte the same on every machine.
 - **It doesn't guess.** A call it can't follow is counted and shown as unresolved.
 - **It runs on your machine.** Whorl has no account, server or telemetry, and the map is a file on disk. It
-  goes online to a data source you connect, and once to download the two packages that read your code.
+  goes online to a data source you connect, and once to download the two packages that read your code. Drawing a PNG downloads one more, the first time.
 - **It keeps totals, not data.** No raw log lines, request bodies or user data are stored, and `.env` files are never
   read.
 - **It doesn't hold you up.** Its hooks report a new problem and never block your turn.

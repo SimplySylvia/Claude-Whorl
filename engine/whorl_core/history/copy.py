@@ -3,12 +3,22 @@
 import contextlib
 import os
 import shutil
+import sqlite3
 import tempfile
 from pathlib import Path
 
 from ..source.files import ask_git
 
-QUIETLY = ("-c", "core.hooksPath=/dev/null", "-c", "core.autocrlf=false", "-c", "advice.detachedHead=false", "-c", "core.longpaths=true")
+QUIETLY = (
+    "-c",
+    "core.hooksPath=/dev/null",
+    "-c",
+    "core.autocrlf=false",
+    "-c",
+    "advice.detachedHead=false",
+    "-c",
+    "core.longpaths=true",
+)
 """Settings for the copy: no hook of the person's runs, and files are as git has them."""
 
 
@@ -82,3 +92,20 @@ def check_out(copy, commit):
         The commit's hash.
     """
     ask_git(copy, *QUIETLY, "checkout", "--quiet", "--force", "--detach", commit)
+
+
+def copy_store(store, to):
+    """
+    Start from the map of today, so that the first commit isn't mapped from nothing.
+
+    Parameters
+    ----------
+    store : pathlib.Path
+        The store of the repo, which may not be there.
+    to : pathlib.Path
+        Where the copy goes.
+    """
+    if not store.exists():
+        return
+    with contextlib.closing(sqlite3.connect(store, timeout=60)) as db, contextlib.closing(sqlite3.connect(to)) as copy:
+        db.backup(copy)

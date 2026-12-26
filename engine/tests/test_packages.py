@@ -9,7 +9,7 @@ from whorl_core import packages
 
 
 def test_nothing_is_installed_twice(plugin_data, monkeypatch):
-    monkeypatch.setattr(packages, "_install", lambda folder: pytest.fail("it installed again"))
+    monkeypatch.setattr(packages, "_install", lambda folder, needed: pytest.fail("it installed again"))
     packages.ready()
 
 
@@ -20,6 +20,17 @@ def test_it_says_why_when_nothing_can_install_them(tmp_path, monkeypatch):
     with pytest.raises(packages.PackagesMissing, match="needs the internet once(.|\n)*pip: ERROR: no route(.|\n)*uv: "):
         packages.ready()
     assert list((tmp_path / "packages").iterdir()) == []
+
+
+def test_what_draws_is_a_list_of_its_own(tmp_path, monkeypatch):
+    monkeypatch.setenv("CLAUDE_PLUGIN_DATA", str(tmp_path))
+    asked = []
+    monkeypatch.setattr(packages, "_install", lambda folder, needed: asked.append((folder.name, needed.file.name)))
+    said = []
+    packages.ready(said.append)
+    packages.ready(said.append, packages.DRAWING)
+    assert [file for _, file in asked] == ["requirements.txt", "requirements-draw.txt"] and asked[0][0] != asked[1][0]
+    assert said[1] == "getting what draws a PNG ready. This happens once."
 
 
 def test_uv_does_it_when_pip_is_not_there(tmp_path, monkeypatch):

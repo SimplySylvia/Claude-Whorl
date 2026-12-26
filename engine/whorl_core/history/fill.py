@@ -14,7 +14,7 @@ from ..store.update import update
 from ..system.places import key_of, read_places
 from .changes import EMPTY, Taken, change
 from .commits import code_of, commits_back, compare
-from .copy import check_out, hidden_copy
+from .copy import check_out, copy_store, hidden_copy
 from .kept import Kept
 from .moves import moved
 
@@ -212,7 +212,7 @@ class _Walk:
         """
         if not self.copy:
             self.copy = self.later.enter_context(hidden_copy(self.root, self.kept.folder / "copy.txt"))
-            _copy_store(self.root / ".whorl" / "graph.db", self.copy.parent / "graph.db")
+            copy_store(self.root / ".whorl" / "graph.db", self.copy.parent / "graph.db")
         check_out(self.copy, commit)
         db = update(self.copy, lambda line: None, self.copy.parent / "graph.db").db
         try:
@@ -289,23 +289,6 @@ def _made_by(root):
     here = Path(__file__).resolve().parents[1]
     code = [file.read_bytes().replace(b"\r\n", b"\n") for file in sorted(here.rglob("*.*")) if file.suffix in (".py", ".sql")]
     return hashlib.sha1(b"\0".join([*code, repr((read_settings(root), read_said(root))).encode()])).hexdigest()[:16]
-
-
-def _copy_store(store, to):
-    """
-    Start from the map of today, so that the first commit isn't mapped from nothing.
-
-    Parameters
-    ----------
-    store : pathlib.Path
-        The store of the repo, which may not be there.
-    to : pathlib.Path
-        Where the copy goes.
-    """
-    if not store.exists():
-        return
-    with contextlib.closing(sqlite3.connect(store, timeout=60)) as db, contextlib.closing(sqlite3.connect(to)) as copy:
-        db.backup(copy)
 
 
 @contextlib.contextmanager
