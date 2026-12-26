@@ -16,13 +16,15 @@ resource "aws_lambda_event_source_mapping" "jobs" {
 }
 """
 
+COMPOSE = "services:\n  api: { image: shop/api, env_file: [.env, infra/.env.production] }"
+
 
 def test_it_lists_what_the_app_runs_on(git, write, capsys):
     """Each part has its name, its line and what it leads to."""
     write({"infra/main.tf": CODE})
     assert main(["platform", str(git.root)]) == 0
     assert capsys.readouterr().out.splitlines() == [
-        "infra",
+        "infra (Terraform)",
         "  queue     jobs (SQS)  infra/main.tf:2",
         "            sends to mail",
         "  function  mail (Lambda)  infra/main.tf:3",
@@ -48,7 +50,14 @@ def test_files_with_passwords_are_never_opened(git, write):
         ".env",
         "infra/.env.production",
     ]
-    write({"a.ts": "export const a = () => 1;", "infra/main.tf": CODE, **dict.fromkeys(closed, "password = 1")})
+    write(
+        {
+            "a.ts": "export const a = () => 1;",
+            "infra/main.tf": CODE,
+            "compose.yml": COMPOSE,
+            **dict.fromkeys(closed, "password = 1"),
+        }
+    )
     seen, watching = [], [True]
     sys.addaudithook(lambda event, args: seen.append((event, args)) if watching and event in ("open", "subprocess.Popen") else None)
     try:

@@ -20,7 +20,9 @@ def add_command(commands):
     commands : argparse._SubParsersAction
         The command list of the ``whorl`` parser.
     """
-    parser = commands.add_parser("platform", help="list what the app is deployed on, from its Terraform files")
+    parser = commands.add_parser(
+        "platform", help="list what the app is deployed on, from its Terraform, Kubernetes, Cloud Run and Docker Compose files"
+    )
     parser.add_argument("folder", nargs="?", default=".", help="any folder in the repo (default: here)")
     parser.set_defaults(run=run)
 
@@ -49,7 +51,7 @@ def run(args):
     for platform in found:
         _show(platform)
     if not found:
-        print("no files that deploy the app were found (Whorl reads Terraform)")
+        print("no files that deploy the app were found (Whorl reads Terraform, Kubernetes, Cloud Run and Docker Compose)")
     return 0
 
 
@@ -62,7 +64,7 @@ def _show(platform):
     platform : platform.find.Platform
         The platform.
     """
-    print(platform.folder or "(top of the repo)")
+    print(f"{platform.folder or '(top of the repo)'} ({platform.by})")
     if platform.also:
         print(f"  the same again in {', '.join(platform.also)}")
     names = {part.address: part.name for part in platform.parts}
@@ -74,6 +76,8 @@ def _show(platform):
         for container in part.containers:
             if image := say(container.image):
                 print(f"            runs {image}")
+            if container.built:
+                print(f"            built from {container.built}")
         for how, ends in ways.get(part.address, {}).items():
             print(f"            {'sends to' if how == 'sends' else how} {', '.join(ends)}")
     print(f"  {count(len(platform.parts), 'part')}, {count(len(platform.wires), 'wire')}")

@@ -17,13 +17,19 @@ SETTINGS = re.compile(r"package\.json|[tj]sconfig(\.[\w.-]+)?\.json")
 
 SYSTEM = re.compile(
     r"project\.json|pnpm-workspace\.yaml|Dockerfile(\.[\w-]+)?|wrangler\.(toml|jsonc?)|vercel\.json|fly\.toml|Procfile|serverless\.ya?ml|[\w-]+\.prisma"
-    r"|[\w.-]+\.(tf|tofu)"
+    r"|[\w.-]+\.(tf|tofu)|(docker-|podman-)?compose([.-][\w.-]+)?\.ya?ml"
 )
 """
 The names of files that say what a repo is made of: its apps, where they run, and its database.
 
 Terraform's state and its ``.tfvars`` are not among them, and neither are ``.env`` files. They hold passwords.
 """
+
+OBJECTS = re.compile(
+    r"(^|/)(k8s|kubernetes|kube|manifests?|deploy|deployments?|infra|infrastructure|cloud-?run)/(?!.*\btemplates/).*\.ya?ml"
+    r"|(^|.*/)([\w-]+[.-])?(service|deployment|statefulset|cronjob|job|ingress|cloud-?run)([.-][\w-]+)*\.ya?ml"
+)
+"""The paths of files that may hold objects for Kubernetes or Cloud Run. What is in them decides."""
 
 
 class NotARepo(Exception):
@@ -117,7 +123,7 @@ def _is_settings(path):
         Whether it does.
     """
     name = path.rpartition("/")[2]
-    return bool(SETTINGS.fullmatch(name) or SYSTEM.fullmatch(name))
+    return bool(SETTINGS.fullmatch(name) or SYSTEM.fullmatch(name) or OBJECTS.search(path))
 
 
 def _hashed(root, wanted):
