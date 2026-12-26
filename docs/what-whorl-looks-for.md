@@ -36,6 +36,8 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH012a](#wh012a) | Retry with no limit | High |
 | [WH012b](#wh012b) | Retry with no wait | Medium |
 | [WH016](#wh016) | Retry with no time limit, or the same wait for everybody | Medium |
+| **Files that lean on each other** | | |
+| [WH010](#wh010) | Files that import each other in a circle | Medium |
 | **React effects** | | |
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
@@ -360,6 +362,35 @@ export async function load(url) {
 
 **Left alone:** requests with a time limit or a signal that stops them, and waits with something random in them.
 
+## Files that lean on each other
+
+<a id="wh010"></a>
+
+### WH010: Files that import each other in a circle
+
+Each file needs the others before it can load. When one of them uses an import right away, and not only in its functions, it depends on which file
+is loaded first whether that import is there yet. Those circles are Medium. When every import is only used later, inside functions, it mostly
+works, and the circle is Low. Many files that can all reach each other count as one circle, and Whorl shows the shortest way round.
+
+```ts
+import { Base } from './WH010/base'
+
+export class Cart extends Base {}
+
+export const isCart = (value) => value instanceof Cart
+// file: base.ts
+import { isCart } from '../WH010'
+
+export class Base {
+  same(other) {
+    return isCart(other)
+  }
+}
+```
+
+**Left alone:** imports that only stand for a type, since they are gone when the code runs. Also `import()` inside a function, which waits until
+everything has loaded.
+
 ## React effects
 
 <a id="wh017"></a>
@@ -615,7 +646,7 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 2** | Files that import each other in a circle, a file that everything depends on, services that call each other in a circle, and retries on top of retries |
+| **Phase 2** | A file that everything depends on, services that call each other in a circle, and retries on top of retries |
 | **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
 | **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |

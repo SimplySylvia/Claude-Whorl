@@ -75,8 +75,8 @@ const TAG_KINDS = ['entry', 'exit', 'emit', 'timer', 'wait'];
 const EDGE_KIND = { http_call: 'http', async_call: 'async' };
 /** What a picture is called when that isn't its layer's name, which comes from the picture at the top of the map. */
 const NAMES = {
-  system: { folder: 'Folder', file: 'File', 'flows-index': 'Flows' },
-  folder: { flow: 'Flow', 'flows-index': 'Flows' },
+  system: { folder: 'Folder', file: 'File', 'flows-index': 'Flows', imports: 'Imports' },
+  folder: { flow: 'Flow', 'flows-index': 'Flows', imports: 'Imports' },
 };
 /** The lens each kind of picture is. The others are part of the logic map. */
 const LENS = { states: 'state', 'states-index': 'index', data: 'data' };

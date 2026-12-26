@@ -177,7 +177,7 @@ The Platform rules get ids from WH042 up when Phase 4 starts. Rule ids use the p
 | WH007 | Swallowed error in a retry loop | L3 | High | A loop that tries again, a catch that leaves no trace, and nothing after the loop that throws, decides, calls or gives something back | 1 |
 | WH008 | Recursion with no base case | L2 | High | Python, on the syntax tree: every way through each function of the recursion reaches the call of the next one | 1 |
 | WH009 | Unreachable function | L2 | Low | A function that isn't exported, or a private method, whose name is nowhere else in its file. Exported functions are left alone, since a framework may call them | 1 |
-| WH010 | Import cycle | Modules lens | Med | SCC in the module graph | 2 |
+| WH010 | Import cycle | Modules lens | Med | SCC in the graph of imports that are still there when the code runs. Low when each is only needed inside functions | 2 |
 | WH011 | God module | Modules lens | Low | Fan-in and fan-out above p95 | 2 |
 | WH012a | Retry with no limit | L1 | High | A loop with a `try` whose `catch` leads back to the start, where nothing that ends it reads a counter, the clock or a flag from outside | 1 |
 | WH012b | Retry with no wait | L1 | Med | The same with nothing in it that lets time pass. One that tries something else each time, or goes on after one kind of error only, is left alone | 1 |
@@ -565,7 +565,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 3. `layout.json` for System: fixed places, free spot beside neighbours for a new box. Built, in `engine/whorl_core/system/places.py`. Flows aren't in it, since they are read in the order of the code.
 4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles are still to come.
 5. Async edges on constant topics and keys. Built for queues, tasks and events (Bull, BullMQ, NestJS, Trigger.dev, Inngest): from a step in a flow to the worker, and from app to queue to app on System. Built for HTTP too: a call for an address leads to the route in the repo that answers it, also from a web page, and to the other app on System. Event loops are found by WH019, in step 6.
-6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: WH019.
+6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: WH010 and WH019. Files that import each other in a circle have a picture of their own, since most `index.ts` files have no functions and so no box on their folder's picture.
 7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code.
 8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare.
 9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.

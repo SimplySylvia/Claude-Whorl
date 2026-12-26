@@ -6,6 +6,8 @@ from ..entries.find import entries
 from ..entries.handed import handed_out
 from ..flows.lists import draw_lists
 from ..flows.make import draw_flows, lead_on
+from ..imports.circles import circles
+from ..imports.draw import draw_circles
 from ..layout.contents import owners
 from ..layout.function import draw_function
 from ..layout.loop import draw_loop
@@ -43,14 +45,16 @@ def build_graph(db, root):
     lead_on(functions, flows, work)
     system, app_lists, others = draw_system(db, root, name, flows, work)
     ways_in, lists = draw_lists(others)
-    places = draw_places(db, name, drawn, ways_in)
+    round_in, rounds = draw_circles(circles(db), {picture["graph"]["file"] for picture in functions})
+    places = draw_places(db, name, drawn, [*ways_in, *round_in])
     if system and places:
         [count] = db.execute("SELECT count(*) FROM files WHERE kind != 'settings'").fetchone()
         put_folders_in(system, places, count)
     if system:
         place_boxes(system, read_places(root))
-    pictures = [*([system] if system else []), *places, *app_lists, *lists, *(picture for _, picture in flows), *functions, *loops, *draw_machines(db, functions)]
-    files = sorted({picture["graph"]["file"] for picture in functions})
+    flows = [picture for _, picture in flows]
+    pictures = [*([system] if system else []), *places, *app_lists, *lists, *flows, *rounds, *functions, *loops, *draw_machines(db, functions)]
+    files = sorted({picture["graph"]["file"] for picture in functions} | {box["file"] for one in rounds for box in one["nodes"] if "file" in box})
     return {
         "schema_version": 1,
         "graph_rev": revision,

@@ -3,7 +3,7 @@
 
 def circles(calls):
     """
-    Find every group of functions that can all reach each other.
+    Find a way round in every group of functions that can all reach each other.
 
     Parameters
     ----------
@@ -14,12 +14,29 @@ def circles(calls):
     -------
     list of list of str
         For each group, a shortest way round from its first function, which isn't repeated at the end. Sorted.
+    """
+    return sorted(_way_round(calls, group) for group in groups(calls))
+
+
+def groups(calls):
+    """
+    Find every group of functions that can all reach each other, or of anything else that leads to more of its kind.
+
+    Parameters
+    ----------
+    calls : dict of str to list of str
+        What each one leads to.
+
+    Returns
+    -------
+    list of set of str
+        The groups. One that only leads to itself is a group too.
 
     Notes
     -----
     This is Tarjan's method, written without recursion because a real repo is deeper than Python allows.
     """
-    number, low, stack, held, groups = {}, {}, [], set(), []
+    number, low, stack, held, found = {}, {}, [], set(), []
     for root in sorted(calls):
         waiting = [] if root in number else [(root, iter(sorted(set(calls[root]))))]
         while waiting:
@@ -43,8 +60,8 @@ def circles(calls):
                     while group[-1] != node:
                         group.append(stack.pop())
                     held.difference_update(group)
-                    groups.append(group)
-    return sorted(_way_round(calls, set(group)) for group in groups if len(group) > 1 or group[0] in calls.get(group[0], ()))
+                    found.append(group)
+    return [set(group) for group in found if len(group) > 1 or group[0] in calls.get(group[0], ())]
 
 
 def _way_round(calls, group):

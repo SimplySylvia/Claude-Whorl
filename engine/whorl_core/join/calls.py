@@ -82,6 +82,46 @@ class Calls:
         clues = [[self._named(path, clue["function"], name) for name in clue["names"]] for clue in self._facts(path)["clues"]]
         return found, clues, self.looked
 
+    def needed(self, path):
+        """
+        Find the files that a file needs once it runs.
+
+        Parameters
+        ----------
+        path : str
+            The file. `follow` comes first, because this adds to ``looked``.
+
+        Returns
+        -------
+        list of tuple of (str or None, str)
+            For each of its ``needs``, the file, or None when it isn't in the repo, and the use. ``held`` has become ``later`` for a
+            ``function``, which is there before any code runs, and ``load`` for anything else.
+        """
+        found = []
+        for one in self._facts(path)["needs"]:
+            file, use = self.modules.resolve(path, one["from"], self.looked), one["use"]
+            if use == "held":
+                use = "later" if all(self._is_function(path, one["from"], name) for name in one["names"]) else "load"
+            found.append((None if file == MISSING else file, use))
+        return found
+
+    def _is_function(self, path, spec, name):
+        """
+        Tell whether a file imports a ``function``.
+
+        Parameters
+        ----------
+        path, spec, name : str
+            As in `_exported`.
+
+        Returns
+        -------
+        bool
+            False for an arrow function, which is only there once its line has run.
+        """
+        found = self._exported(path, spec, name, 0)
+        return not isinstance(found, Lead) and self._facts(found[0])["functions"].get(found[1], {}).get("arrow") is False
+
     def _named(self, path, function, name):
         """
         Follow a name that isn't called where it stands.

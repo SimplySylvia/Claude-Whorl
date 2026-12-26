@@ -141,7 +141,7 @@ def test_only_the_strongest_wires_are_drawn_and_the_others_are_counted(places):
         calls = "; ".join(f"{other}()" for other in others for _ in range(names.index(other) + 1))
         files[f"{name}.ts"] = "\n".join([*lines, f"export function {name}() {{ {calls} }}"])
     front, boxes, wires = places(files)["my app"]
-    assert len(wires) == MOST_WIRES * len(boxes)
+    assert len(wires) == MOST_WIRES * len(files)
     assert front["note"] == f"{8 * 7 - len(wires)} weaker links not drawn"
     assert "a.ts > h.ts: 8" in wires
     assert any("a.ts" in wire for wire in wires)

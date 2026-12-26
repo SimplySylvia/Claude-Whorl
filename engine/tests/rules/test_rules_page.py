@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from parts import parts
 from whorl_core.rules.registry import RULES
 from whorl_core.rules.run import check
 from whorl_core.rules.settings import read_settings
@@ -35,7 +36,7 @@ def test_each_example_fires_its_rule(git, write):
     examples = {id: re.search(r"```ts\n(.*?)```", text, re.S)[1] for id, _, text in SECTION.findall(PAGE)}
     write({
         ".whorl/config.toml": "[rules]\n" + "".join(f'{rule.id} = "on"\n' for rule in RULES),
-        **{f"src/{id}.ts": code for id, code in examples.items()},
+        **{path: code for id, example in examples.items() for path, code in parts(f"src/{id}.ts", example).items()},
     })
     findings = check(update(git.root, print).db, read_settings(git.root))["findings"]
     fired = {(finding["at"].split(":")[0], finding["rule"]) for finding in findings}
