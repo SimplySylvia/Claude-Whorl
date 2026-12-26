@@ -8,6 +8,7 @@ from ..store.ids import place_id
 from .apps import find_apps, seen_in
 from .asks import asks, draw_rounds
 from .known import Service
+from .python import LISTS
 from .uses import find_uses, folders_of, owner_of, settings_texts, shared_out, ways_to
 
 LANGUAGES = {"PostgreSQL": "pg", "Redis": "redis"}
@@ -23,7 +24,7 @@ LOGOS = {
     "Firebase": "firebase", "Elasticsearch": "elasticsearch", "Meilisearch": "meilisearch", "Kafka": "apachekafka",
     "RabbitMQ": "rabbitmq", "Sentry": "sentry", "PostHog": "posthog", "Mixpanel": "mixpanel", "Resend": "resend",
     "Clerk": "clerk", "Auth0": "auth0", "Anthropic": "anthropic", "Google AI": "googlegemini", "Sanity": "sanity",
-    "Linear": "linear",
+    "Linear": "linear", "Django": "django", "FastAPI": "fastapi", "Flask": "flask", "Celery": "celery", "Python": "python",
 }  # fmt: skip
 """The viewer's logo for what has one."""
 
@@ -289,7 +290,8 @@ def _app_box(app, title, ways_in, calls):
     if ways_in:
         box["opens"] = [way.box["opens"][0] for way in ways_in]
     box["repo"] = {"name": title, "path": app.folder or ".", "manifest": app.manifest}
-    box["tech"] = {"language": "ts" if icon == "browser" else "node", "stack": [*app.stack], "runs_on": app.runs_on}
+    language = "py" if LISTS.fullmatch(app.manifest) else "ts" if icon == "browser" else "node"
+    box["tech"] = {"language": language, "stack": [*app.stack], "runs_on": app.runs_on}
     return {**box, "icon": icon, **({"logo": LOGOS[framework]} if framework in LOGOS else {})}
 
 

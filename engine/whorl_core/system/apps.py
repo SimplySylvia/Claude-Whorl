@@ -6,6 +6,7 @@ import re
 from typing import NamedTuple
 
 from ..join.settings import parse_settings
+from .python import python_parts
 
 RUNNERS = re.compile(
     r"\b(next|nuxt|remix(-serve)?|react-router(-serve)?|astro|vite|vinxi|nest|node|bun|tsx|ts-node(-dev)?|nodemon|expo|wrangler|tauri"
@@ -133,14 +134,20 @@ def find_apps(texts, title):
         files.setdefault(folder, []).append(name)
         if name in ("package.json", "project.json"):
             said[path] = parse_settings(texts[path])
-    top = _needs(said.get("package.json", {}))
+    top, python = _needs(said.get("package.json", {})), python_parts(texts)
     shared = {name for package in said.values() for name in _needs(package)}
     found = []
     for folder, names in sorted(files.items()):
-        if folder and not ASIDE.search(folder) and _is_app(folder, names, said, shared):
+        if not folder or ASIDE.search(folder):
+            continue
+        if _is_app(folder, names, said, shared):
             found.append(_app(folder, folder.rpartition("/")[2], names, said, top))
+        elif folder in python and _is_python_app(python[folder], names, python):
+            found.append(_python_app(python[folder], folder.rpartition("/")[2], names))
     nx = any(path.endswith("project.json") for path in said)  # there the start command of the repo starts one of the others
     root = said.get("package.json")
+    if "" in python and python[""].framework and not (root and _is_started(root)):  # its package.json only has tools
+        return [_python_app(python[""], title, files[""]), *found]
     if root is not None and not nx and (_is_started(root) or not found and any(_place(name) for name in files[""])):
         found.insert(0, _app("", title, files[""], said, top))
     return found
@@ -204,6 +211,70 @@ def _is_app(folder, names, said, shared):
     return package is not None and (
         any(_place(name) for name in names) or package.get("name") not in shared and _is_started(package)
     )
+
+
+def _is_python_app(part, names, parts):
+    """
+    Tell whether a folder with a list of Python packages is an app.
+
+    Parameters
+    ----------
+    part : python.Part
+        The folder.
+    names : list of str
+        The settings files in it.
+    parts : dict of str to python.Part
+        All such folders. A part that another one needs belongs to that one.
+
+    Returns
+    -------
+    bool
+        Whether a file deploys it, or it is built on a framework.
+    """
+    if any(part.name and part.name.lower().replace("_", "-") in other.needs for other in parts.values()):
+        return False
+    return any(_place(name) for name in names) or part.framework is not None
+
+
+def _python_app(part, name, names):
+    """
+    Describe a Python app.
+
+    Parameters
+    ----------
+    part : python.Part
+        Its folder.
+    name : str
+        What to call it.
+    names : list of str
+        The settings files in it.
+
+    Returns
+    -------
+    App
+        The app.
+    """
+    framework, icon = part.framework or ("Python", "cog")
+    before = f"{part.folder}/" if part.folder else ""
+    return App(before, name, part.lists[0], framework, icon, tuple(part.stack[:MOST_TOLD]), _runs_on(names), frozenset(part.needs))
+
+
+def _runs_on(names):
+    """
+    Say where an app runs.
+
+    Parameters
+    ----------
+    names : list of str
+        The settings files in its folder.
+
+    Returns
+    -------
+    str
+        The places, each with the file that says so.
+    """
+    places = sorted({(_place(one), one) for one in names if _place(one)})
+    return " · ".join(dict.fromkeys(f"{place} ({one})" for place, one in places)) or "not said in the repo"
 
 
 def _is_started(package):
@@ -276,10 +347,8 @@ def _app(folder, name, names, said, top):
     versions = {label: needs[package] for package, label, *_ in (*FRAMEWORKS, *TOOLS) if package in needs}
     others = [label for _, label in TOOLS if label in versions] if own is not None else []
     stack = tuple(f"{label} {versions[label]}".strip() for label in [*([framework] if framework in versions else []), *others])
-    places = sorted({(_place(one), one) for one in names if _place(one)})
-    runs_on = " · ".join(dict.fromkeys(f"{place} ({one})" for place, one in places)) or "not said in the repo"
     manifest = "package.json" if own is not None else "project.json"
-    return App(before, name, manifest, framework, icon, stack[:MOST_TOLD], runs_on, frozenset(needs))
+    return App(before, name, manifest, framework, icon, stack[:MOST_TOLD], _runs_on(names), frozenset(needs))
 
 
 def seen_in(packages):

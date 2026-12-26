@@ -29,6 +29,8 @@ export const LANGUAGE_LOGOS = {
 /** Which logo a piece of technology gets, by how its name begins. The first match wins. */
 const LOGO_RULES = [
   [/^Next\.js/, 'nextdotjs'],
+  [/^Django/, 'django'],
+  [/^Flask/, 'flask'],
   [/^Angular/, 'angular'],
   [/^Vue/, 'vuedotjs'],
   [/^Hono/, 'hono'],
