@@ -27,6 +27,9 @@ INK = {"before": ("border-danger", "text-danger", "bg-danger"), "after": ("fill-
 LEGEND = {"before": "goes away or changes", "after": "new or changed"}
 """What the colour of each half means."""
 
+ALONE = "What is new"
+"""The heading when there is one half only."""
+
 
 class Canvas:
     """
@@ -155,7 +158,7 @@ def _towards(at, to, far):
 
 def draw(both, titles, foot):
     """
-    Draw a function or a loop before and after a change.
+    Draw a picture before and after a change, or only after it when nothing went away.
 
     Parameters
     ----------
@@ -178,29 +181,31 @@ def draw(both, titles, foot):
     texts = {name: _texts(step, wide) for name, step in both.steps.items() if name in at}
     inner = columns * wide + (columns - 1) * GAP + 2 * EDGE
     half = max(inner, LEAST)
-    beside = 2 * half + 1 <= SIDE_BY_SIDE
+    sides = both.sides
+    beside = len(sides) == 2 and 2 * half + 1 <= SIDE_BY_SIDE
     canvas, whole = Canvas(), 2 * half + 1 if beside else half
     title = wrap(titles["title"], 18, whole - 48, "600")
-    heads = {side: wrap(titles[side], 14, half - 48) for side in INK}
+    heads = {side: wrap(titles[side], 14, half - 48) for side in sides}
     top, head = 30 + 24 * len(title), 44 + 19 * max(len(lines) for lines in heads.values())
-    rows = {side: _heights(both, at, texts, () if beside else (side,)) for side in INK}
+    rows = {side: _heights(both, at, texts, () if beside else (side,)) for side in sides}
     bodies = {side: sum(tall.values()) + (len(tall) - 1) * SPACE + 2 * EDGE for side, tall in rows.items()}
-    lines = _foot_lines(whole, foot, left_out(both, names))
-    whole_height = top + (head + bodies["after"] if beside else 2 * head + sum(bodies.values())) + 48 + 20 * len(lines)
+    legend = LEGEND if len(sides) == 2 else {"after": "new"}
+    lines = _foot_lines(whole, foot, left_out(both, names), legend)
+    whole_height = top + (head + bodies["after"] if beside else len(sides) * head + sum(bodies.values())) + 48 + 20 * len(lines)
     canvas.rect(Box(0, 0, whole, whole_height), "surface-0")
     for number, line in enumerate(title):
         canvas.text(24, 36 + 24 * number, line, 18, "text-primary", "600")
-    for number, side in enumerate(INK):
-        x, y = (number * (half + 1), top) if beside else (0, top + number * (head + bodies["before"]))
+    for number, side in enumerate(sides):
+        x, y = (number * (half + 1), top) if beside else (0, top + (head + bodies["before"] if number else 0))
         canvas.rect(Box(x, y, half, head), INK[side][2])
-        canvas.text(x + 24, y + 26, side.capitalize(), 15, INK[side][1], "600")
+        canvas.text(x + 24, y + 26, side.capitalize() if len(sides) == 2 else ALONE, 15, INK[side][1], "600")
         for line, words in enumerate(heads[side]):
             canvas.text(x + 24, y + 48 + 19 * line, words, 14, "text-primary")
         _half(canvas, both, side, at, texts, (x + (half - inner) / 2, y + head, wide, rows[side]))
         canvas.rect(Box(x, y, half, 1), "border-strong")
     if beside:
         canvas.rect(Box(half, top, 1, head + bodies["after"]), "border-strong")
-    _foot(canvas, whole, whole_height, foot, lines)
+    _foot(canvas, (whole, whole_height), foot, lines, legend)
     return canvas.whole(whole, whole_height)
 
 
@@ -320,7 +325,7 @@ def _half(canvas, both, side, at, texts, room):
     )
     edges = [(columns[0][0] - EDGE, columns[0][0] - EDGE), *columns, (columns[-1][1] + EDGE, columns[-1][1] + EDGE)]
     ends = [(y, y), *spans.values(), (down - SPACE + EDGE, down - SPACE + EDGE)]
-    ways = route(boxes, wires, edges, ends, "down" if both.after["graph"]["kind"] == "loop" else "right")
+    ways = route(boxes, wires, edges, ends, "down" if both.kind == "loop" else "right")
     drawn = sorted(zip(wires, ways, strict=True), key=lambda one: both.wires[one[0]] == apart)
     for wire, way in drawn:
         moved = both.wires[wire] == apart
@@ -423,7 +428,7 @@ def _overlap(one, other):
     return max(across, 0) * max(down, 0)
 
 
-def _foot_lines(whole, foot, note):
+def _foot_lines(whole, foot, note, legend):
     """
     Say what is written below the picture on lines of its own.
 
@@ -435,6 +440,8 @@ def _foot_lines(whole, foot, note):
         The file and the commits.
     note : str
         What isn't drawn, or nothing.
+    legend : dict of str to str
+        What each colour means.
 
     Returns
     -------
@@ -442,13 +449,13 @@ def _foot_lines(whole, foot, note):
         Each line with its size and face. The file is among them when there is no room for it beside the colours.
     """
     lines = [(line, 12, "400") for line in wrap(note, 12, whole - 48)] if note else []
-    colors = sum(52 + width(words, 12) for words in LEGEND.values())
+    colors = sum(52 + width(words, 12) for words in legend.values())
     if width(foot, 11, "mono") > whole - 48 - colors:
         lines += [(line, 11, "mono") for line in wrap(foot, 11, whole - 48, "mono")]
     return lines
 
 
-def _foot(canvas, whole, high, foot, lines):
+def _foot(canvas, size, foot, lines, legend):
     """
     Write what the colours mean, and which code it is.
 
@@ -456,19 +463,22 @@ def _foot(canvas, whole, high, foot, lines):
     ----------
     canvas : Canvas
         Where to.
-    whole, high : float
+    size : tuple of (float, float)
         The size of the picture.
     foot : str
         The file and the commits.
     lines : list of tuple of (str, float, str)
         What has lines of its own, from `_foot_lines`.
+    legend : dict of str to str
+        What each colour means.
     """
+    whole, high = size
     top = high - 48 - 20 * len(lines)
     canvas.rect(Box(0, top, whole, 1), "border-strong")
-    for number, (line, size, face) in enumerate(lines):
-        canvas.text(24, top + 26 + 20 * number, line, size, "text-secondary", face)
+    for number, (line, tall, face) in enumerate(lines):
+        canvas.text(24, top + 26 + 20 * number, line, tall, "text-secondary", face)
     x = 24
-    for side, words in LEGEND.items():
+    for side, words in legend.items():
         canvas.rect(Box(x, high - 25, 22, 3), INK[side][0], round_=1.5)
         canvas.text(x + 30, high - 19, words, 12, "text-secondary")
         x += 52 + width(words, 12)

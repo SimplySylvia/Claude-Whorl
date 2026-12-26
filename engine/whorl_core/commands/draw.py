@@ -1,4 +1,4 @@
-"""``whorl draw``: draw a function or a loop before and after a change, for a pull request."""
+"""``whorl draw``: draw what a change does to a function, a loop, a path or who talks to whom, for a pull request."""
 
 import re
 import sqlite3
@@ -30,8 +30,12 @@ def add_command(commands):
     commands : argparse._SubParsersAction
         The command list of the ``whorl`` parser.
     """
-    parser = commands.add_parser("draw", help="draw a function or a loop before and after a change")
-    parser.add_argument("target", nargs="?", help="a function, or a file and line such as pay.ts:4 (default: list what changed)")
+    parser = commands.add_parser("draw", help="draw what a change does to a function, a loop, a path or the whole system")
+    parser.add_argument(
+        "target",
+        nargs="?",
+        help="a function, a file and line such as pay.ts:4, a path such as 'POST /pay', or system (default: list what changed)",
+    )
     parser.add_argument("--compare", required=True, metavar="REF", help="the branch that this one goes into, such as main")
     parser.add_argument("--png", nargs="?", const="", metavar="FILE", help="write the picture (default: into .whorl/diagrams/)")
     parser.add_argument("--title", help="what the picture shows, in a few words")
@@ -42,7 +46,7 @@ def add_command(commands):
 
 def run(args):
     """
-    Compare two commits, and draw one function or loop or list those that changed.
+    Compare two commits, and draw one picture or list those that changed.
 
     Parameters
     ----------
@@ -62,17 +66,17 @@ def run(args):
             return 0
         found = _named(maps.after, args.target)
         if len(found) != 1:
-            tell(f"{'more than one thing' if found else 'no function or loop'} is called “{args.target}” in {maps.head[:7]}.")
+            tell(f"{'more than one thing' if found else 'nothing'} is called “{args.target}” in {maps.head[:7]}.")
             _names(maps.after, found)
             return 1
         both = pair(maps, found[0])
-        if not both.before or not both.changes:
-            tell(f"{title_of(both)} {'looks the same' if both.before else 'is new, so there is no before'} since {maps.base[:7]}.")
+        if not both.changes:
+            tell(f"{title_of(both)} looks the same since {maps.base[:7]}.")
             return 1
         titles = {side: getattr(args, side) or subtitle(both, maps, side) for side in ("before", "after")}
         titles["title"] = args.title or title_of(both)
         if args.png is not None:
-            image = png(draw(both, titles, f"{both.after['graph']['file']} · {maps.base[:7]} to {maps.head[:7]}"), tell)
+            image = png(draw(both, titles, " · ".join(filter(None, (both.place[0], f"{maps.base[:7]} to {maps.head[:7]}")))), tell)
             if not args.png:
                 make_own_folder(root / ".whorl")
             file = Path(args.png or root / ".whorl" / "diagrams" / f"{found[0]}.png")
@@ -88,14 +92,15 @@ def run(args):
 
 def _named(taken, target):
     """
-    Look up a function or a loop.
+    Look up a picture.
 
     Parameters
     ----------
     taken : history.changes.Taken
         The map to look on.
     target : str
-        An id, a function's name with or without brackets, or a file and a line. The end of a path is enough.
+        An id,
+        a function's name with or without brackets, a path with its method, or a file and a line. The end of a path is enough.
 
     Returns
     -------
@@ -110,7 +115,7 @@ def _named(taken, target):
         word = target.removesuffix("()").casefold()
         return [id for id, graph in drawn.items() if graph["title"].removesuffix("()").casefold() == word]
     path, line = place[1].removeprefix("./"), int(place[2])
-    there = {id: graph for id, graph in drawn.items() if f"/{graph['file']}".endswith(f"/{path}")}
+    there = {id: graph for id, graph in drawn.items() if f"/{graph.get('file', '')}".endswith(f"/{path}")}
     loops = [id for id, graph in there.items() if graph["kind"] == "loop" and graph["start_line"] == line]
     around = [
         (graph["end_line"] - graph["start_line"], id)
@@ -122,7 +127,7 @@ def _named(taken, target):
 
 def _list(maps):
     """
-    Print the functions and loops that look different.
+    Print what looks different.
 
     Parameters
     ----------
@@ -131,12 +136,11 @@ def _list(maps):
     """
     changed = changed_pictures(maps)
     if not changed:
-        print(f"No function or loop looks different since {maps.base[:7]}.")
+        print(f"Nothing looks different since {maps.base[:7]}.")
         return
     print(f"What looks different since {maps.base[:7]}, what Whorl finds something new in first:")
     for id, both in changed[:MOST]:
-        graph = both.after["graph"]
-        print(f"  {counted(both.changes, 'change')}  {graph['title']}  {graph['file']}:{graph['start_line']}  ({id})")
+        print(f"  {counted(both.changes, 'change')}  {title_of(both)}{_at(both.after)}  ({id})")
     if len(changed) > MOST:
         print(f"  … {len(changed) - MOST} more")
 
@@ -153,5 +157,22 @@ def _names(taken, found):
         The ids.
     """
     for id in found[:MOST]:
-        graph = taken.pictures[id]["graph"]
-        print(f"  {graph['title']}  {graph['file']}:{graph['start_line']}")
+        print(f"  {taken.pictures[id]['graph']['title']}{_at(taken.pictures[id])}")
+
+
+def _at(picture):
+    """
+    Say where the code of a picture is.
+
+    Parameters
+    ----------
+    picture : dict
+        The picture.
+
+    Returns
+    -------
+    str
+        Two spaces, the file and the line. Empty for who talks to whom.
+    """
+    graph = picture["graph"]
+    return f"  {graph['seed']}" if "seed" in graph else f"  {graph['file']}:{graph['start_line']}" if "file" in graph else ""

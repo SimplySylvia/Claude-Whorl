@@ -14,7 +14,7 @@
 | [`system/`](system/) | Finds the apps in the repo and what they use, and draws them as the first picture |
 | [`platform/`](platform/) | Finds what the app is deployed on, from its Terraform, Kubernetes, Cloud Run and Docker Compose files: services, databases, queues and who uses which |
 | [`history/`](history/) | Maps past commits, and keeps what each of them changed |
-| [`draw/`](draw/) | Draws a function or a loop before and after a change, as a PNG for a pull request |
+| [`draw/`](draw/) | Draws what a change does to a function, a loop, a path or the whole system, as a PNG for a pull request |
 | [`runtime/`](runtime/) | Adds up what traces say of the app while it ran: how often, how fast and how badly |
 | [`postgres/`](postgres/) | Asks a PostgreSQL server about the tables and queries on the map |
 | [`imports/`](imports/) | Finds the files that import each other in a circle, and draws them |

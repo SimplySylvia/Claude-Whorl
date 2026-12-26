@@ -103,7 +103,7 @@ Medium  One query or request per item in a loop  src/orders.ts:5  (WH015, wh-b2e
 | Count what's in the code, without the rules | `engine/whorl map path/to/repo` |
 | List the web routes, queue workers and timed jobs, with the file and line of each | `engine/whorl entries path/to/repo` |
 | List what the app is deployed on, from Terraform (AWS and Google Cloud), Kubernetes, Cloud Run or Docker Compose files, which app each part runs, and who uses what there | `engine/whorl platform path/to/repo` |
-| Draw a loop or function before and after your branch, as a PNG for a pull request. Without a name it lists what changed | `engine/whorl draw pay.ts:42 --compare main --png` |
+| Draw what your branch changes in a loop or function, on a path such as `'POST /orders'`, or in who talks to whom (`system`), as a PNG for a pull request. Without a name it lists what changed | `engine/whorl draw pay.ts:42 --compare main --png` |
 | Say which app a part of the platform runs, when Whorl can't tell | `engine/whorl platform --runs <part> <app's folder>` |
 
 Whorl keeps its map in a `.whorl` folder in that repo and changes nothing else there.

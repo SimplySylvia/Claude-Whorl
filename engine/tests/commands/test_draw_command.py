@@ -47,13 +47,17 @@ def test_the_same_commits_give_the_same_file(changed, capsys):
     assert file.read_bytes() == first != (changed / "out/again.png").read_bytes()
 
 
+def test_a_new_function_has_one_half(changed, capsys):
+    assert main(["draw", "fresh", "--compare", "HEAD~1"]) == 0
+    assert capsys.readouterr().out == "fresh(), in src/new.ts. All of it is new. The steps are fresh() (new).\n"
+
+
 @pytest.mark.parametrize(
     ("words", "said"),
     [
         (["capture", "--compare", "nope"], "no commit that “nope” and this branch share"),
-        (["nobody", "--compare", "HEAD~1"], "no function or loop is called “nobody”"),
+        (["nobody", "--compare", "HEAD~1"], "nothing is called “nobody”"),
         (["rest", "--compare", "HEAD~1"], "rest() looks the same since"),
-        (["fresh", "--compare", "HEAD~1"], "fresh() is new, so there is no before"),
     ],
 )
 def test_it_says_why_there_is_no_picture(changed, capsys, words, said):
