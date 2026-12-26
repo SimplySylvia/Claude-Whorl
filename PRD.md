@@ -279,7 +279,7 @@ whorl/
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
 │   ├── whorl_core/            # the package, one folder per job:
-│   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open, watch, serve, hook; later draw, ingest
+│   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open, watch, serve, history, hook; later draw, ingest
 │   │   ├── source/            #   listing the repo's files and commits with git, and keeping their facts
 │   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
@@ -289,8 +289,9 @@ whorl/
 │   │   ├── export/            #   making the whole map, as graph.json and findings.json
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
+│   │   ├── history/           #   the maps of past commits, as what each one changed
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
-│   │   └── …                  #   platform, state and history join them, phase by phase
+│   │   └── …                  #   platform and state join them, phase by phase
 │   ├── requirements.txt       # the pinned packages, with their hashes
 │   ├── rules/WH0xx.yml        # ast-grep rules, from the first rule that needs one
 │   ├── rules/fixtures/WH0xx/  # fire.* and nofire.* per rule
@@ -566,7 +567,7 @@ Goal: the System and Flow layers on real repos, with async edges and the Modules
 4. System builder: deployable units from package and deploy manifests, externals from SDK calls, repos as System-layer modules, tech stack from `package.json`. Built, in `engine/whorl_core/system/`. With more than six outside services, those of one sort share a box. Exact versions from lockfiles are still to come.
 5. Async edges on constant topics and keys. Built for queues, tasks and events (Bull, BullMQ, NestJS, Trigger.dev, Inngest): from a step in a flow to the worker, and from app to queue to app on System. Built for HTTP too: a call for an address leads to the route in the repo that answers it, also from a web page, and to the other app on System. Event loops are found by WH019, in step 6.
 6. Rules WH010, WH011, WH014, WH019, WH020; Modules lens on real data. Built: all five rules and the lens. Files that import each other in a circle have a picture of their own, since most `index.ts` files have no functions and so no box on their folder's picture.
-7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code.
+7. `whorl history`: fill in the last 300 commits behind the newest, stored as changes; follow moved and renamed code. Built, in `engine/whorl_core/history/`. `.whorl/history/` has one script per commit, which turns the map of the commit after it into its own. Old commits are checked with today's rules and settings. Nothing starts it by itself until the timeline bar is there.
 8. Timeline bar in the viewer: step, play, compare any two stops, back to now. Branch diff (`--base`) uses the same compare.
 9. `label-clusters` skill (forked, small model) for friendly flow and system names and a one-line summary of what each service, flow and function does, stored in `labels` and drawn as a model's claim.
 

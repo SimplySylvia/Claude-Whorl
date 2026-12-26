@@ -12,6 +12,7 @@
 | [`entries/`](entries/) | Finds where work enters the app, such as its web routes and queue workers |
 | [`flows/`](flows/) | Draws what happens from each of those places to the reply, and the lists that lead there |
 | [`system/`](system/) | Finds the apps in the repo and what they use, and draws them as the first picture |
+| [`history/`](history/) | Maps past commits, and keeps what each of them changed |
 | [`imports/`](imports/) | Finds the files that import each other in a circle, and draws them |
 | [`machines/`](machines/) | Finds the statuses and flags that act as a state, for the page's States view |
 | [`layout/`](layout/) | Draws folders, files, functions and loops as boxes and wires, each box with its column and row |

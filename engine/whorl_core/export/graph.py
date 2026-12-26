@@ -21,7 +21,7 @@ from ..system.draw import draw_system, put_folders_in
 from ..system.places import place_boxes, read_places
 
 
-def build_graph(db, root):
+def build_graph(db, root, places=None):
     """
     Draw the whole map.
 
@@ -31,6 +31,8 @@ def build_graph(db, root):
         The store.
     root : pathlib.Path
         The top of the repo.
+    places : dict of str to tuple of (int, int), optional
+        Where the boxes of the first picture stand. By default, where the repo's ``.whorl/layout.json`` says.
 
     Returns
     -------
@@ -51,15 +53,15 @@ def build_graph(db, root):
     in_circles, in_middle = circles(db), hubs(db)
     (round_in, rounds), (hub_in, middles) = draw_circles(in_circles, shown), draw_hubs(in_middle, shown)
     rounds += middles
-    places = draw_places(db, name, drawn, [*ways_in, *round_in, *hub_in])
-    mark_folders(places, in_circles, in_middle)
-    if system and places:
+    folders = draw_places(db, name, drawn, [*ways_in, *round_in, *hub_in])
+    mark_folders(folders, in_circles, in_middle)
+    if system and folders:
         [count] = db.execute("SELECT count(*) FROM files WHERE kind != 'settings'").fetchone()
-        put_folders_in(system, places, count)
+        put_folders_in(system, folders, count)
     if system:
-        place_boxes(system, read_places(root))
+        place_boxes(system, read_places(root) if places is None else places)
     flows = [picture for _, picture in flows]
-    pictures = [*([system] if system else []), *places, *app_lists, *lists, *flows, *rounds, *functions, *loops, *draw_machines(db, functions)]
+    pictures = [*([system] if system else []), *folders, *app_lists, *lists, *flows, *rounds, *functions, *loops, *draw_machines(db, functions)]
     files = sorted({picture["graph"]["file"] for picture in functions} | {box["file"] for one in [*rounds, *app_lists] for box in one["nodes"] if "file" in box})
     return {
         "schema_version": 1,
