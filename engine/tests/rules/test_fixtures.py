@@ -82,7 +82,7 @@ def test_a_finding_rests_on_boxes_and_lines_that_exist(git, found, rule):
     for finding in result["findings"]:
         assert any(mark["kind"] == "cause" for mark in finding["marks"])
         kinds = [stop["graph"].partition("-")[0] for stop in finding["stack"]]
-        if kinds in (["imports"], ["apps"], ["platform", "fn"]):
+        if kinds in (["imports"], ["apps"], ["platform", "fn"], ["fn", "fn"]):
             boxes = {box["id"] for box in build_graph(db, git.root)["nodes"]}
             assert (
                 {node for stop in finding["stack"] for node in stop["nodes"]} == {step["node"] for step in finding["path"]} <= boxes

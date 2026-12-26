@@ -38,6 +38,8 @@ class Use(NamedTuple):
         For a use that sets it: the names that it can have just before. None when the function doesn't say.
     never : tuple of str
         The names that it can't have just before.
+    picks : bool
+        For a status in the database: whether the query itself may leave a row alone that somebody else changed in the meantime.
     """
 
     file: str
@@ -47,6 +49,7 @@ class Use(NamedTuple):
     how: str
     only: tuple = None
     never: tuple = ()
+    picks: bool = False
 
 
 class Carrier(NamedTuple):
@@ -193,7 +196,7 @@ def _use(clue, how):
     Use
         The use.
     """
-    return Use(clue.file, clue.lines[0], clue.node, _fixed(clue.data["state"]), how, *_known(clue.data))
+    return Use(clue.file, clue.lines[0], clue.node, _fixed(clue.data["state"]), how, *_known(clue.data), clue.data.get("picks", False))
 
 
 def _known(data):
