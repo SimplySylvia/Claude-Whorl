@@ -9,6 +9,7 @@ import {
   G,
   LOGS,
   MEASURED,
+  PLAY,
   PLAYFOR,
   QCHIP,
   RT,
@@ -384,11 +385,12 @@ function runtimeCard(gid, n) {
     r = RT[k];
   if (!r) return '';
   const over = r.budget && r.p95 > r.budget,
-    slowest = TRACES.find(t => (r.trace ? t.flow === r.trace : t.spans.some(s => s[4] === k)));
+    slowest = TRACES.find(t => (r.trace ? t.flow === r.trace : t.spans.some(s => s[4] === k))),
+    play = SAMPLE ? PLAYFOR(gid) : PLAY[slowest?.flow] && slowest.flow;
   return `<div class="rtcard"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span></div>
   <div class="stats"><div class="${over ? 'bad' : ''}"><b>${formatMs(r.p95)}</b>p95${r.budget ? ` · budget ${formatMs(r.budget)}` : ''}</div><div><b>${formatRate(r.rps) || '–'}</b>calls</div><div class="${r.err > 2 ? 'bad' : ''}"><b>${r.err}%</b>errors</div></div>${SAMPLE ? spark(n.id.length * 7 + ((r.p95 | 0) % 13), over) : ''}
   ${r.over ? `<p class="note" style="margin:4px 0">Over budget: <button class="cite" data-go="${esc(r.over.flow)}:entry">${esc(G[r.over.flow].title)}</button>, p95 ${formatMs(r.over.p95)} · budget ${formatMs(r.over.budget)}</p>` : ''}
   ${r.note ? `<p class="note" style="margin:4px 0">${esc(r.note)}</p>` : ''}${(LOGS[k] || []).length ? `<p style="margin:8px 0 2px;font-weight:600;font-size:13.5px">Top log patterns</p><ul class="logs">${LOGS[k].map(l => `<li><span class="lv ${l[0]}">${l[0]}</span> <code>${esc(l[2])}</code> <span class="meta">×${l[1].toLocaleString('en-US')}</span></li>`).join('')}</ul>` : ''}
   ${slowest ? `<details class="wfd2"><summary>Slowest trace through this box</summary>${waterfall(slowest, k)}</details>` : ''}
-  <div class="acts">${PLAYFOR(gid) ? `<button class="go2" data-play="${PLAYFOR(gid)}">▶ Play through</button>` : ''}${SAMPLE ? '<button class="go2" data-copy="ddq">Copy Datadog query</button>' : ''}</div></div>`;
+  <div class="acts">${play ? `<button class="go2" data-play="${esc(play)}">▶ Play through</button>` : ''}${SAMPLE ? '<button class="go2" data-copy="ddq">Copy Datadog query</button>' : ''}</div></div>`;
 }

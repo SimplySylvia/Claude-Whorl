@@ -219,7 +219,8 @@ class GraphLinks:
                 self.need_state(f"runtime db_schema {table['table']}", table["machine"])
         for trace in runtime.get("traces", []):
             for span in trace["spans"]:
-                self.need_box(f"trace {trace['id']}", span["node"])
+                if "node" in span:
+                    self.need_box(f"trace {trace['id']}", span["node"])
 
     def check_playthroughs(self):
         """Check the pictures a playthrough starts from, and the box and state of each of its steps."""

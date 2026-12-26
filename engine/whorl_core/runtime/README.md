@@ -14,6 +14,7 @@
 | [`kept.py`](kept.py) | Keeps the sums and reads them back |
 | [`measure.py`](measure.py) | Puts the numbers on the map, and keeps that for the page |
 | [`by_box.py`](by_box.py) | Adds up the numbers of each box and each wire, and says which are over budget |
+| [`play.py`](play.py) | Turns the slowest traces into play-throughs, a step for each box |
 | [`evidence.py`](evidence.py) | Says what production shows about each finding |
 | [`budgets.py`](budgets.py) | Reads how long a team lets each request and job take |
 | [`match.py`](match.py) | Finds the boxes that each thing is |

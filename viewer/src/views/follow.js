@@ -16,6 +16,7 @@ import { defaultTrail } from '../model/graph.js';
 import { refresh } from '../shell/header.js';
 import { indexBoxes } from '../shell/palette.js';
 import { forgetPast, readStops } from './past.js';
+import { playClose } from './play.js';
 
 /** How often to look, in milliseconds. */
 const EVERY = 250;
@@ -94,6 +95,7 @@ async function catchUp(newest) {
  *     What it changes, as `whorl` wrote it.
  */
 function show(change) {
+  if (S.play) playClose(); // its steps are boxes of the map that goes
   const was = replaceMap(change);
   forgetPast();
   for (const { graph } of change.pictures) {

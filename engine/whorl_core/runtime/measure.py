@@ -15,6 +15,7 @@ from .by_box import edges, metrics
 from .calls import Calls
 from .kept import links, outlines, runtime, seen, times
 from .match import Matcher, add_apps_asked
+from .play import playthroughs
 from .steps import traces
 
 HOURS = 24
@@ -189,8 +190,8 @@ def with_runtime(folder, graph):
     Returns
     -------
     dict
-        The map with its ``runtime``, and where that came from under ``integrations``. The map itself when there are no
-        numbers for just this map.
+        The map with its ``runtime``, where that came from under ``integrations``, and its traces as ``playthroughs``. The map
+        itself when there are no numbers for just this map.
     """
     try:
         said = measured(folder)
@@ -198,7 +199,9 @@ def with_runtime(folder, graph):
         return graph
     if said["graph_rev"] != graph["graph_rev"]:
         return graph
-    return {**graph, "runtime": said["runtime"], "integrations": said["sources"]}
+    shown = {**graph, "runtime": said["runtime"], "integrations": said["sources"]}
+    plays = playthroughs(shown)
+    return {**shown, "playthroughs": plays} if plays else shown
 
 
 def _source(newest_ms, share):
