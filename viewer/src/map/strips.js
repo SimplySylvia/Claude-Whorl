@@ -4,7 +4,8 @@
  *
  * Notes
  * -----
- * A chip is `{ t, cl, health }`: its text, its CSS classes, and the health it shows a ring for, if any. Chips are
+ * A chip is `{ t, cl, health, way }`: its text, its CSS classes, the health it shows a ring for, if any, and for a count of
+ * findings the attributes that say where a click on it goes. Chips are
  * listed most important first, and the row stops at the first that doesn't fit.
  */
 
@@ -12,7 +13,7 @@ import { esc } from '../core/dom.js';
 import { formatMs, formatRate } from '../core/format.js';
 import { S } from '../core/state.js';
 import { G, MEASURED, RT, SMSYS, SMW } from '../data/index.js';
-import { SEVERITIES, findingsAt, findingsBeneath, severityOf } from '../model/findings.js';
+import { SEVERITIES, findingsAt, findingsBeneath, severityOf, wayTo } from '../model/findings.js';
 import { kids } from '../model/graph.js';
 import { healthOf } from '../model/health.js';
 import { saidName } from '../model/names.js';
@@ -335,8 +336,9 @@ function farChips(n, gr, mark) {
     const health = healthOf(S.cur, n);
     chips.push({ cl: `hm hm${health.b}`, t: `  ${health.score}`, health });
   }
-  if (high) chips.push({ cl: 'high', t: String(high) });
-  if (med) chips.push({ cl: 'med', t: String(med) });
+  const way = severity => (kids(n).length ? `data-enter="${esc(n.id)}" data-into="${esc(wayTo(n, severity))}"` : '');
+  if (high) chips.push({ cl: 'high', t: String(high), way: way('high') });
+  if (med) chips.push({ cl: 'med', t: String(med), way: way('med') });
   if (mark) chips.push(MARK_CHIPS[mark]);
   if (S._bl?.has(n.id)) chips.push({ cl: 'br', t: '⑂' });
   if (r && r.p95 != null && !(r.note && !r.rps))
@@ -392,14 +394,14 @@ function findingCounts(n) {
  * string
  *     SVG.
  */
-function farChip({ cl, t, health }, x, y, w, logo) {
+function farChip({ cl, t, health, way = '' }, x, y, w, logo) {
   const frame = `<rect x="${x}" y="${y - 19}" width="${w}" height="24" rx="12"/>`;
   if (logo && LOGO[logo])
     return `<g class="fc tech tlg">${frame}${logoTile(logo, x + 14, y - 7, 11, true)}<text x="${x + 28}" y="${y - 1}">${esc(t)}</text></g>`;
   if (health)
     return `<g class="fc ${cl} hrc">${frame}${scoreRing(x + 13, y - 7, 7, health)}<text x="${x + w / 2 + 8}" y="${y - 1}" text-anchor="middle">${esc(t.trim())}</text></g>`;
   if (cl === 'said') return `<g class="said">${frame}<text x="${x + 9}" y="${y - 1}">${esc(t)}</text></g>`;
-  const open = `<g class="fc${cl ? ` ${cl}` : ''}">${frame}`;
+  const open = `<g class="fc${cl ? ` ${cl}` : ''}" ${way}>${frame}`;
   return isSeverity(cl)
     ? `${open}${severityShape(cl, x + 14, y - 7, 8)}<text x="${x + 26}" y="${y - 1}">${esc(t)}</text></g>`
     : `${open}<text x="${x + w / 2}" y="${y - 1}" text-anchor="middle">${esc(t)}</text></g>`;

@@ -477,10 +477,10 @@ function endTwoFinger(e, lifted) {
 function onTap(e) {
   const hit = document.elementFromPoint(e.clientX, e.clientY),
     group = hit?.closest('[data-cmt]'),
-    way = hit?.closest('.drill[data-enter]');
+    way = hit?.closest('.n [data-enter]');
   if (group && (group.classList.contains('col') || hit.closest('.cmh,.cmt-t,.cmt-m')))
     return toggleGroup(group.dataset.cmt);
-  if (way && moved < 6) return enter(way.dataset.enter);
+  if (way && moved < 6) return enter(way.dataset.enter, way.dataset.into);
 
   const id = hit?.closest('.n')?.dataset.id ?? (e.pointerType === 'touch' ? boxNear(e.clientX, e.clientY, 14) : null),
     double = nearLastTap(e, 320);

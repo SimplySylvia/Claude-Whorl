@@ -4,7 +4,7 @@ import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { F, G, MARKS, RULES, SAMPLE } from '../data/index.js';
 import { logoTag } from '../map/icons.js';
-import { severityIcon } from '../map/severity.js';
+import { severityIcon, severityNote } from '../map/severity.js';
 import {
   SEVERITY_NAMES,
   boxesIn,
@@ -14,6 +14,7 @@ import {
   severityOf,
   status,
   visible,
+  worstUnder,
 } from '../model/findings.js';
 import { graphOf, graphsUnder, kids, layerName, openings, parentsOf } from '../model/graph.js';
 import { saidOf } from '../model/names.js';
@@ -273,7 +274,7 @@ function boxDetail(n) {
    ${nameCard(saidOf(n))}<p>${d.length ? `In ${d.length} finding${d.length > 1 ? 's' : ''} at this layer: ` + d.map(x => `<button class="cite" data-f="${x.id}">${esc(x.title)}</button>`).join(', ') + '.' : 'No finding at this layer.'}${r ? ` Beneath it: ${r.high} high, ${r.med} medium.` : ''}</p>
    ${techCard(n)}${ps.length > 1 ? `<p class="note">Its flow is shared by ${ps.length} systems.</p>` : ''}${boxFacts(S.cur, n)}
    <div class="acts">${openings(n)
-     .map(id => `<button class="go" data-enter="${esc(n.id)}" data-into="${esc(id)}">Open ${esc(G[id].title)}</button>`)
+     .map(id => `<button class="go" data-enter="${esc(n.id)}" data-into="${esc(id)}">${severityNote(worstUnder(id))}Open ${esc(G[id].title)}</button>`)
      .join('')}<button class="go2" data-act="ctx">What Claude sees</button></div>`;
 }
 

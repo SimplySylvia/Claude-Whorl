@@ -150,6 +150,41 @@ export function findingsBeneath(n) {
 }
 
 /**
+ * Find the picture inside a box that leads to its findings.
+ *
+ * Parameters
+ * ----------
+ * n : Object
+ *     A box.
+ * severity : string
+ *     How severe a finding is looked for.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     The first picture that has one in it or beneath it. A box can open several, such as an app its routes and its folders.
+ */
+export const wayTo = (n, severity) => kids(n).find(id => countOpen(graphsUnder(id))[severity]);
+
+/**
+ * Tell how severe the worst finding in or beneath a picture is.
+ *
+ * Parameters
+ * ----------
+ * id : string
+ *     Id of a picture.
+ *
+ * Returns
+ * -------
+ * string|undefined
+ *     `high` or `med`. Nothing when there is none that a badge would count.
+ */
+export function worstUnder(id) {
+  const count = countOpen(graphsUnder(id));
+  return ['high', 'med'].find(severity => count[severity]);
+}
+
+/**
  * List the open findings that touch a box.
  *
  * Parameters

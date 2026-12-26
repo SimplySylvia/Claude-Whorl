@@ -36,6 +36,7 @@ button{cursor:pointer}
 .find small{grid-column:2/4;color:var(--text-secondary);font-size:13px}
 .find.fixed span{text-decoration:line-through;color:var(--text-secondary)}
 .sev{display:inline-block;width:14px;height:14px;margin-top:3px}
+#tag .sev,.acts .sev{margin:0;vertical-align:-2px}
 .empty{color:var(--text-secondary);font-size:14px;padding:10px 12px}
 .detail{background:var(--surface-1);border:1px solid var(--border);border-radius:var(--radius-sm);padding:13px;margin-bottom:14px}
 .detail p{margin:6px 0}

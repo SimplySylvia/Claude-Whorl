@@ -3,8 +3,9 @@
 import { $, esc } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { APP, BLAST, F, G, LAYERS } from '../data/index.js';
+import { severityNote } from '../map/severity.js';
 import { svg } from '../map/surface.js';
-import { isOpen } from '../model/findings.js';
+import { isOpen, worstUnder } from '../model/findings.js';
 import { graphOf, layerName, parentsOf } from '../model/graph.js';
 import { drawCode } from '../panels/code.js';
 import { drawFindings } from '../panels/findings-list.js';
@@ -125,7 +126,7 @@ function drawContext(gr) {
   if (via?.flows?.length > 1) {
     parts.push(`<span>${gr.name ? '' : 'flows '}from ${esc(via.label)}:</span>`);
     for (const id of via.flows)
-      parts.push(`<button data-sib="${id}" aria-pressed="${id === S.cur}">${esc(G[id].title)}</button>`);
+      parts.push(`<button data-sib="${id}" aria-pressed="${id === S.cur}">${severityNote(worstUnder(id))}${esc(G[id].title)}</button>`);
   }
   $('tag').innerHTML = parts.join('');
 }
