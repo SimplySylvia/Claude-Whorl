@@ -278,9 +278,8 @@ export function farStrip(n, gr, x, y, wmax, mark) {
     cx = x;
   for (const chip of farChips(n, gr, mark)) {
     if (chip.cl === 'said') {
-      const room = x + wmax - cx,
-        text = fitText(chip.t, `600 17px ${SANS}`, room - 18);
-      if (room > 90) o += farChip({ ...chip, t: text }, cx, y, room);
+      const room = x + wmax - cx;
+      if (room > 60) o += farChip({ ...chip, t: fitText(chip.t, `600 17px ${SANS}`, room - 18) }, cx, y, room);
       break;
     }
     const logo = chip.cl === 'tech' && logoFor(chip.t),

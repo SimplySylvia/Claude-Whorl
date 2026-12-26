@@ -72,3 +72,20 @@ test('search finds a name, and hiding Claude\'s text hides them all', async ({ p
   await page.locator('#noai').uncheck();
   await expect(box(page, 'buy').locator('.said')).toHaveCount(1);
 });
+
+test('a name gives way when findings and health take up the box', async ({ page }) => {
+  const finding = (id, severity) => ({
+    id, rule: 'WH001', title: 'Loop', at: 'a.ts:1', status: 'open', confidence: 'high', reach: 'entry', base_severity: severity,
+    stack: [{ graph: 'flow-buy', nodes: ['flow-buy#entry'] }], path: [{ node: 'flow-buy#entry', text: 'Here' }], why: ['a loop'], marks: [],
+  });
+  const findings = { ...REPO.findings, rules: { WH001: { title: 'Loop', limits: ['none'] } }, findings: ['high', 'high', 'med'].map((s, i) => finding(`wh-${i}`, s)) };
+  await openMap(page, { ...REPO, findings });
+  await page.keyboard.press('t');
+  for (let i = 0; i < 4; i++) {
+    await page.getByRole('button', { name: 'Zoom out' }).click();
+    await page.waitForTimeout(250);
+  }
+  await expect(page.locator('#svg')).toHaveClass(/far/);
+  await expect(box(page, 'buy').locator('.fc').first()).toBeAttached();
+  await expect(box(page, 'buy').locator('.said')).toHaveCount(0);
+});

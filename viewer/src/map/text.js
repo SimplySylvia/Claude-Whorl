@@ -41,11 +41,11 @@ export const textWidth = (() => {
  * Returns
  * -------
  * string
- *     The text, ending in … when a part of it is left out.
+ *     The text, ending in … when a part of it is left out. With no room at all, only the ….
  */
 export function fitText(text, font, room) {
   let fits = text;
-  while (textWidth(fits, font) > room) fits = `${fits.replace(/…$/, '').slice(0, -1).trimEnd()}…`;
+  while (fits.length > 1 && textWidth(fits, font) > room) fits = `${fits.replace(/…$/, '').slice(0, -1).trimEnd()}…`;
   return fits;
 }
 
