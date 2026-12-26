@@ -4,15 +4,19 @@ from .blocks import loop_blocks
 from .classes import read_class
 from .modules import names_in, read_export, read_import
 from .names import class_name, is_key, key_name, made_from, own_name
+from .needs import needs
 from .notes import read_note
 from .seen import Seen
 from .syntax import called, dotted, is_awaited, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 15
+VERSION = 17
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
+
+NAMES = {"identifier", "shorthand_property_identifier", "type_identifier"}
+"""A name where it is used. That of a type counts too: a framework may ask for it while the code runs."""
 
 LOOPS = {"for_statement": "for", "while_statement": "while", "do_statement": "do"}
 
@@ -70,6 +74,10 @@ class _Reader:
         As `modules.read_import` and `modules.read_export` write them.
     exports : dict of str to str
         The name here of each thing the file exports.
+    statements : list of tuple of (dict or None, tree_sitter.Node)
+        Each import statement with what `modules.read_import` gave for it, and each export straight from another module.
+    used : list of tuple of (str, tree_sitter.Node)
+        Each place with a name in it, with the function it is in. Empty when nothing is imported before it.
     repeats : dict of str to int
         How many functions have had each name so far.
     classes : dict of str to dict
@@ -96,6 +104,7 @@ class _Reader:
         self.root = root
         self.functions, self.lines, self.places = {}, {}, []
         self.imports, self.passed_on, self.exports = [], [], {}
+        self.statements, self.used = [], []
         self.repeats, self.classes, self.kept = {}, {}, {}
         self.notes, self.note_lines = [], []
         self.loops, self.numbers, self.call_numbers, self.calls = [], {}, {}, {}
@@ -122,9 +131,15 @@ class _Reader:
             if node.type == "import_statement":
                 if (found := read_import(node)) is not None:
                     self.imports.append(found)
+                    self.statements.append((found, node))
                 continue
+            if node.type in NAMES and self.statements:
+                self.used.append((function, node))
             if node.type == "export_statement":
+                count = len(self.passed_on)
                 read_export(node, self.exports, self.passed_on)
+                if len(self.passed_on) > count:
+                    self.statements.append((None, node))
             if node.type == "comment" and (note := read_note(node)) is not None:
                 self.notes.append(note)
                 self.note_lines.append([node.start_point.row + 1, node.end_point.row + 1])
@@ -139,16 +154,19 @@ class _Reader:
         for facts in self.functions.values():
             facts["names"] = sorted(set(facts["names"]))
         clues, clue_lines = self._clues(looks)
+        needed = needs(self.statements, self.used, TOP)
         return {
             "functions": self.functions,
             "classes": self.classes,
             "imports": self.imports,
             "exports": self.exports,
             "passed_on": self.passed_on,
+            "needs": [one for one, _ in needed],
             "broken": self.root.has_error,
             "notes": self.notes,
             "clues": clues,
             "lines": self.lines,
+            "need_lines": [line for _, line in needed],
             "note_lines": self.note_lines,
             "clue_lines": clue_lines,
         }

@@ -7,6 +7,7 @@
 | [`classes.py`](classes.py) | What a class extends, and the types of its fields |
 | [`modules.py`](modules.py) | Imports, exports, and the names a declaration makes |
 | [`names.py`](names.py) | The name each function gets |
+| [`needs.py`](needs.py) | Which imports are still there when the code runs, and what for |
 | [`notes.py`](notes.py) | Reads the notes a person leaves for Whorl, `// whorl-ignore` |
 | [`seen.py`](seen.py) | What a rule gets to look at, and how it says what it saw |
 | [`syntax.py`](syntax.py) | Small questions about the tree |
@@ -22,6 +23,7 @@ Nothing here knows about other files. What `load` in one file means in another i
 | `imports` | `from`, and `names`: what the module calls each thing, by its name here. `later` marks an `import()` inside the code. Type imports are left out. |
 | `exports` | The name here of each thing, by the name others use |
 | `passed_on` | What the file exports straight from another module |
+| `needs` | The imports that are still there when the code runs: `from`, and `use`, which is `load`, `held`, `later`, `passes` or `runs`. Their lines are apart, in `need_lines`. |
 | `notes` | The `// whorl-ignore` comments: `rules`, the ids each names, and `reason`. Their lines are apart, in `note_lines`. |
 | `clues` | What the rules saw that nothing above holds: `rule`, `function`, `loop`, `data`, and `names` to follow into other files. Their lines are apart, in `clue_lines`. |
 | `broken` | Whether some of the code couldn't be read. The rest still counts. |

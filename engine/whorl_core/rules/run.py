@@ -99,7 +99,7 @@ def _said(db, finding, dismissed):
     if finding["id"] in dismissed:
         said = dismissed[finding["id"]]
         return {"reason": REASONS[said["reason"]], "note": said["note"], "by": said["by"]}
-    first, _ = _code(db, finding["stack"][-1]["graph"])
+    first = _code(db, finding["stack"][-1]["graph"])[0]
     lines = {first, *(mark["line"] for mark in finding["marks"] if mark["kind"] == "cause")}
     file = finding["marks"][0]["file"]
     notes = db.execute("SELECT first_line, last_line, rules, reason FROM notes WHERE file = ? ORDER BY first_line", (file,))
@@ -169,10 +169,12 @@ def _code(db, picture):
     first_line : int
         Where it starts.
     hash : str
-        Changes when the code does, not when it moves.
+        Changes when the code does, not when it moves. Both are None for a picture of several files.
     """
     kind, _, name = picture.partition("-")
-    table = {"lp": "loops", "fn": "nodes"}[kind]
+    table = {"lp": "loops", "fn": "nodes"}.get(kind)
+    if table is None:
+        return None, None
     return db.execute(f"SELECT first_line, hash FROM {table} WHERE id = ?", (name,)).fetchone()
 
 
@@ -232,10 +234,10 @@ def _stack(db, hit):
     Returns
     -------
     list of dict
-        For a loop, its box on its function's picture and then the boxes on its own. For a function, the boxes of the path.
+        For a loop, its box on its function's picture and then the boxes on its own. For any other picture, the boxes of the path.
     """
     here = hit.picture["graph"]["id"]
-    if here.startswith("fn-"):
+    if not here.startswith("lp-"):
         return [{"graph": here, "nodes": list(dict.fromkeys(node for node, _ in hit.path))}]
     home = hit.picture["graph"]["code_of"]
     function = draw_function(db, home.removeprefix("fn-"))

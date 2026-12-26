@@ -19,6 +19,16 @@ CREATE TABLE depends (
 
 CREATE INDEX depends_by_file ON depends (file);
 
+-- The files that a file needs once it runs. Imports of types alone aren't here.
+CREATE TABLE needs (
+  file TEXT NOT NULL,
+  number INTEGER NOT NULL,         -- its place among those of the file
+  to_file TEXT NOT NULL,
+  use TEXT NOT NULL,               -- load, later, passes or runs, as facts/needs.py says
+  line INTEGER NOT NULL,
+  PRIMARY KEY (file, number)
+) WITHOUT ROWID;
+
 CREATE TABLE nodes (
   id TEXT PRIMARY KEY,
   kind TEXT NOT NULL,              -- function

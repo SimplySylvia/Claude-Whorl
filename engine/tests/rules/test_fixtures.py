@@ -5,6 +5,9 @@ from pathlib import Path
 
 import pytest
 
+from parts import parts
+from whorl_core.imports.circles import circles
+from whorl_core.imports.draw import draw_circle
 from whorl_core.layout.function import draw_function
 from whorl_core.layout.loop import draw_loop
 from whorl_core.rules.boxes import call_box, function_picture
@@ -63,10 +66,10 @@ def test_every_rule_has_fixtures():
 
 @pytest.mark.parametrize("rule", [rule.id for rule in RULES])
 def test_a_rule_fires_where_it_should_and_nowhere_else(found, rule):
-    code = {name: (FIXTURES / rule / name).read_text() for name in ("fire.ts", "nofire.ts")}
-    _, result = found(code)
-    lines = code["fire.ts"].splitlines()
-    marked = [f"fire.ts:{number}" for number, line in enumerate(lines, 1) if line.endswith(f"// {rule}")]
+    fire, nofire = (parts(name, (FIXTURES / rule / name).read_text()) for name in ("fire.ts", "nofire.ts"))
+    _, result = found({**fire, **nofire})
+    lines = [(f"{path}:{number}", line) for path in sorted(fire) for number, line in enumerate(fire[path].splitlines(), 1)]
+    marked = [place for place, line in lines if line.endswith(f"// {rule}")]
     assert marked
     assert [finding["at"] for finding in result["findings"] if finding["rule"] == rule] == marked
 
@@ -74,12 +77,18 @@ def test_a_rule_fires_where_it_should_and_nowhere_else(found, rule):
 @pytest.mark.parametrize("rule", [rule.id for rule in RULES])
 def test_a_finding_rests_on_boxes_and_lines_that_exist(found, rule):
     jsonschema = pytest.importorskip("jsonschema")
-    db, result = found({"fire.ts": (FIXTURES / rule / "fire.ts").read_text()})
+    db, result = found(parts("fire.ts", (FIXTURES / rule / "fire.ts").read_text()))
     jsonschema.validate(result, json.loads((ENGINE / "schema" / "findings.schema.json").read_text()))
     assert len({finding["id"] for finding in result["findings"]}) == len(result["findings"])
     for finding in result["findings"]:
         assert any(mark["kind"] == "cause" for mark in finding["marks"])
-        assert [stop["graph"][:3] for stop in finding["stack"]] in (["fn-", "lp-"], ["fn-"])
+        kinds = [stop["graph"].partition("-")[0] for stop in finding["stack"]]
+        if kinds == ["imports"]:
+            circle = next(circle for circle in circles(db) if circle.way[0].file == finding["marks"][0]["file"])
+            boxes = {box["id"] for box in draw_circle(circle)["nodes"]}
+            assert set(finding["stack"][0]["nodes"]) == {step["node"] for step in finding["path"]} == boxes
+            continue
+        assert kinds in (["fn", "lp"], ["fn"])
         for stop in finding["stack"]:
             draw = draw_function if stop["graph"].startswith("fn-") else draw_loop
             boxes = {box["id"] for box in draw(db, stop["graph"][3:])["nodes"]}

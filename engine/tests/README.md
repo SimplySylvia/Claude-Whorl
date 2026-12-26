@@ -14,6 +14,7 @@
 | `entries/` | Each way to set up a web route, and its full path; what queues and clocks start |
 | `flows/` | Which steps a flow has, where it ends and when, and that every flow can be reached from the front page |
 | `system/` | Which parts of a repo are apps, which services they use, and where their boxes lead |
+| `imports/` | Which files count as needing each other, and which way round is shown |
 | `machines/` | What the States view lists, why, and what it leaves out |
 | `serve/` | What each of Claude's tools answers, what they refuse to keep, and the messages of MCP |
 | `session/` | Which findings count as new, and what the hooks say about them |
@@ -22,6 +23,7 @@
 | `rules/` | That each rule fires on its own bad code, and stays quiet on code that looks alike. Also that the page on what Whorl looks for has every rule, and that its examples work |
 | `test_packages.py` | Installing the packages. The tests install them once in a folder that goes away, so the first run needs the internet. |
 | `tiny_map.py` | The smallest valid map. A test breaks one thing in it and expects to be told. |
+| `parts.py` | Cuts an example that needs several files into those files |
 | `looking.py` | Asks one rule what it sees in a piece of code |
 | `serving.py` | The small repo that the tests of `serve/` ask about |
 | `conftest.py` | What several test files share |

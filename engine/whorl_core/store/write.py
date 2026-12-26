@@ -29,6 +29,7 @@ def remove_file(db, path):
     db.execute("DELETE FROM files WHERE path = ?", (path,))
     db.execute("DELETE FROM notes WHERE file = ?", (path,))
     db.execute("DELETE FROM depends WHERE file = ?", (path,))
+    db.execute("DELETE FROM needs WHERE file = ?", (path,))
 
 
 def add_file(db, path, facts, leads, clue_leads):
@@ -76,6 +77,26 @@ def add_file(db, path, facts, leads, clue_leads):
     db.executemany("INSERT INTO nodes VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", nodes)
     db.executemany("INSERT INTO calls VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", calls)
     db.executemany("INSERT INTO loops VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)", loops)
+
+
+def add_needs(db, path, facts, needed):
+    """
+    Put the files that a file needs in the map.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+    path : str
+        The file.
+    facts : dict
+        Its facts.
+    needed : list of tuple of (str or None, str)
+        Where each of its ``needs`` leads, and its use, as `join.calls.Calls.needed` gives it.
+    """
+    listed = enumerate(zip(facts["need_lines"], needed, strict=True))
+    rows = [(path, number, file, use, line) for number, (line, (file, use)) in listed if file and file != path]
+    db.executemany("INSERT INTO needs VALUES (?, ?, ?, ?, ?)", rows)
 
 
 def _leads(found):
