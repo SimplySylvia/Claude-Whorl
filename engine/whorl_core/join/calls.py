@@ -2,6 +2,7 @@
 
 from typing import NamedTuple
 
+from ..facts.python.imports import MARK
 from .modules import MISSING
 
 TOP = "<file>"
@@ -100,6 +101,9 @@ class Calls:
         found = []
         for one in self._facts(path)["needs"]:
             file, use = self.modules.resolve(path, one["from"], self.looked), one["use"]
+            if one.get("name", "*") != "*" and self._inside(path, one["from"], one["name"]):  # from app import mail, which is a file
+                file = self.modules.resolve(path, _within(one["from"], one["name"]), self.looked)
+                use = "later" if use == "load" else use
             if use == "held":
                 use = "later" if all(self._is_function(path, one["from"], name) for name in one["names"]) else "load"
             found.append((None if file == MISSING else file, use))
@@ -190,8 +194,8 @@ class Calls:
             if owner is None:
                 return Lead("unresolved", "", "this outside a class")
             if parts[0] == "this":
-                return self._method(path, owner, parts[1:] or ["constructor"])  # new this()
-            return self._inherited(path, owner, parts[1:] or ["constructor"], "syntax", 0)
+                return self._method(path, owner, parts[1:] or [_maker(path)])  # new this()
+            return self._inherited(path, owner, parts[1:] or [_maker(path)], "syntax", 0)
         start = self._declared(path, function, parts)
         return start if isinstance(start, Lead) else self._member(*start)
 
@@ -256,6 +260,10 @@ class Calls:
         for item in facts["imports"]:
             if first in item["names"]:
                 return self._imported(path, item["from"], item["names"][first], parts[1:])
+        for item in facts["passed_on"] if path.endswith(".py") else ():  # from settings import *
+            found = self._exported(path, item["from"], first, 0)
+            if not isinstance(found, Lead):
+                return *found, parts[1:]
         return Lead("builtin", "", first)
 
     @staticmethod
@@ -297,12 +305,43 @@ class Calls:
         Lead or tuple of (str, str, list of str)
             As `_declared` returns it.
         """
+        if spec.startswith(MARK):  # what comes after the name of a package may be a file in it
+            parts = [*([] if name == "*" else [name]), *rest]
+            for many in range(len(parts), 0, -1):
+                if self._inside(path, spec, ".".join(parts[:many])):
+                    spec, name, rest = _within(spec, ".".join(parts[:many])), "*", parts[many:]
+                    break
         if name == "*":
             if not rest:
                 return Lead("unresolved", "", "a whole module called")
             name, rest = rest[0], rest[1:]
         found = self._exported(path, spec, name, 0)
         return found if isinstance(found, Lead) else (*found, rest)
+
+    def _inside(self, path, spec, name):
+        """
+        Tell whether a name in a Python package is a file of its own.
+
+        Parameters
+        ----------
+        path, spec : str
+            As in `_imported`.
+        name : str
+            The name, or several with dots.
+
+        Returns
+        -------
+        bool
+            Whether it is one that Whorl reads. False when the package makes the name itself, as with ``from .mail import mail``.
+        """
+        if self.modules.resolve(path, _within(spec, name), self.looked) in (None, MISSING):
+            return False
+        package, first = self.modules.resolve(path, spec, self.looked), name.partition(".")[0]
+        if package in (None, MISSING) or first not in self._facts(package)["exports"]:
+            return True
+        # The package may have the name only because it imports that file: from . import mail
+        given = [item for item in self._facts(package)["imports"] if item["names"].get(first) == first]
+        return any(self.modules.resolve(package, item["from"], self.looked) == package for item in given)
 
     def _exported(self, path, spec, name, depth):
         """
@@ -326,7 +365,7 @@ class Calls:
         """
         target = self.modules.resolve(path, spec, self.looked)
         if target is None:
-            return Lead("package", "", spec)
+            return Lead("package", "", spec.removeprefix(MARK))
         if target == MISSING or depth > DEEPEST:
             return Lead("unresolved", "", "imported file not read")
         facts = self._facts(target)
@@ -369,7 +408,7 @@ class Calls:
         """
         facts = self._facts(path)
         if name in facts["classes"]:
-            found = self._method(path, name, rest or ["constructor"])
+            found = self._method(path, name, rest or [_maker(path)])
             return found if found.kind == "function" or rest else Lead("value", path, name)
         full = ".".join([name, *rest])
         return self._function(path, full, "syntax") if full in facts["functions"] else Lead("value", path, name)
@@ -483,3 +522,39 @@ class Calls:
             return start if start.kind == "package" else Lead("unresolved", "", "type not followed")
         file, full, rest = start
         return (file, full) if not rest and full in self._facts(file)["classes"] else Lead("unresolved", "", "type not followed")
+
+
+def _maker(path):
+    """
+    Name the method that runs when an object of a class is made.
+
+    Parameters
+    ----------
+    path : str
+        The file of the class.
+
+    Returns
+    -------
+    str
+        What the language calls it.
+    """
+    return "__init__" if path.endswith(".py") else "constructor"
+
+
+def _within(module, name):
+    """
+    Write the name of a module in a Python package.
+
+    Parameters
+    ----------
+    module : str
+        The package, as an import has it.
+    name : str
+        The module's own name.
+
+    Returns
+    -------
+    str
+        Such as ``py:app.mail``, or ``py:.mail`` for one in the same folder.
+    """
+    return f"{module}{'' if module.endswith('.') else '.'}{name}"

@@ -122,5 +122,5 @@ def test_with_no_findings_none_are_named(export, capsys):
 
 def test_a_repo_with_no_code_gets_no_files(git, capsys):
     assert main(["export", str(git.root)]) == 1
-    assert "no TypeScript code" in capsys.readouterr().err
+    assert "no TypeScript or Python code" in capsys.readouterr().err
     assert not (git.root / ".whorl" / "graph.json").exists()

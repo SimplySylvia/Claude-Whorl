@@ -287,6 +287,7 @@ whorl/
 │   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open, watch, serve, history, hook, ingest; later draw
 │   │   ├── source/            #   listing the repo's files and commits with git, and keeping their facts
 │   │   ├── facts/             #   reading one file with tree-sitter
+│   │   │   └── python/        #     the same facts from a Python file
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
 │   │   ├── store/             #   .whorl/graph.db, brought up to date by what changed
 │   │   ├── layout/            #   folder, file, function and loop pictures: the boxes, their columns and rows, and the wires
@@ -654,7 +655,9 @@ Goal: the full States view and state lens, the remaining rules, and Python.
    - WH038: not tried yet.
 3. WH024 cache stampede (opt-in). Built.
 4. `whorl draw` for a state change, such as `whorl draw Order.status`. Built: it shows which state follows which before and after, and `pr-diagram` offers it when a status changes in another way.
-5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply.
+5. Python support: tree-sitter Python, FastAPI, Django and Celery entry points, the L3 rules that apply. Python files are read: their functions, calls, loops and imports are on the map, and WH001, WH002, WH004, WH010 and WH011 check them.
+   - A list comprehension isn't a loop on the map yet, and a rule that looks at the code itself says nothing about Python until it has its own look at it.
+   - A circle of imports that goes through a package's own `__init__.py` from a file in its folder isn't one for WH010: the package has always started to load by then. Nor is one with an import inside a function, which doesn't happen while files load.
 6. Optional: Cytoscape renderer for very large views.
 
 Gate:

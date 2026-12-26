@@ -15,7 +15,7 @@ ENDS = {
     "more": "",
     "first": " That is the whole history of this branch.",
     "shallow": " This copy of the repo has no older ones. `git fetch --unshallow` gets them.",
-    "no code": " Before that there was no TypeScript code to map.",
+    "no code": " Before that there was no TypeScript or Python code to map.",
 }
 """What to say about where the history starts."""
 

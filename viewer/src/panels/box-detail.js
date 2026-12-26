@@ -203,7 +203,7 @@ function platformFacts(gr, n) {
     ['Runs the app', n.runs && `${G.system.nodes.find(app => app.id === n.runs).label}, since ${res.why}`],
     [res.made === false ? 'Looked up in' : 'Written in', res.at],
   ];
-  const unread = res.unread && `<p class="note">It runs <code>${esc(res.unread)}</code>, since ${esc(res.why)}. That isn't on this map: Whorl found no TypeScript in it.</p>`;
+  const unread = res.unread && `<p class="note">It runs <code>${esc(res.unread)}</code>, since ${esc(res.why)}. That isn't on this map: Whorl found no code it can read in it.</p>`;
   const unmatched = res.unmatched ? '<p class="note">No app on this map is known to run here.</p>' : '';
   return factRows(rows) + (unread || unmatched) + (res.programs ?? []).map(programFacts).join('') + placeList('Stands for', (res.all ?? []).map(one => `<li>${esc(one.name)} <code>${esc(one.at)}</code></li>`));
 }

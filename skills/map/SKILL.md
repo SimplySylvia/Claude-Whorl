@@ -8,14 +8,14 @@ disable-model-invocation: true
 
 Map the user's repo and show it to them.
 
-1. From the repo, run the command below. The first run downloads two packages that read TypeScript, once.
+1. From the repo, run the command below. The first run downloads the packages that read your code, once.
 
    ```bash
    "${CLAUDE_PLUGIN_ROOT}/engine/whorl" export
    ```
 
-   If it fails, tell the user what it said and stop. If there is no TypeScript code, say that Whorl reads only `.ts` and
-   `.tsx` files so far, and offer the sample app: `/whorl:open --sample`.
+   If it fails, tell the user what it said and stop. If there is no TypeScript or Python code, say that Whorl reads only `.ts`,
+   `.tsx` and `.py` files so far, and offer the sample app: `/whorl:open --sample`.
 
 2. Open the page:
 

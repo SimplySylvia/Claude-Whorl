@@ -5,7 +5,7 @@ import re
 LEVELS = ("info", "low", "med", "high")
 """From the least serious to the most."""
 
-TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e)/|[.-](test|spec)\.[cm]?tsx?$")
+TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e)/|[.-](test|spec)\.[cm]?tsx?$|(^|/)(test_[^/]*|[^/]*_test|conftest)\.py$")
 """Files that only run while a person tests the app."""
 
 

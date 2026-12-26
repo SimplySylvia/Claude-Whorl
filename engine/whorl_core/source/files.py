@@ -5,7 +5,7 @@ import re
 import subprocess
 from pathlib import Path
 
-LANGUAGES = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx"}
+LANGUAGES = {".ts": "ts", ".mts": "ts", ".cts": "ts", ".tsx": "tsx", ".py": "py"}
 """The reader for each kind of file."""
 
 DECLARATIONS = (".d.ts", ".d.mts", ".d.cts")
@@ -180,7 +180,7 @@ def language(path):
     Returns
     -------
     str or None
-        ``ts`` or ``tsx``, or None for a file Whorl doesn't read.
+        ``ts``, ``tsx`` or ``py``, or None for a file Whorl doesn't read.
     """
     return None if path.endswith(DECLARATIONS) else LANGUAGES.get(Path(path).suffix)
 

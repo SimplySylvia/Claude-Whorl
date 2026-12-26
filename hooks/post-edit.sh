@@ -8,7 +8,7 @@ set -uo pipefail
 
 file=$(field .tool_input.file_path)
 file=${file//\\//}  # on Windows a path has backslashes
-case $file in *.ts|*.tsx|*.mts|*.cts) ;; *) exit 0 ;; esac
+case $file in *.ts|*.tsx|*.mts|*.cts|*.py) ;; *) exit 0 ;; esac
 case $file in /*|[A-Za-z]:/*) ;; *) file="$(field .cwd)/$file" ;; esac
 
 need_map "${file%/*}"

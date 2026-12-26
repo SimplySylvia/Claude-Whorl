@@ -83,7 +83,7 @@ def find_file(chart, file):
     last = name.rpartition("/")[2]
     rows = chart.db.execute("SELECT path FROM files WHERE kind != 'settings' ORDER BY path")
     near = [other for (other,) in rows if other.rpartition("/")[2] == last]
-    said = f" Did you mean {', '.join(near[:MOST_CHOICES])}?" if near else " Only TypeScript files (.ts, .tsx) that git knows are."
+    said = f" Did you mean {', '.join(near[:MOST_CHOICES])}?" if near else " Only TypeScript and Python files (.ts, .tsx, .py) that git knows are."
     raise CantAnswer(f"{name} isn't on the map.{said}")
 
 

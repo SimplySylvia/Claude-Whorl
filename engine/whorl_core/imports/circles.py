@@ -16,7 +16,8 @@ class Step(NamedTuple):
     to : str
         The file it leads to.
     use : str
-        ``load``, ``later``, ``passes`` or ``runs``, as `facts.needs.needs` says.
+        ``load``, ``later``, ``passes`` or ``runs``, as `facts.needs.needs` says, or ``first`` from a Python
+        package's own file to one in its folder.
     line : int
         Its line.
     """
@@ -83,10 +84,35 @@ def circles(db):
     """
     leads = {}
     for file, to, use, line in db.execute("SELECT file, to_file, use, line FROM needs ORDER BY file, number"):
+        # A Python package's own file has always started to load before the files in its folder do.
+        # An import in a function doesn't happen while files load, which is how people get out of a circle.
+        if use == "inside" or _under(file, to):
+            continue
+        if _under(to, file):
+            use = "first"
         known = leads.setdefault(file, {}).get(to)
         if known is None or (use == "load") > (known.use == "load"):
             leads[file][to] = Step(file, to, use, line)
     return ways_round(leads)
+
+
+def _under(file, package):
+    """
+    Tell whether a file is in a package.
+
+    Parameters
+    ----------
+    file : str
+        Its path.
+    package : str
+        The path of another file. Only an ``__init__.py`` makes a package.
+
+    Returns
+    -------
+    bool
+        Whether it is in that folder or below.
+    """
+    return package.endswith("__init__.py") and file.startswith(package.removesuffix("__init__.py"))
 
 
 def ways_round(leads):

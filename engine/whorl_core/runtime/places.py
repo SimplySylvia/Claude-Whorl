@@ -77,9 +77,9 @@ class Places:
         Returns
         -------
         bool
-            True for a TypeScript file. One that was turned into JavaScript has other lines.
+            True for a TypeScript or Python file. One that was turned into JavaScript has other lines.
         """
-        return str(facts.get("code.file.path", facts.get("code.filepath", ""))).endswith((".ts", ".tsx"))
+        return str(facts.get("code.file.path", facts.get("code.filepath", ""))).endswith((".ts", ".tsx", ".py"))
 
 
 def _parts(path):

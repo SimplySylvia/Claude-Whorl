@@ -2,6 +2,7 @@
 
 import posixpath
 
+from ..facts.python.imports import MARK
 from .settings import split_package
 
 MISSING = "?"
@@ -50,6 +51,8 @@ class Modules:
         str or None
             A file, `MISSING`, or None for a package from outside the repo.
         """
+        if spec.startswith(MARK):
+            return self._python(path, spec.removeprefix(MARK), looked)
         if spec.startswith("."):
             return self._file(posixpath.join(posixpath.dirname(path), spec), looked) or MISSING
         exact = False
@@ -63,6 +66,64 @@ class Modules:
         if name in self.settings.packages:
             return self._in_package(*self.settings.packages[name], rest, looked) or MISSING
         return MISSING if exact else None
+
+    def _python(self, path, module, looked):
+        """
+        Find the file of a Python module.
+
+        Parameters
+        ----------
+        path : str
+            The file with the import.
+        module : str
+            Its name, with a dot in front for each folder that it is counted from.
+        looked : set of str
+            As in `resolve`.
+
+        Returns
+        -------
+        str or None
+            As in `resolve`. Folders are tried from the file's own upwards, and ``src`` in each. A folder with an ``__init__.py`` is
+            a package itself, and Python doesn't start there.
+        """
+        parts = module.lstrip(".").split(".") if module.strip(".") else []
+        folder, up = posixpath.dirname(path), len(module) - len(module.lstrip("."))
+        if up:
+            for _ in range(up - 1):
+                folder = posixpath.dirname(folder)
+            return self._module(posixpath.join(folder, *parts), looked) or MISSING
+        while True:
+            package = posixpath.join(folder, "__init__.py")
+            looked.add(package)
+            if package not in self.paths:
+                for start in (folder, posixpath.join(folder, "src")):
+                    if found := self._module(posixpath.join(start, *parts), looked):
+                        return found
+            if not folder:
+                return None
+            folder = posixpath.dirname(folder)
+
+    def _module(self, base, looked):
+        """
+        Find the file of a module from its place.
+
+        Parameters
+        ----------
+        base : str
+            The path without an ending.
+        looked : set of str
+            As in `resolve`.
+
+        Returns
+        -------
+        str or None
+            The file.
+        """
+        for path in (posixpath.join(base, "__init__.py"), f"{base}.py"):
+            looked.add(path)
+            if path in self.paths:
+                return path
+        return None
 
     def _aliases(self, path):
         """

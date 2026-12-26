@@ -76,7 +76,7 @@ def test_once_updates_a_page_that_shows_another_commit(git, commit, capsys):
 def test_once_says_when_a_commit_cant_be_mapped(git, commit, capsys):
     commit("Nothing", {"src/a.txt": "words"})
     assert main(["watch", "--once", str(git.root)]) == 1
-    assert "no TypeScript code" in capsys.readouterr().err
+    assert "no TypeScript or Python code" in capsys.readouterr().err
 
 
 def test_a_folder_outside_a_repo_is_refused(tmp_path, capsys):
@@ -109,7 +109,7 @@ def test_watching_goes_on_past_a_commit_that_cant_be_mapped(git, commit, monkeyp
     assert main(["watch", str(git.root)]) == 0
     said = capsys.readouterr()
     assert [line.split("  ")[1] for line in said.out.splitlines()[1:]] == ["First", "Mended"]
-    assert said.err.count("no TypeScript code") == 1
+    assert said.err.count("no TypeScript or Python code") == 1
 
 
 def test_two_at_once_write_one_change(git, commit):

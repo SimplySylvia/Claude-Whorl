@@ -47,6 +47,6 @@ def test_facts_prints_one_file(tmp_path):
 
 
 def test_facts_says_when_a_file_is_not_for_it(tmp_path):
-    (tmp_path / "a.py").write_text("")
-    assert "isn't a TypeScript file" in whorl("facts", tmp_path / "a.py").stderr
+    (tmp_path / "a.go").write_text("")
+    assert "isn't a TypeScript or Python file" in whorl("facts", tmp_path / "a.go").stderr
     assert "No such file" in whorl("facts", tmp_path / "gone.ts").stderr
