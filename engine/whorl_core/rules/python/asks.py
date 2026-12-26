@@ -86,10 +86,10 @@ def _is_short(loop):
     Returns
     -------
     bool
-        Whether it does: ``("day", "week")``, ``KINDS``, ``chunked(rows, 50)``, or a ``range`` with a step.
+        Whether it does: ``("day", "week")``, ``KINDS``, ``range(3)``, ``chunked(rows, 50)``, or a ``range`` with a step.
     """
     goes_over = loop.child_by_field_name("right")
-    if goes_over.type in ("list", "tuple", "set") or text(goes_over).rpartition(".")[2].isupper():
+    if goes_over.type in ("list", "tuple", "set") or re.match(r"range\(\d+\)$|[\w.]*\b[A-Z][A-Z0-9_]*$", over(loop)):
         return True
     return bool(PARTS.search(over(loop)) or PARTS.search(text(loop.child_by_field_name("left"))))
 

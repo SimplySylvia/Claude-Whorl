@@ -32,6 +32,10 @@ def walks_down(names):
 def asks_a_few_things():
     for kind in ("open", "closed"):
         keep(Order.objects.filter(kind=kind).count())
+    for number in range(3):
+        keep(Order.objects.filter(level=number).count())
+    for kind in Order.KINDS:
+        keep(Order.objects.filter(kind=kind).count())
 
 
 def saves_each(session, rows):
