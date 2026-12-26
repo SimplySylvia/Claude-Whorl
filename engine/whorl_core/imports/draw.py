@@ -1,12 +1,16 @@
-"""Draw the files that import each other in a circle."""
+"""Draw the files that import each other in a circle, and the lists of circles and hubs."""
 
 from ..layout.contents import module_of
 from ..layout.folders import counted
 from ..layout.sheets import Thing, draw_sheets
 from ..store.ids import circle_id, place_id
+from .around import draw_hub
 
 LIST = "import-circles"
 """The id of the list of all circles."""
+
+HUBS = "import-hubs"
+"""The id of the list of all files in the middle of many others."""
 
 
 def draw_circle(circle):
@@ -58,20 +62,69 @@ def draw_circles(found, drawn):
     pictures : list of dict
         The list, and then the circles.
     """
-    if not found:
+    pictures = [draw_circle(circle) for circle in found]
+    about = [(circle.way[0].file, counted(circle.files, "file")) for circle in found]
+    return _listed(LIST, "Import circles", "circle", list(zip(about, pictures)), drawn)
+
+
+def draw_hubs(found, drawn):
+    """
+    Draw every hub with the files around it, and the list that leads to them.
+
+    Parameters
+    ----------
+    found : list of hubs.Hub
+        The hubs.
+    drawn : collections.abc.Container of str
+        The files that have a picture of their own.
+
+    Returns
+    -------
+    ways_in : list of layout.sheets.Thing
+        The box for the front page, if there is a hub.
+    pictures : list of dict
+        The list, and then the hubs.
+    """
+    pictures = [draw_hub(hub) for hub in found]
+    about = [(hub.file, f"{len(hub.before)} need it · it needs {len(hub.after)}") for hub in found]
+    return _listed(HUBS, "Files in the middle", "file", list(zip(about, pictures)), drawn)
+
+
+def _listed(name, title, word, pictures, drawn):
+    """
+    Draw the list that leads to some pictures.
+
+    Parameters
+    ----------
+    name, title : str
+        The list's id and title.
+    word : str
+        What one of them is.
+    pictures : list of tuple of (tuple of (str, str), dict)
+        Each picture, after the file its box is named after and what the box says about it.
+    drawn : collections.abc.Container of str
+        The files that have a picture of their own.
+
+    Returns
+    -------
+    ways_in : list of layout.sheets.Thing
+        The box for the front page. None when there is nothing to list.
+    pictures : list of dict
+        The list, and then the pictures, where each file with a picture of its own opens it.
+    """
+    if not pictures:
         return [], []
-    pictures, things = [draw_circle(circle) for circle in found], []
-    for circle, picture in zip(found, pictures):
+    things = []
+    for (file, about), picture in pictures:
         for box in picture["nodes"]:
-            if box["file"] in drawn:
+            if box.get("file") in drawn:
                 box["opens"] = [f"file-{place_id(box['file'])}"]
-        graph = picture["graph"]
-        box = {"kind": "file", "label": _name(circle.way[0].file), "sub": f"{counted(circle.files, 'file')} · {module_of(circle.way[0].file)}"}
-        things.append(Thing(graph["id"], 0, {**box, "opens": [graph["id"]]}))
-    title = "Import circles"
-    graph = {"id": LIST, "title": title, "layer": "L0", "kind": "imports"}
-    box = {"kind": "file", "label": title, "sub": counted(len(found), "circle"), "opens": [LIST]}
-    return [Thing(f"\0{LIST}", 0, box)], [*draw_sheets(graph, things, {}), *pictures]
+        opens = picture["graph"]["id"]
+        box = {"kind": "file", "label": _name(file), "sub": f"{about} · {module_of(file)}", "opens": [opens]}
+        things.append(Thing(opens, 0, box))
+    box = {"kind": "file", "label": title, "sub": counted(len(pictures), word), "opens": [name]}
+    sheets = draw_sheets({"id": name, "title": title, "layer": "L0", "kind": "imports"}, things, {})
+    return [Thing(f"\0{name}", 0, box)], [*sheets, *(picture for _, picture in pictures)]
 
 
 def _name(file):
