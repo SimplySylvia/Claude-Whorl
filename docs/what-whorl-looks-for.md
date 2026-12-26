@@ -45,6 +45,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH017](#wh017) | Timer or listener with no cleanup | Medium |
 | [WH018](#wh018) | Effect that sets what makes it run again | High |
 | **Statuses and flags** | | |
+| [WH027](#wh027) | Status changed without a look at the one before | Medium |
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
 | [WH031](#wh031) | Flags that contradict each other | High |
 | [WH034](#wh034) | Status that its type doesn't have | High |
@@ -533,6 +534,37 @@ export function Items() {
 
 ## Statuses and flags
 
+<a id="wh027"></a>
+
+### WH027: Status changed without a look at the one before
+
+A request sets the status of a row to a fixed value, and nothing on the way asks what the status is now. The change isn't limited to rows with a
+certain status either. Here an order that has already shipped can still be cancelled.
+
+```ts
+import express from 'express'
+
+const app = express()
+
+app.post('/orders/:id/cancel', async (req, res) => {
+  const order = await prisma.order.findUnique({ where: { id: req.params.id } })
+  if (!order) return res.status(404).end()
+  await prisma.order.update({ where: { id: order.id }, data: { status: 'cancelled' } })
+  res.end()
+})
+
+app.post('/orders/:id/ship', async (req, res) => {
+  await prisma.order.updateMany({ where: { id: req.params.id, status: 'paid' }, data: { status: 'shipped' } })
+  res.end()
+})
+```
+
+Whorl starts at web routes and tRPC mutations, also when the change is up to three calls further. It reads Prisma's `update` and `updateMany`, and
+`UPDATE` in SQL. It takes a field for a status when its name ends in status, state, stage or phase.
+
+**Left alone:** a status that only ever gets one value, one that the request itself brings, and a job or a script that writes down how its own work
+ended.
+
 <a id="wh030"></a>
 
 ### WH030: True/false flags that act as one status
@@ -750,6 +782,6 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 3** | A slow query with no index, and a status changed without a look at what it was |
+| **Phase 3** | A slow query with no index |
 | **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
 | **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |
