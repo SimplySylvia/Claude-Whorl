@@ -5,7 +5,7 @@ from .words import findings_in
 LONG = 3
 """How many steps make a new path worth one. A shorter one is a sentence."""
 
-ORDER = ("loop", "system", "flow", "platform", "function")
+ORDER = ("loop", "flow", "system", "platform", "function")
 """The kinds of pictures, the one that says most for its size first."""
 
 

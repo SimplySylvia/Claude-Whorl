@@ -16,7 +16,7 @@ cd "$root"
 # Whorl's own MCP server has to run, since it is what is tried. Bash isn't granted: evals only allow it inside a sandbox,
 # which Windows doesn't have. So /whorl:audit can't bring the page up to date here, and nothing grades that.
 tools=()
-for tool in findings excerpt whorl_context callers impact path query unnamed post_triage post_label; do
+for tool in findings excerpt whorl_context callers impact path query draw unnamed post_triage post_label; do
   tools+=("mcp__plugin_whorl_whorl__$tool")
 done
 exec claude plugin eval . --scaffold --trust-plugin --ablation none --mocks off --max-cost-usd "$max_cost" --no-publish \
