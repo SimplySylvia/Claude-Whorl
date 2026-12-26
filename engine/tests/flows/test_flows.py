@@ -259,3 +259,63 @@ def test_a_repo_with_no_way_in_has_no_lists(pictures):
     graph = pictures({"a.ts": "export function a() {}"})
     assert not [one for one in graph["graphs"] if one["kind"].startswith("flow")]
     assert not [node for node in graph["nodes"] if node["kind"] == "flow"]
+
+
+BULL = {
+    "queue.ts": "import Queue from 'bull'\nexport const mails = new Queue('mails')\n",
+    "app.ts": "import express from 'express'\nimport { mails } from './queue'\nconst app = express()\n"
+    "app.post('/join', async (req, res) => { await mails.add('welcome', {}); res.end() })\n",
+}
+"""A route that puts a job in a queue."""
+
+
+def handed(graph):
+    """
+    List the wires from work to what picks it up.
+
+    Parameters
+    ----------
+    graph : dict
+        The map.
+
+    Returns
+    -------
+    list of tuple of (str, str, str)
+        The label of the step, the queue, and the label of the other box.
+    """
+    names = {node["id"]: node["label"] for node in graph["nodes"]}
+    wires = [edge for edge in graph["edges"] if edge["kind"] == "emits" and edge["from"].startswith("flow-")]
+    return [(names[edge["from"]], edge["topic"], names[edge["to"]]) for edge in wires]
+
+
+def test_a_step_leads_to_the_worker(pictures):
+    work = "import { mails } from './queue'\nmails.process('welcome', async () => { await fetch(A) })\nmails.process('bye', () => {})\n"
+    graph = pictures({**BULL, "work.ts": work})
+    assert handed(graph) == [("mails.add", "mails", "welcome")]
+    [box] = [node for node in graph["nodes"] if node["id"].startswith("flow-") and node["label"] == "welcome"]
+    [flow] = [one for one in graph["graphs"] if one["title"] == "mails · welcome"]
+    assert box["opens"] == [flow["id"]]
+    [step] = [node for node in graph["nodes"] if node["id"].startswith("flow-") and node["label"] == "mails.add"]
+    assert (step["sub"], step["tags"]) == ("mails · welcome", ["emit"])
+
+
+def test_many_workers_share_a_box(pictures):
+    code = BULL["app.ts"].replace("'welcome'", "req.body.kind")
+    work = "import { mails } from './queue'\n" + "".join(f"mails.process('{name}', () => {{}})\n" for name in "abc")
+    graph = pictures({**BULL, "app.ts": code, "work.ts": work})
+    assert handed(graph) == [("mails.add", "mails", "One of 3 workers")]
+    [box] = [node for node in graph["nodes"] if node["label"] == "One of 3 workers"]
+    assert (box["sub"], len(box["opens"])) == ("a, b, c", 3)
+
+
+def test_a_worker_that_hands_work_to_itself_has_a_wire_back(pictures):
+    work = "import { mails } from './queue'\nmails.process(async () => { await fetch(A); await mails.add({}) })\n"
+    assert handed(pictures({"queue.ts": BULL["queue.ts"], "work.ts": work})) == [("mails.add", "mails", "mails")]
+
+
+def test_the_same_work_twice_in_a_row_is_one_step(pictures):
+    code = BULL["app.ts"].replace("await mails.add('welcome', {});", "await mails.add('a', 1)\nawait mails.add('a', 2)\nawait mails.add('b', 3)\n")
+    graph = pictures({**BULL, "app.ts": code})
+    steps = [node["sub"] for node in graph["nodes"] if node["id"].startswith("flow-") and node["label"] == "mails.add"]
+    assert steps == ["mails · a", "mails · b"]
+    assert handed(graph) == []

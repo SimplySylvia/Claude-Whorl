@@ -17,6 +17,10 @@ of the handler opens its function, which has them all.
 in a frame with their name. A flow has at most eight steps. When there are more, events, loops and calls out of the app stay, and the picture's
 `note` says how many aren't drawn.
 
+**Work for a queue** leads on: below the step that hands it out is a box for the worker that picks it up, with a dotted wire that has the
+queue's name as its `topic`. The box opens the worker's own flow. With more than two workers, one box stands for all. A flow that hands
+work to itself has a wire back to its start.
+
 **The ends** hang below the step they come after, each with its condition. The last one is beside the last step. A web route always has one,
 also when the code only returns a value.
 

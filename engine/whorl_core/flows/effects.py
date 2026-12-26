@@ -47,7 +47,7 @@ def effect(name, leads, waits):
     return None
 
 
-def reaching(db):
+def reaching(db, also=()):
     """
     Find the functions that reach out of the app.
 
@@ -55,13 +55,15 @@ def reaching(db):
     ----------
     db : sqlite3.Connection
         The store.
+    also : iterable of str, optional
+        The ids of functions that are known to do so, such as those that hand work to a queue.
 
     Returns
     -------
     set of str
         Their ids. Those that call one of them, or in which one is made, count too.
     """
-    callers, found = {}, set()
+    callers, found = {}, set(also)
     for caller, name, waits, leads, target in db.execute("SELECT caller, name, await, leads, to_node FROM calls"):
         if target:
             callers.setdefault(target, []).append(caller)

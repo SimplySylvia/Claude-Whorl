@@ -8,6 +8,7 @@ from .exports import METHODS, next_path
 from .look import NOTED_AS
 from .mounts import Mounts
 from .nest import Apps
+from .texts import Meanings
 from .workers import Jobs
 
 TESTS = re.compile(r"(^|/)(__tests__|__mocks__|tests?|e2e|cypress|playwright)/|\.(test|spec|stories|fixture)\.")
@@ -41,6 +42,8 @@ class Entry(NamedTuple):
         The ids of the functions that handle it. Empty when Whorl can't tell.
     before : tuple of str
         The ids of the functions that run before those.
+    named : bool
+        Whether the queue or the event has the same name each time the code runs.
     """
 
     kind: str
@@ -51,6 +54,28 @@ class Entry(NamedTuple):
     node: str
     runs: tuple
     before: tuple = ()
+    named: bool = True
+
+
+def noted_in(db):
+    """
+    Get what was noted in every file but those of tests.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    dict of str to list of rules.clues.Kept
+        By what it is.
+    """
+    noted = {}
+    for clue in clues(db, NOTED_AS):
+        if not TESTS.search(clue.file):
+            noted.setdefault(clue.data["is"], []).append(clue)
+    return noted
 
 
 def entries(db):
@@ -67,10 +92,7 @@ def entries(db):
     list of Entry
         Routes first, by path and method. One that is set up twice, such as a router put in two places, is there for each path.
     """
-    noted = {}
-    for clue in clues(db, NOTED_AS):
-        if not TESTS.search(clue.file):
-            noted.setdefault(clue.data["is"], []).append(clue)
+    noted = noted_in(db)
     values = {(clue.file, clue.data["variable"]): clue.leads for clue in noted.get("value", ())}
     found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values), *_answered(noted), *_started(noted, values)}
     return sorted(found, key=lambda entry: (KINDS.index(entry.kind), entry.path, entry.method, entry.file, entry.line))
@@ -201,6 +223,8 @@ def _started(noted, values):
     Entry
         One for each queue or schedule and its code.
     """
+    meanings = Meanings(noted)
     for clue, job, on, leads, makers in Jobs(noted).all():
         functions = _functions(leads, values) or _functions(makers, values)
-        yield Entry(job["kind"], job["name"], on, clue.file, clue.lines[0], clue.node, functions)
+        name, named = meanings.of(clue.file, job["name"]), not meanings.is_open(clue.file, on)
+        yield Entry(job["kind"], name, meanings.of(clue.file, on), clue.file, clue.lines[0], clue.node, functions, named=named)

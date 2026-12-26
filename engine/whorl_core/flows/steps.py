@@ -3,7 +3,7 @@
 from typing import NamedTuple
 
 from ..layout.contents import LOOP, contents
-from ..layout.words import function_label
+from ..layout.words import cut, function_label
 from .effects import CHAINED, effect
 
 FEW = 2
@@ -35,6 +35,8 @@ class Step(NamedTuple):
         The id of the function of the repo that it calls.
     within : tuple of tuple of (str, str)
         What it is part of, from the outside in: a loop, by its box's ``opens``, or a function that is written out here.
+    handed : tuple of entries.handed.Handed
+        The work it hands out, when it is known to which queue or event.
     """
 
     line: int
@@ -42,6 +44,7 @@ class Step(NamedTuple):
     box: dict
     calls: str | None = None
     within: tuple = ()
+    handed: tuple = ()
 
 
 class Exit(NamedTuple):
@@ -79,10 +82,12 @@ class Steps:
         The functions that reach out of the app, as `effects.reaching` gives them.
     replies : dict of str to list of rules.clues.Kept
         What `replies.look` noted, by function.
+    work : dict of tuple of (str, int, str) to list of entries.handed.Handed
+        What each call hands out, as `entries.handed.handed_out` gives it.
     """
 
-    def __init__(self, db, reaching, replies):
-        self.db, self.reaching, self.replies = db, reaching, replies
+    def __init__(self, db, reaching, replies, work):
+        self.db, self.reaching, self.replies, self.work = db, reaching, replies, work
         self.names = {row[0]: row[1:] for row in db.execute("SELECT id, file, name FROM nodes")}
         self.inside = {}
         for node, around in db.execute("SELECT id, around FROM nodes WHERE handed IS NOT NULL ORDER BY id"):
@@ -151,7 +156,7 @@ class Steps:
                 rescues.update(clue.lines)
             elif one := self._exit(clue):
                 answers[one.line] = one
-        found = self._chosen(contents(self.db, node), (), rescues)
+        found = self._chosen(contents(self.db, node), self.names[node][0], (), rescues)
         steps = sorted(found, key=lambda step: step.line)
         lines = [step.line for step in steps]
         exits = [one._replace(after=sum(line <= one.line for line in lines)) for _, one in sorted(answers.items())]
@@ -227,7 +232,7 @@ class Steps:
         why = {None: "", "": "", "catch": "when something fails · "}.get(when, f"if {when} · ")
         return Exit(clue.lines[0], label, f"{why}L{clue.lines[0]}", when is not None or data["does"] == "throw", 0)
 
-    def _chosen(self, items, within, rescues):
+    def _chosen(self, items, file, within, rescues):
         """
         Leave out what neither reaches out of the app nor is waited for, and what only runs when something fails.
 
@@ -235,6 +240,8 @@ class Steps:
         ----------
         items : list of layout.contents.Item
             What is in the function.
+        file : str
+            The function's file.
         within : tuple of tuple of (str, str)
             The loops they are in.
         rescues : set of int
@@ -249,20 +256,23 @@ class Steps:
         for item in items:
             if item.weight == LOOP:
                 step = self._step(item, "loop", within)
-                steps = list(self._chosen(item.children, (*within, ("loop", step.box["opens"][0])), rescues))
+                steps = list(self._chosen(item.children, file, (*within, ("loop", step.box["opens"][0])), rescues))
                 yield from [step, *steps] if steps else []
             elif item.call and item.box["lines"][0] not in rescues:
                 name, leads, waits = item.call[0], item.call[1], item.call[2] or waited
                 # In await send().catch(…), it is send() that is waited for. It comes right after.
                 waited = bool(waits and CHAINED.search(name))
-                does = None if waited else effect(name, leads, waits)
+                handed = self.work.get((file, item.box["lines"][0], name))
+                does = "emit" if handed else None if waited else effect(name, leads, waits)
                 step = self._step(item, does, within)
+                if handed:
+                    step = _handing(step, handed)
                 if step.calls:
                     step = step._replace(does="own" if step.calls in self.reaching or waits else None)
                 if step.does:
                     yield step
                 if not name.endswith(".catch"):
-                    yield from self._chosen(item.children, within, rescues)
+                    yield from self._chosen(item.children, file, within, rescues)
 
     def _step(self, item, does, within):
         """
@@ -291,6 +301,27 @@ class Steps:
             box["label"] = function_label(*self.names[target]).rpartition(".")[2]
         box["label"] = box["label"].removeprefix("this.")
         return Step(box["lines"][0], does, box, target, within)
+
+
+def _handing(step, handed):
+    """
+    Say on a step where the work goes that it hands out.
+
+    Parameters
+    ----------
+    step : Step
+        The step.
+    handed : list of entries.handed.Handed
+        The work.
+
+    Returns
+    -------
+    Step
+        The step, with the queue and the job in its second line.
+    """
+    names = dict.fromkeys(f"{one.to} · {one.job}" if one.job not in ("", one.to) else one.to for one in handed)
+    box = {**step.box, "sub": cut(", ".join(names)), "tags": ["emit"]}
+    return step._replace(box=box, calls=None, handed=tuple(handed))
 
 
 def _fitted(steps, exits):
@@ -340,11 +371,30 @@ def _merged(steps, exits):
     kept, place = [], [0]
     for step in steps:
         last = kept[-1] if kept else None
-        if last and last.does != "loop" and (last.box["label"], last.within) == (step.box["label"], step.within):
+        same = last and (last.box["label"], last.within) == (step.box["label"], step.within)
+        if same and last.does != "loop" and _where(last) == _where(step):
             box = {**last.box, "lines": [*last.box["lines"], *step.box["lines"]]}
-            box["sub"] = f"{len(box['lines'])} times, from L{box['lines'][0]}"
+            if not step.handed:
+                box["sub"] = f"{len(box['lines'])} times, from L{box['lines'][0]}"
             kept[-1] = last._replace(box=box)
         else:
             kept.append(step)
         place.append(len(kept))
     return kept, [one._replace(after=place[one.after]) for one in exits]
+
+
+def _where(step):
+    """
+    Say where the work of a step goes.
+
+    Parameters
+    ----------
+    step : Step
+        The step.
+
+    Returns
+    -------
+    list of tuple of (str, str)
+        Each queue and job.
+    """
+    return [(one.to, one.job) for one in step.handed]

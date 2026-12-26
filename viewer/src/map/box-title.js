@@ -90,7 +90,7 @@ function farTitle(n, gr) {
       first = Math.floor((BOX_W - 60) / letter),
       rest = Math.floor((BOX_W - 24) / letter);
     lines = wrapLines(n.label, [first, rest, rest].slice(0, rows));
-    if (!lines.at(-1)?.endsWith('…') && !lines.some(line => line.endsWith('-'))) break;
+    if (!lines.at(-1)?.endsWith('…') && !lines.some(line => line.endsWith('-') && !n.label.includes(line))) break;
   }
   return { size, lines, y: top + (gr._dir === 'TB' ? 37 : 34) + size * 0.35 - ((lines.length - 1) * size * 1.1) / 2 };
 }

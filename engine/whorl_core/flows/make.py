@@ -1,6 +1,7 @@
 """Draw every flow of a repo, and the lists that lead to them."""
 
 from ..entries.find import entries
+from ..entries.handed import handed_out
 from ..rules.clues import clues
 from .draw import Flows, flow_id
 from .effects import reaching
@@ -33,9 +34,12 @@ def draw_flows(db, shown_in, drawn):
     for clue in clues(db, NOTED_AS):
         replies.setdefault(clue.node, []).append(clue)
     names = {node: (file, name) for node, file, name in db.execute("SELECT id, file, name FROM nodes")}
-    flows, used, pictures = Flows(Steps(db, reaching(db), replies), names, shown_in, drawn), {}, []
+    used, ids = {}, []
     for entry in found:
         name = flow_id(entry)
         used[name] = used.get(name, 0) + 1
-        pictures.append((entry, flows.draw(entry, name if used[name] == 1 else f"{name}~{used[name]}")))
-    return pictures
+        ids.append(name if used[name] == 1 else f"{name}~{used[name]}")
+    work = handed_out(db, found)
+    steps = Steps(db, reaching(db, {one.node for handed in work.values() for one in handed}), replies, work)
+    flows = Flows(steps, names, shown_in, drawn, dict(zip(found, ids, strict=True)))
+    return [(entry, flows.draw(entry, picture)) for entry, picture in zip(found, ids, strict=True)]
