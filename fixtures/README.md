@@ -3,6 +3,8 @@
 `shopfront/` is a map of a made-up online shop, taken from the locked demo. `/whorl:open` shows it when a repo has no map yet, and
 every test of the viewer uses it.
 
+`orders/` is a small shop in Python, two apps that the tests map from nothing. [Its README](orders/README.md) says what is in it.
+
 | File | What it is |
 | --- | --- |
 | `shopfront/graph.json` | The map: pictures, boxes, wires, state machines and production data |

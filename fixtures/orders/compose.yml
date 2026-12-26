@@ -1,0 +1,11 @@
+services:
+  api:
+    build: ./api
+    depends_on: [db, redis]
+  admin:
+    build: ./admin
+    depends_on: [db]
+  db:
+    image: postgres:17
+  redis:
+    image: redis:8
