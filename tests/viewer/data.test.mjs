@@ -43,7 +43,9 @@ test('the fixture is what the demo produces, byte for byte', () => {
 });
 
 /** The demo's own tables, and the ones the loader makes from the sample. */
-const demo = surface(renameIds(readDemo())), loaded = load(read('graph.json'), read('findings.json'));
+const { TRACE, ...rest } = surface(renameIds(readDemo())),
+  demo = { ...rest, TRACES: [TRACE] }, // the demo has one trace, and a map one for each request
+  loaded = load(read('graph.json'), read('findings.json'));
 
 for (const table of Object.keys(demo)) {
   test(`loading the fixture gives back the demo's ${table}`, () => assert.deepEqual(loaded[table], demo[table]));

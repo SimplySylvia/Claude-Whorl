@@ -305,6 +305,7 @@
               "calls_per_s": { "$ref": "#/$defs/count" },
               "error_pct": { "type": "number", "minimum": 0, "maximum": 100 },
               "budget_ms": { "$ref": "#/$defs/count" },
+              "trace": { "$ref": "#/$defs/graphId", "description": "The flow whose slowest trace is shown with the box." },
               "over": {
                 "type": "object",
                 "description": "For a box that leads to several flows: the one that is furthest over its budget.",
@@ -355,6 +356,7 @@
             "required": ["id", "title", "when", "total_ms", "spans"],
             "properties": {
               "id": { "type": "string" },
+              "graph": { "$ref": "#/$defs/graphId", "description": "The flow it went through." },
               "title": { "type": "string" },
               "when": { "type": "string" },
               "total_ms": { "$ref": "#/$defs/count" },
@@ -363,7 +365,7 @@
                 "items": {
                   "type": "object",
                   "additionalProperties": false,
-                  "required": ["service", "name", "start_ms", "duration_ms", "node", "error", "depth"],
+                  "required": ["service", "name", "start_ms", "duration_ms", "error", "depth"],
                   "properties": {
                     "service": { "type": "string" },
                     "name": { "type": "string" },
@@ -371,7 +373,8 @@
                     "duration_ms": { "$ref": "#/$defs/count" },
                     "node": { "$ref": "#/$defs/nodeId" },
                     "error": { "type": "boolean" },
-                    "depth": { "type": "integer", "minimum": 0 }
+                    "depth": { "type": "integer", "minimum": 0 },
+                    "times": { "type": "integer", "minimum": 2, "description": "How often it was done, when it was more than once." }
                   }
                 }
               }

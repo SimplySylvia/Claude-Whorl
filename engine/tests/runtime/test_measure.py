@@ -161,7 +161,7 @@ def test_each_thing_has_its_box_at_every_level(shop):
 def test_a_handler_without_a_span_of_its_own_took_as_long_as_its_request(shop):
     boxes, _, _ = _measured(shop(*ASKED))
     [handler] = [one for (title, label), one in boxes.items() if title == "listOrders()" and one["node"].endswith("#fn")]
-    assert {**handler, "node": ""} == {"node": "", "p95_ms": 198, "calls_per_s": 0.2, "error_pct": 50.0}
+    assert (handler["p95_ms"], handler["calls_per_s"], handler["error_pct"]) == (198, 0.2, 50.0)
 
 
 def test_what_is_nowhere_on_the_map_is_named_in_the_log(shop):
@@ -195,6 +195,28 @@ def test_without_a_budget_nothing_is_too_slow(shop):
     boxes, _, kept = _measured(shop(*ASKED))
     assert not [one for one in boxes.values() if "budget_ms" in one or "over" in one]
     assert kept["missed"] == []
+
+
+def test_the_slowest_time_of_each_request_is_told_step_by_step(shop):
+    first = ASKED[1:2] + ASKED[:1]  # the slower of the two did nothing that is in the traces
+    boxes, _, kept = _measured(shop(*first, *(span(f"slow {one}", f"s{one}", "b", ms=1) for one in "xy"), *ASKED[2:]))
+    traces = {one["title"]: one for one in kept["runtime"]["traces"]}
+    assert set(traces) == {"GET /api/orders", "POST /api/orders", "mails"}
+    assert [one["name"] for one in traces["GET /api/orders"]["spans"]] == ["GET /api/orders", "slow x", "slow y"]
+    assert traces["GET /api/orders"]["total_ms"] == 200
+    assert [(one["service"], one["name"]) for one in traces["mails"]["spans"]] == [("shop", "mails receipt"), ("shop", "GET mail.example")]
+    assert boxes["shop", "shop"]["trace"] == traces["GET /api/orders"]["graph"]
+    assert boxes["sendReceipt()", "fetch"]["trace"] == traces["mails"]["graph"]
+
+
+def test_each_step_of_a_trace_leads_to_its_box(shop, git):
+    _, _, kept = _measured(shop(*ASKED[:1], *ASKED[2:6]))
+    [trace] = kept["runtime"]["traces"]
+    steps = [(one["name"], one.get("times"), one["node"].partition("#")[2]) for one in trace["spans"]]
+    assert steps == [
+        ("GET /api/orders", None, "entry"), ("priceOf", None, "priceOf()"),
+        ("SELECT items", 2, "db.query"), ("SELECT orders", None, "db.query"),
+    ]
 
 
 def test_production_changes_neither_the_map_nor_the_findings(shop, git):

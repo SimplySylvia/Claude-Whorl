@@ -2,10 +2,11 @@
 
 import math
 
+from .steps import through
 from .spread import percentile
 
 
-def metrics(things, matches, boxes, seconds, limits):
+def metrics(things, matches, boxes, seconds, limits, outlined):
     """
     Add up the numbers of each box.
 
@@ -21,6 +22,8 @@ def metrics(things, matches, boxes, seconds, limits):
         The time the numbers cover.
     limits : dict of str to float
         How long each flow may take, in milliseconds, by its id. Only those that the team set a budget for.
+    outlined : dict of things.Thing to slowest.Outline
+        What each request and job did when it took the longest.
 
     Returns
     -------
@@ -53,6 +56,13 @@ def metrics(things, matches, boxes, seconds, limits):
     took = {flow: _numbers(parts, seconds)["p95_ms"] for flow, parts in flows.items()}
     judged = {box: {"budget_ms": limits[flow]} for box, flow in shows.items() if flow in limits}
     judged |= {box: {"over": worst} for box, below in under.items() if (worst := _worst(below, took, limits))}
+    shown = {}
+    for thing, outline in outlined.items():
+        if thing in matches and (flow := matches[thing].flow) and outline.ms > shown.get(flow, (-1,))[0]:
+            shown[flow] = outline.ms, thing, {row.thing for row in outline.rows}
+    for box, parts in on.items():
+        if flow := through((one.thing for one, _ in parts), box, shown):
+            judged.setdefault(box, {})["trace"] = flow
     return [{"node": box, **_numbers(parts, seconds), **judged.get(box, {})} for box, parts in sorted(on.items())], took
 
 

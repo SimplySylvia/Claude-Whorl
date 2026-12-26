@@ -11,8 +11,9 @@ from .boxes import Boxes
 from .budgets import budget_for
 from .by_box import edges, metrics
 from .calls import Calls
-from .kept import links, runtime, seen, times
+from .kept import links, outlines, runtime, seen, times
 from .match import Matcher, add_apps_asked
+from .steps import traces
 
 HOURS = 24
 """How far back the page's numbers go from the newest span."""
@@ -49,7 +50,7 @@ def measure(folder, db, graph, budgets):
         if not (covered := times(numbers)):
             return
         since = covered[1] // HOUR_MS - HOURS + 1
-        things, ways = seen(numbers, since=since), links(numbers, since)
+        things, ways, outlined = seen(numbers, since=since), links(numbers, since), outlines(numbers, since)
     env = _main_env(things)
     things = [one for one in things if one.thing.env == env]
     seconds = max(1.0, (covered[1] - max(covered[0], since * HOUR_MS)) / 1000)
@@ -59,18 +60,22 @@ def measure(folder, db, graph, budgets):
     matches = matcher.match({one.thing: one.count for one in things})
     add_apps_asked(matches, ways)
     limits = {flow: ms for entry, flow in matcher.flows.items() if (ms := budget_for(budgets, entry))}
-    numbers_of, took = metrics(things, matches, boxes, seconds, limits)
+    titles = {picture["id"]: picture["title"] for picture in graph["graphs"]}
+    labels = {box["id"]: box["label"] for box in graph["nodes"]}
+    steps = traces(outlined, matches, titles, labels)
+    numbers_of, took = metrics(things, matches, boxes, seconds, limits, outlined)
     kept = {
         "source": " · ".join([SOURCE, *([f"env:{env}"] if env else [])]),
         "window": _span(seconds),
         "metrics": numbers_of,
         "edges": edges(graph, matches, ways, seconds),
+        "traces": steps,
     }
     on_map = [one for one in things if matches[one.thing].found(one.thing)]
     share = {"on_map": sum(one.count for one in on_map), "of": sum(one.count for one in things)}
     about = {
         "share": share,
-        "missed": _missed(graph, took, limits),
+        "missed": _missed(titles, took, limits),
         "unused": [one.name for one in budgets if not any(one.fits(entry) for entry in found)],
         "source": _source(covered[1], share),
     }
@@ -173,14 +178,14 @@ def percent(on_map, of):
     return 100 * on_map // max(of, 1)
 
 
-def _missed(graph, took, limits):
+def _missed(titles, took, limits):
     """
     List the requests and jobs that take longer than they may.
 
     Parameters
     ----------
-    graph : dict
-        What graph.json holds.
+    titles : dict of str to str
+        The title of each picture, by its id.
     took : dict of str to float
         How long each flow took, by its id.
     limits : dict of str to float
@@ -191,7 +196,6 @@ def _missed(graph, took, limits):
     list of tuple of (str, float, float)
         The name of each, how long it took and how long it may take. The worst first.
     """
-    titles = {picture["id"]: picture["title"] for picture in graph["graphs"]}
     late = sorted((-ms / limits[flow], flow) for flow, ms in took.items() if ms > limits.get(flow, ms))
     return [(titles[flow], took[flow], limits[flow]) for _, flow in late]
 

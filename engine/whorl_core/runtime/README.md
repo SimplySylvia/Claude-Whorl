@@ -8,6 +8,8 @@
 | [`places.py`](places.py) | Finds the route and the file in the repo that a span is about |
 | [`clean.py`](clean.py) | Takes the values out of a query and a name |
 | [`total.py`](total.py) | Adds the spans up by the hour, and what was done for what |
+| [`slowest.py`](slowest.py) | Keeps the outline of the slowest time that each request and job was done |
+| [`steps.py`](steps.py) | Tells the page about those, each step with its box |
 | [`spread.py`](spread.py) | Keeps how long something took each time in little room, for the percentiles |
 | [`kept.py`](kept.py) | Keeps the sums and reads them back |
 | [`measure.py`](measure.py) | Puts the numbers on the map, and keeps that for the page |
@@ -58,6 +60,10 @@ box that leads to several requests has no budget of its own. It names the one be
 
 **Reading a file again** replaces what it gave for the same hours, so nothing counts twice. The hours before those stay. A file that
 grows can be read each day.
+
+**Of the traces themselves only one outline stays,** for each request and job in each hour: the slowest. It has the same names as the
+sums, when each thing began and how long it was until it ended. What was done several times for the same thing is one row, so twenty
+queries in a loop show as `20×`. The id of the trace is kept, to look it up where the traces come from.
 
 **What a library does for itself,** such as Express's middleware or opening a connection, isn't kept. What was done for what passes over
 it: a query leads back to the handler that asked, and not to the connection.

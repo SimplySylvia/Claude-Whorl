@@ -22,7 +22,7 @@ class Span(NamedTuple):
     Attributes
     ----------
     id : str
-        Its trace and its own id.
+        Its trace and its own id, with a ``/`` in between.
     parent : str or None
         The same of the span it was done for. None at the start of a trace.
     name : str
@@ -141,8 +141,8 @@ def _spans(service):
                 continue
             trace, parent, kind = span["traceId"], span.get("parentSpanId"), span.get("kind", 0)
             yield Span(
-                id=trace + span["spanId"],
-                parent=trace + parent if parent else None,
+                id=f"{trace}/{span['spanId']}",
+                parent=f"{trace}/{parent}" if parent else None,
                 name=span.get("name", ""),
                 kind=KINDS[kind] if isinstance(kind, int) and kind < len(KINDS) else str(kind).removeprefix("SPAN_KIND_").lower(),
                 start=start,
