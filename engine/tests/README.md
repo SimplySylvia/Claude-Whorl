@@ -15,6 +15,7 @@
 | `flows/` | Which steps a flow has, where it ends and when, and that every flow can be reached from the front page |
 | `system/` | Which parts of a repo are apps, which services they use, where their boxes lead, and which ask each other in a circle |
 | `history/` | That each past map made from what is kept is the one its own files give, and that the repo is left alone. |
+| `runtime/` | What is read in a trace, what is taken out of it, and what it adds up to |
 | `imports/` | Which files count as needing each other, which way round is shown, and which files are in the middle of many |
 | `machines/` | What the States view lists, why, and what it leaves out |
 | `serve/` | What each of Claude's tools answers, what they refuse to keep, and the messages of MCP |
@@ -26,6 +27,7 @@
 | `tiny_map.py` | The smallest valid map. A test breaks one thing in it and expects to be told. |
 | `parts.py` | Cuts an example that needs several files into those files |
 | `rebuild.py` | Makes the map of a past commit from what is kept, as the page will |
+| `tracing.py` | Writes traces as OpenTelemetry writes them |
 | `looking.py` | Asks one rule what it sees in a piece of code |
 | `serving.py` | The small repo that the tests of `serve/` ask about |
 | `conftest.py` | What several test files share |

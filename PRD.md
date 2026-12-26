@@ -280,7 +280,7 @@ whorl/
 ├── engine/
 │   ├── whorl                  # launcher (sh): runs the Python package with its pinned deps
 │   ├── whorl_core/            # the package, one folder per job:
-│   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open, watch, serve, history, hook; later draw, ingest
+│   │   ├── commands/          #   one module per command: scan, facts, map, check, export, validate, open, watch, serve, history, hook, ingest; later draw
 │   │   ├── source/            #   listing the repo's files and commits with git, and keeping their facts
 │   │   ├── facts/             #   reading one file with tree-sitter
 │   │   ├── join/              #   following calls and imports between files, and the kind of each loop
@@ -290,6 +290,7 @@ whorl/
 │   │   ├── export/            #   making the whole map, as graph.json and findings.json
 │   │   ├── mapfile/           #   reading, checking and searching graph.json and findings.json
 │   │   ├── session/           #   what changed since a Claude Code session started, for the hooks
+│   │   ├── runtime/           #   what the app did while it ran, added up from traces
 │   │   ├── history/           #   the maps of past commits, as what each one changed
 │   │   ├── page/              #   writing .whorl/view/, what each commit changes in it, and opening it
 │   │   └── …                  #   platform and state join them, phase by phase
@@ -383,7 +384,7 @@ standard for doc comments.
 | `.whorl/dismissed.json` (findings a person dismissed, why, and who) | Yes |
 | `.whorl/overrides.json` (flow renames) | Yes |
 | `.whorl/layout.json` (where System boxes sit) | Yes |
-| `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
+| `.whorl/graph.db`, `graph.json`, `findings.json`, `view/`, `history/`, `runtime/`, `diagrams/`, `ingest.log` | No (Whorl writes `.whorl/.gitignore`) |
 
 Personal settings live in `userConfig`: `open_viewer` (never, ask, always), `auto_refresh`, `agent_depth` (scripts only or full), `auditor_model`, `label_model`. Parse caches go in `${CLAUDE_PLUGIN_DATA}`.
 
@@ -584,7 +585,7 @@ Gate:
 Goal: Runtime and Data views, the heat map and play-through on real production data, when a source is connected. This phase completes the MVP.
 
 1. `ingest` skill and `whorl ingest` backed by the official Datadog MCP server (spans, traces, logs, DBM), writing `rt_*` and `db_*` tables with a 24 h default window.
-2. OpenTelemetry fallback (OTLP file or collector) and read-only Postgres (schema, `pg_stat_statements`, EXPLAIN).
+2. OpenTelemetry fallback (OTLP file or collector; reading a file is built, in `engine/whorl_core/runtime/`, before Datadog, since it can be tried without an account) and read-only Postgres (schema, `pg_stat_statements`, EXPLAIN).
 3. Span-to-box matching by route, span name and code location; unmatched resources to `ingest.log`.
 4. Rules WH025 and WH027; "seen in production" blocks and trace waterfalls on findings.
 5. Runtime view, Data view, heat map health scores and play-through scenarios from traces, on real data. With no source connected, the map works in full; Heat scores findings only, says so, and offers to connect one. A box with no production data says so.
