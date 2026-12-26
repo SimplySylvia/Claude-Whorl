@@ -21,6 +21,9 @@ ACTIONS = {"list": ("GET", ""), "create": ("POST", ""), "retrieve": ("GET", "{id
            "partial_update": ("PATCH", "{id}"), "destroy": ("DELETE", "{id}")}  # fmt: skip
 """The methods of a view set of Django REST framework, with the web method and the end of the path that each answers."""
 
+VIEW = re.compile(r"[\w.]*View\w*")
+"""How a class of views is called, which tells ``router.register`` from the many others."""
+
 NAMED = re.compile(r"\(\?P<(\w+)>")
 """A part of a pattern that the view gets by name."""
 
@@ -55,7 +58,7 @@ def look_at_django(seen, values):
                 view = placed[1] if len(placed) > 1 else named.get("view")
                 if view is not None:
                     yield from _path(function, on, _starts(call, values), view, line)
-            elif name.endswith(".register") and len(placed) > 1 and "?" not in dotted(placed[1]) and _is_text(placed[0]) and "View" in dotted(placed[1]):
+            elif name.endswith(".register") and len(placed) > 1 and _is_text(placed[0]) and VIEW.fullmatch(dotted(placed[1])):
                 router = name.rpartition(".")[0]
                 data = {"is": "view", "path": _readable(values.read(placed[0], function)), "answers": list(ACTIONS.values())}
                 lists.add(router)
