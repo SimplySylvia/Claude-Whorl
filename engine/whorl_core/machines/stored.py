@@ -15,6 +15,9 @@ MAKES = ("create", "createMany", "createManyAndReturn")
 INSERT = re.compile(r"[\"'`(]\s*insert\s+into\s+[\"\w.]*?\"?(\w+)\"?\s*\(([^()]*)\)\s*values\s*\(([^()]*)\)", re.I | re.S)
 """SQL that makes a row: the table, the columns and what they get. One with a call among them isn't read."""
 
+NESTS = {"create", "createMany", "connectOrCreate", "update", "updateMany", "upsert"}
+"""What a field of a Prisma write says when it changes the rows of another model."""
+
 SET = re.compile(rf"\"?\b({STATUS.pattern})\"?\s*=\s*('[\w-]+'|[^,\s]+)", re.I)
 """A status that SQL sets, and to what."""
 
@@ -38,6 +41,39 @@ def stored(call, function):
     """
     for table, field, state, makes, asks in _written(call):
         yield table, field, state, makes, NOTHING if makes else asks.both(_in_code(call, function, (table, field)))
+
+
+def unseen(call):
+    """
+    Find where a call may set a status that `stored` doesn't see.
+
+    Parameters
+    ----------
+    call : tree_sitter.Node
+        The call.
+
+    Yields
+    ------
+    tuple of (str, str or None)
+        The table, and the field that leads to the table whose rows it changes. The field is None when it is the table itself, as in
+        ``prisma.order.update({ where, data })``.
+    """
+    names, handed = chain(call), given(call)
+    first = unwrapped(handed[0]) if handed else None
+    if first is None or len(names) < 3 or names[-1] not in (*SETS, *MAKES, "upsert"):
+        return
+    table, parts = names[-2], fields(first) if first.type == "object" else {}
+    rows = [parts[part] for part in ("data", "create", "update") if part in parts]
+    if not rows or any(part.type == "spread_element" for part in first.named_children):
+        yield table, None
+    for made in rows:
+        for row in made.named_children if made.type == "array" else [made]:
+            row = unwrapped(row)
+            if row.type != "object" or any(part.type == "spread_element" for part in row.named_children):
+                yield table, None
+            for field, value in fields(row).items() if row.type == "object" else ():
+                if value.type == "object" and NESTS & set(fields(value)):
+                    yield table, field
 
 
 def _in_code(call, function, status):

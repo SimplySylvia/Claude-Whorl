@@ -9,7 +9,7 @@ from ..rules.flags import groups
 from ..rules.slow import chain
 from ..rules.states import TEXT, kind_of, named, parts, uses
 from .before import NOTHING, Before, Value, before
-from .stored import stored
+from .stored import stored, unseen
 
 NOTED_AS = "machines"
 """What the clues are kept under, where a rule has its id."""
@@ -32,7 +32,8 @@ def look(seen):
     facts.seen.Clue
         One for each status in a new object of a known type: ``of``, ``field`` and ``state``. One for each place that sets or
         compares a field of a known type, which also has ``how``, and ``only`` and ``never`` as `before.Before` has them. One for
-        each status in the database that a call sets: the same, with its ``table``. One for each state variable: its ``name``, its
+        each status in the database that a call sets: the same, with its ``table``. One for each call that may set one without
+        naming it: its ``table``, and ``unseen``, as `stored.unseen` has them. One for each state variable: its ``name``, its
         type, and what each use of it does. And one for each group of ``flags``.
     """
     variables, nodes = [], dict(seen.functions)
@@ -52,6 +53,8 @@ def look(seen):
             for table, field, state, makes, known in stored(call, nodes[function]):
                 data = {"table": table, "field": field, "state": state, "how": "makes" if makes else "sets", **_plain(known)}
                 yield Clue(function, None, data, [call.start_point.row + 1])
+            for table, field in unseen(call):
+                yield Clue(function, None, {"table": table, "unseen": field}, [call.start_point.row + 1])
     if variables:
         yield from _followed(seen, variables)
     names = {node.id: name for name, node in seen.functions}
@@ -203,7 +206,8 @@ def _followed(seen, variables):
     Yields
     ------
     facts.seen.Clue
-        One for each: ``uses`` has the function, the name, whether it is set, and what is known of it before, for each use. The name is None for something
+        One for each: ``uses`` has the function, the name, whether it is set, and what is known of it before, for each use.
+        ``handed`` says that what sets it goes to other code, which can set it to anything. The name is None for something
         that isn't a fixed name. The lines are the variable's own, and then one for each use.
     """
     found = [([], []) for _ in variables]
@@ -283,9 +287,41 @@ def _followed(seen, variables):
             called, handed = call.child_by_field_name("function"), given(call)
             if called is not None and len(handed) == 1:
                 note(called, function, named(handed[0]), True, True)
+    handed = _handed(seen, [setter for _, _, setter, _, _ in variables if setter is not None])
     for (function, name, setter, of, start), (used, lines) in zip(variables, found, strict=True):
         data = {"name": text(name), "how": "let" if setter is None else "useState", "type": of, "start": start, "uses": used}
+        data |= {"handed": True} if setter is not None and setter.id in handed else {}
         yield Clue(function, None, data, [name.start_point.row + 1, *lines])
+
+
+def _handed(seen, setters):
+    """
+    Find what sets a variable and is handed to other code, as in ``<Tabs onChange={setTab} />``.
+
+    Parameters
+    ----------
+    seen : facts.seen.Seen
+        The file.
+    setters : list of tree_sitter.Node
+        The names of what sets each variable, where they are made.
+
+    Returns
+    -------
+    set of int
+        The ids of those that are.
+    """
+    names, found = {}, set()
+    for setter in setters:
+        names.setdefault(text(setter), []).append(setter)
+    waiting = [seen.root] if names else []
+    while waiting:
+        node = waiting.pop()
+        waiting.extend(node.named_children)
+        if node.type not in ("identifier", "shorthand_property_identifier") or text(node) not in names:
+            continue
+        if node.parent.type != "array_pattern" and node.parent.child_by_field_name("function") != node:
+            found.update(setter.id for setter in names[text(node)] if seen.variables.same(node, setter))
+    return found
 
 
 def _flags(group, names):

@@ -50,6 +50,7 @@ A finding shows the way to the problem step by step, the lines that cause it, an
 | [WH030](#wh030) | True/false flags that act as one status | Medium |
 | [WH031](#wh031) | Flags that contradict each other | High |
 | [WH034](#wh034) | Status that its type doesn't have | High |
+| [WH035](#wh035) | Status that is asked for and never set | Low |
 | [WH036](#wh036) | Branch that forgets a status | Medium |
 | [WH037](#wh037) | Status that can be any text | Low |
 | **Where the app runs** | | |
@@ -683,6 +684,36 @@ two ways for the same field, such as `'in-progress'` in one function and `'in_pr
 
 **Left alone:** a value whose type the code doesn't say, a function that knows both spellings, and two types with the same name.
 
+<a id="wh035"></a>
+
+### WH035: Status that is asked for and never set
+
+The code asks whether a row has a status, and no code ever gives a row that status. What comes after the question never happens. Here the list of
+bounced invitations is always empty: `BOUNCED` is in the schema, and nothing sets it.
+
+```ts
+// file: schema.prisma
+enum InviteStatus {
+  PENDING
+  SENT
+  BOUNCED
+}
+
+model Invite {
+  id     String       @id
+  status InviteStatus @default(PENDING)
+}
+// file: invites.ts
+export async function sendInvite(id) {
+  await prisma.invite.update({ where: { id }, data: { status: 'SENT' } })
+}
+
+export const bouncedInvites = () => prisma.invite.findMany({ where: { status: 'BOUNCED' } })
+```
+
+**Left alone:** a status that nothing asks for, a table where some code sets a status that Whorl can't read (such as `data: input`), and a schema
+that isn't Prisma's.
+
 <a id="wh036"></a>
 
 ### WH036: Branch that forgets a status
@@ -948,5 +979,4 @@ These are planned and don't work yet. [The rules catalog](../PRD.md#rules-catalo
 
 | When | What it will look for |
 | --- | --- |
-| **Phase 4** | Code that doesn't fit the platform it runs on, such as a load balancer that hangs up before a request can finish |
-| **Phase 6** | A status nothing can leave or reach, two writers that race for one status, and many requests that rebuild the same cached answer at once |
+| **Phase 6** | A status nothing can leave, two writers that race for one status, and many requests that rebuild the same cached answer at once |

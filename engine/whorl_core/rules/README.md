@@ -57,6 +57,7 @@
 | [`wh030.py`](wh030.py) | True/false flags that together say one thing |
 | [`wh031.py`](wh031.py) | A place that turns on one flag of a pair and forgets the other |
 | [`wh034.py`](wh034.py) | A status that its type doesn't have, or that is spelled in two ways |
+| [`wh035.py`](wh035.py) | A status in the database that the code asks for and nothing sets |
 | [`wh036.py`](wh036.py) | A branch that gives a value for most of a type's statuses, and none for the rest |
 | [`wh037.py`](wh037.py) | A status whose type is only a text |
 | [`wh042.py`](wh042.py) | A job queue in a Redis that removes keys when it is full |

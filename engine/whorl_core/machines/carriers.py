@@ -71,6 +71,8 @@ class Carrier(NamedTuple):
         How many conditions read two of its flags or more. 0 for anything else.
     start : str or None
         What the database makes it for a new row, unless the code says otherwise.
+    handed : bool
+        Whether other code gets what sets it, and can set it to anything.
     """
 
     name: str
@@ -81,6 +83,7 @@ class Carrier(NamedTuple):
     uses: list
     reads: int = 0
     start: str = None
+    handed: bool = False
 
 
 def carriers(db):
@@ -103,13 +106,15 @@ def carriers(db):
             types.setdefault(clue.data["type"], []).append((clue.file, clue.data["gives"], clue.lines[0]))
         elif "shape" in clue.data:
             shaped.setdefault(clue.data["shape"], []).append((clue.file, clue.data["fields"], clue.lines[0]))
-    others = []
+    others, unseen = [], []
     functions = {(file, name): node for node, file, name in db.execute("SELECT id, file, name FROM nodes")}
     owners = {node: name for (_, name), node in functions.items()}
     for clue in clues(db, NOTED_AS):
         if TESTS.search(clue.file) or SEEDS.search(clue.file):
             continue
-        if "table" in clue.data:
+        if "unseen" in clue.data:
+            unseen.append((clue.data["table"], clue.data["unseen"]))
+        elif "table" in clue.data:
             stored.setdefault((clue.data["table"], clue.data["field"]), []).append(clue)
         elif "field" in clue.data:
             places.append((clue.data["of"], clue.data["field"], clue, clue.data.get("how", "makes")))
@@ -117,7 +122,7 @@ def carriers(db):
             others.append(_flags(clue, functions))
         else:
             others.append(_variable(clue, functions, types, owners))
-    found = [*_fields(places, shaped, types), *_columns(stored, settings_texts(db)), *others]
+    found = [*_fields(places, shaped, types), *_columns(stored, unseen, settings_texts(db)), *others]
     return [_with_its_type(carrier) for carrier in found]
 
 
@@ -209,7 +214,7 @@ def _known(data):
     return tuple(only) if only and all(map(_fixed, only)) else None, tuple(filter(_fixed, never))
 
 
-def _columns(stored, texts):
+def _columns(stored, unseen, texts):
     """
     Put together what the code does with each status in the database.
 
@@ -217,6 +222,8 @@ def _columns(stored, texts):
     ----------
     stored : dict of tuple of (str, str) to list of clues.Kept
         The places that set it, by the table and the field as the code has them.
+    unseen : list of tuple of (str, str or None)
+        What may set more of them, as `stored.unseen` gives it.
     texts : dict of str to str
         What the settings files hold, by path. The Prisma schemas are among them.
 
@@ -227,6 +234,11 @@ def _columns(stored, texts):
     """
     models, enums, found = read_models(texts), read_enums(texts), {}
     names = {name.lower(): name for name in models} | {stored_name(name, body).lower(): name for name, body in models.items()}
+    handed = set()
+    for table, field in unseen:
+        table = names.get(table.lower(), table)
+        leads = re.search(rf"^\s*{field}\s+(\w+)", models.get(table, ""), re.M) if field else None
+        handed.add(leads[1] if leads else table)
     for (table, field), clues_of in stored.items():
         found.setdefault((names.get(table.lower(), table), field), []).extend(clues_of)
     carriers_ = []
@@ -235,9 +247,9 @@ def _columns(stored, texts):
         line = re.search(rf"^\s*{field}\s+(\w+)(.*)$", models.get(table, ""), re.M)
         declared = [f'"{name}"' for name in enums.get(line[1], ())] if line else []
         start = line and re.search(r"@default\(\s*\"?(\w+)\"?\s*\)", line[2])
-        carriers_.append(
-            Carrier(f"{table}.{field}", "column", uses[0].file, uses[0].line, declared or None, uses, 0, start and f'"{start[1]}"')
-        )
+        start = start and f'"{start[1]}"'
+        place = (uses[0].file, uses[0].line)
+        carriers_.append(Carrier(f"{table}.{field}", "column", *place, declared or None, uses, 0, start, table in handed))
     return carriers_
 
 
@@ -268,7 +280,7 @@ def _variable(clue, functions, types, owners):
             uses.append(Use(clue.file, line, functions[clue.file, function], _fixed(state), "sets" if sets else "compares", *_known(known)))
     owner = owners[clue.node]
     name = data["name"] if owner == "<file>" else f"{owner.rpartition('/')[2]} {data['name']}"
-    return Carrier(name, data["how"], clue.file, made, _declared(data["type"], clue.file, types), uses)
+    return Carrier(name, data["how"], clue.file, made, _declared(data["type"], clue.file, types), uses, handed=data.get("handed", False))
 
 
 def _flags(clue, functions):
