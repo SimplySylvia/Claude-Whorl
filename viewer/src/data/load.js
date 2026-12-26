@@ -403,12 +403,12 @@ function machines(graph) {
  * Returns
  * -------
  * Object
- *     `RT`, `RTE`, `LOGS`, `DBQ`, `QCHIP`, `TABLES` and `TRACE`.
+ *     `RT`, `RTE`, `LOGS`, `DBQ`, `QCHIP`, `TABLES` and `TRACES`.
  */
 function production(rt) {
-  const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACE: null };
+  const out = { RT: {}, RTE: {}, LOGS: {}, DBQ: {}, QCHIP: {}, TABLES: {}, TRACES: [] };
   for (const m of rt.metrics ?? []) {
-    out.RT[m.node] = tidy({ p95: m.p95_ms, rps: m.calls_per_s, err: m.error_pct, budget: m.budget_ms, note: m.note,
+    out.RT[m.node] = tidy({ p95: m.p95_ms, rps: m.calls_per_s, err: m.error_pct, budget: m.budget_ms, note: m.note, trace: m.trace,
       over: m.over && { flow: m.over.graph, p95: m.over.p95_ms, budget: m.over.budget_ms } });
   }
   for (const e of rt.edges ?? []) { const [gid, f] = split(e.from); out.RTE[`${gid}#${f}>${local(e.to)}`] = e.calls_per_s; }
@@ -423,12 +423,11 @@ function production(rt) {
     out.QCHIP[c.node] = [c.text, { high: 'crit', med: 'warn' }[c.severity] ?? ''];
   }
   for (const t of rt.db_schema ?? []) out.TABLES[local(t.table)] = tidy({ cols: t.columns, idx: t.indexes, note: t.note, sm: t.machine });
-  const t = rt.traces?.[0];
-  if (t) {
-    out.TRACE = {
-      id: t.id, title: t.title, when: t.when, total: t.total_ms,
-      spans: t.spans.map(s => [s.service, s.name, s.start_ms, s.duration_ms, s.node, s.error ? 1 : 0, s.depth]),
-    };
+  for (const t of rt.traces ?? []) {
+    out.TRACES.push(tidy({
+      id: t.id, flow: t.graph, title: t.title, when: t.when, total: t.total_ms,
+      spans: t.spans.map(s => [s.service, s.name, s.start_ms, s.duration_ms, s.node, s.error ? 1 : 0, s.depth, ...(s.times ? [s.times] : [])]),
+    }));
   }
   return out;
 }

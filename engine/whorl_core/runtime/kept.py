@@ -7,6 +7,7 @@ from pathlib import Path
 from typing import NamedTuple
 
 from ..own_folder import make_own_folder
+from .slowest import Outline, Row
 from .spread import percentile
 from .things import Thing
 
@@ -98,7 +99,7 @@ def keep(db, name, source, totals):
     before = db.execute("SELECT first_hour, first_ms FROM rt_reads WHERE name = ?", (name,)).fetchone()
     first_hour, first_ms = map(min, starts, before or starts)
     db.execute("REPLACE INTO rt_reads VALUES (?, ?, ?, ?, ?)", (name, source, first_hour, first_ms, totals.last // 1_000_000))
-    for table in ("rt_numbers", "rt_links"):
+    for table in ("rt_numbers", "rt_links", "rt_slowest"):
         db.execute(f"DELETE FROM {table} WHERE read = ? AND hour >= ?", (name, totals.first_hour))
     ids = {thing: thing.id() for thing, _ in totals.numbers}
     db.executemany("REPLACE INTO rt_things VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", ((there, *thing) for thing, there in ids.items()))
@@ -112,6 +113,13 @@ def keep(db, name, source, totals):
     db.executemany(
         "INSERT INTO rt_links VALUES (?, ?, ?, ?, ?)",
         ((name, ids[one], ids[other], hour, count) for (one, other, hour), count in totals.links.items() if one in ids),
+    )
+    db.executemany(
+        "INSERT INTO rt_slowest VALUES (?, ?, ?, ?, ?, ?, ?)",
+        (
+            (name, ids[thing], hour, one.trace, one.start, one.ms, json.dumps([[row.thing.id(), *row[1:]] for row in one.rows]))
+            for (thing, hour), one in totals.slowest.items()
+        ),
     )
     db.execute("DELETE FROM rt_things WHERE id NOT IN (SELECT thing FROM rt_numbers)")
 
@@ -169,9 +177,51 @@ def links(db, since=0):
     dict of tuple of (things.Thing, things.Thing) to int
         How often the second was done for the first.
     """
-    things = {row[0]: Thing(*row[1:]) for row in db.execute("SELECT id, service, env, kind, how, name, detail, file, line FROM rt_things")}
+    things = _things(db)
     rows = db.execute("SELECT from_thing, to_thing, sum(count) FROM rt_links WHERE hour >= ? GROUP BY from_thing, to_thing", (since,))
     return {(things[one], things[other]): count for one, other, count in rows if one in things and other in things}
+
+
+def outlines(db, since=0):
+    """
+    Get what each request and job did when it took the longest.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store, from `runtime`.
+    since : int, optional
+        The oldest hour that counts, since 1970.
+
+    Returns
+    -------
+    dict of things.Thing to slowest.Outline
+        The outlines.
+    """
+    things, found = _things(db), {}
+    asked = "SELECT thing, trace, start_ms, ms, rows FROM rt_slowest WHERE hour >= ? ORDER BY ms, start_ms, trace"
+    for thing, trace, start, ms, rows in db.execute(asked, (since,)):
+        if thing in things:  # the last one is the slowest
+            found[things[thing]] = Outline(trace, start, ms, [Row(things[id], *rest) for id, *rest in json.loads(rows) if id in things])
+    return found
+
+
+def _things(db):
+    """
+    Get every thing by its id.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store.
+
+    Returns
+    -------
+    dict of str to things.Thing
+        The things.
+    """
+    rows = db.execute("SELECT id, service, env, kind, how, name, detail, file, line FROM rt_things")
+    return {row[0]: Thing(*row[1:]) for row in rows}
 
 
 def times(db):

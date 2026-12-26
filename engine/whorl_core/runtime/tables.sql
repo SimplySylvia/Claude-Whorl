@@ -1,4 +1,4 @@
--- What the traces say, added up. No trace, no address and no value is ever kept here.
+-- What the traces say, added up. No address and no value is ever kept here, and of a trace only what took how long.
 
 CREATE TABLE IF NOT EXISTS rt_reads (
   name TEXT PRIMARY KEY,           -- the file the numbers came from
@@ -40,4 +40,16 @@ CREATE TABLE IF NOT EXISTS rt_links (
   hour INTEGER NOT NULL,
   count INTEGER NOT NULL,
   PRIMARY KEY (read, from_thing, to_thing, hour)
+) WITHOUT ROWID;
+
+-- What each request and job did when it took the longest.
+CREATE TABLE IF NOT EXISTS rt_slowest (
+  read TEXT NOT NULL,
+  thing TEXT NOT NULL,
+  hour INTEGER NOT NULL,
+  trace TEXT NOT NULL,             -- its id where the traces come from, made at random there
+  start_ms INTEGER NOT NULL,       -- when it began, in milliseconds since 1970
+  ms REAL NOT NULL,
+  rows TEXT NOT NULL,              -- JSON: a list for each thing it did, as a Row of slowest.py, with the id of the thing
+  PRIMARY KEY (read, thing, hour)
 ) WITHOUT ROWID;

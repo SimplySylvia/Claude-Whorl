@@ -2,7 +2,7 @@
 
 import { esc } from '../core/dom.js';
 import { formatMs } from '../core/format.js';
-import { MEASURED, PLAYFOR, RTEV, SAMPLE, TRACE } from '../data/index.js';
+import { MEASURED, PLAYFOR, RTEV, SAMPLE, TRACES } from '../data/index.js';
 
 /**
  * Draw a small line for the last 24 hours.
@@ -31,22 +31,31 @@ export function spark(seed, hot) {
 }
 
 /**
- * Draw the slowest trace, a bar for each span.
+ * Draw a trace, a bar for each span.
+ *
+ * Parameters
+ * ----------
+ * trace : Object
+ *     One of `TRACES`.
+ * here : string, optional
+ *     The box it is shown with, whose own rows stand out.
  *
  * Returns
  * -------
  * string
- *     HTML. A click on a span shows its box.
+ *     HTML. A click on a span shows its box, when it has one.
  */
-export function waterfall() {
-  const T = TRACE;
-  return `<div class="wf"><div class="wfh"><b>${esc(T.title)}</b><span class="meta">trace ${T.id} · ${formatMs(T.total)} · ${esc(T.when)}</span></div>
- ${T.spans
-   .map(([svc, name, st, dur, node, err, depth]) => {
-     const [gid, nid] = node.split('#');
-     return `<button class="wfr" data-go="${gid}:${nid}" title="Show ${esc(name)} on the map"><span class="wfl" style="padding-left:${depth * 10}px"><small>${esc(svc)}</small> ${esc(name)}</span><span class="wft"><span class="wfb${err ? ' e' : ''}" style="left:${((st / T.total) * 100).toFixed(2)}%;width:${Math.max(0.8, (dur / T.total) * 100).toFixed(2)}%"></span></span><span class="wfd">${formatMs(dur)}</span></button>`;
-   })
-   .join('')}
+export function waterfall(trace, here) {
+  const { id, title, total, when, spans } = trace,
+    row = ([svc, name, st, dur, node, err, depth, times]) => {
+      const text = `<span class="wfl" style="padding-left:${depth * 10}px"><small>${esc(svc)}</small> ${times ? `<b>${times}×</b> ` : ''}${esc(name)}</span>`,
+        bar = `<span class="wft"><span class="wfb${err ? ' e' : ''}" style="left:${Math.min(99, (st / total) * 100).toFixed(2)}%;width:${Math.min(100, Math.max(0.8, (dur / total) * 100)).toFixed(2)}%"></span></span>`,
+        inside = `${text}${bar}<span class="wfd">${formatMs(dur)}</span>`;
+      if (!node) return `<div class="wfr">${inside}</div>`;
+      return `<button class="wfr${node === here ? ' here' : ''}" data-go="${esc(node.replace('#', ':'))}" title="Show ${esc(name)} on the map">${inside}</button>`;
+    };
+  return `<div class="wf"><div class="wfh"><b>${esc(title)}</b><span class="meta">${id ? `trace ${esc(id)} · ` : ''}${formatMs(total)} · ${esc(when)}</span></div>
+ ${spans.map(row).join('')}
  ${SAMPLE ? '<div class="acts"><button class="go2" data-play="declined">▶ Play this trace on the map</button><button class="go2" data-copy="ddq">Copy Datadog query</button></div>' : ''}</div>`;
 }
 
@@ -66,5 +75,5 @@ export function waterfall() {
 export function runtimeEvidence(f) {
   const ev = RTEV[f.id];
   if (!ev) return '';
-  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span><span class="pill ver-ok">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall() : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
+  return `<div class="fact rtev"><div class="lab"><b>Runtime</b><span class="pill base">${esc(MEASURED)}</span><span class="pill ver-ok">seen in production</span></div><ul class="why">${ev.map(x => `<li>${esc(x)}</li>`).join('')}</ul>${f.id === 'wh-7f3a' ? waterfall(TRACES[0]) : ''}${PLAYFOR(f.stack[f.stack.length - 1][0]) && f.id !== 'wh-7f3a' ? `<div class="acts"><button class="go2" data-play="${f.id === 'wh-2b77' ? 'replay' : f.id === 'wh-e612' ? 'cart' : f.id === 'wh-c3e8' || f.id === 'wh-d202' ? 'approved' : 'declined'}">▶ Play it through</button></div>` : ''}</div>`;
 }

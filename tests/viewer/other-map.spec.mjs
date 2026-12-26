@@ -183,6 +183,26 @@ test('numbers without a latency budget are shown, and nothing says there is one'
   await expect(page.locator('#pHealth')).not.toContainText('budget');
 });
 
+test('the slowest trace is shown with the boxes it went through, and a step leads to its box', async ({ page }) => {
+  const step = (name, more) => ({ service: 'web', name, start_ms: 0, duration_ms: 10, error: false, depth: 0, ...more });
+  const runtime = {
+    source: 'OpenTelemetry', window: '24 h', edges: [],
+    metrics: [{ node: 'system#web', p95_ms: 22, calls_per_s: 4, error_pct: 0, trace: 'lp-a' }],
+    traces: [
+      { id: 'one', graph: 'other', title: 'Another', when: 'today', total_ms: 90, spans: [step('elsewhere')] },
+      { id: '', graph: 'lp-a', title: 'GET /', when: 'today', total_ms: 40, spans: [step('GET /'), step('sleep', { node: 'lp-a#body', times: 3, depth: 1 })] },
+    ],
+  };
+  await openMap(page, { ...TINY, graph: { ...TINY.graph, runtime } });
+  await box(page, 'web').click();
+  await page.getByText('Slowest trace through this box').click();
+  await expect(page.locator('.wf')).toContainText('GET /');
+  await expect(page.locator('.wf')).not.toContainText('elsewhere');
+  await expect(page.locator('.wf button.wfr')).toHaveCount(1);
+  await page.locator('.wf button.wfr', { hasText: '3× sleep' }).click();
+  await expect.poll(() => where(page)).toMatchObject({ selNode: 'body' });
+});
+
 test('a box that leads to a request over its budget is hot, and names it', async ({ page }) => {
   const over = { graph: 'lp-a', p95_ms: 800, budget_ms: 200 };
   const runtime = {

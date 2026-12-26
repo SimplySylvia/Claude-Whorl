@@ -9,7 +9,7 @@ from whorl_core.runtime.otlp import NotTraces, read_spans
 def test_a_span_is_read_with_its_time_and_its_facts(tmp_path):
     path = write_traces(tmp_path / "t.jsonl", span("GET", "b", "a", kind=2, ms=1.5, failed=True, http__status_code=500))
     [one] = read_spans(path)
-    assert (one.id, one.parent, one.kind, one.ms, one.failed) == ("t1b", "t1a", "server", 1.5, True)
+    assert (one.id, one.parent, one.kind, one.ms, one.failed) == ("t1/b", "t1/a", "server", 1.5, True)
     assert (one.facts, one.about, one.library) == ({"http.status_code": 500}, {"service.name": "shop"}, "app")
 
 

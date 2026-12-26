@@ -59,7 +59,7 @@ export let {
   DBQ,
   QCHIP,
   TABLES,
-  TRACE,
+  TRACES,
   PLAY,
 } = tables;
 
@@ -197,7 +197,7 @@ export function showMap(next) {
     DBQ,
     QCHIP,
     TABLES,
-    TRACE,
+    TRACES,
     PLAY,
   } = tables);
   findWaysIn();
