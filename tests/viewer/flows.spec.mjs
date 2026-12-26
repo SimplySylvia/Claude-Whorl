@@ -66,3 +66,23 @@ test('a long way down stays clear of the buttons on the right', async ({ page })
   await page.evaluate(() => { document.getElementById('bDD').textContent = 'A much longer name of a source'; });
   await expect.poll(gap).toBeGreaterThan(0);
 });
+
+test('a request with no traces plays from the code alone, also from a function it was opened from', async ({ page }) => {
+  await openMap(page, REPO);
+  await page.keyboard.press('p');
+  await expect(page.locator('.toast')).toHaveText('Open a request or a job first, then play it.');
+  for (const next of ['routes', 'r2', 'send']) {
+    await box(page, next).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#world .n[tabindex="0"]')).toBeFocused();
+  }
+  await expect.poll(async () => (await where(page)).cur).toBe('fn-send');
+  await page.keyboard.press('p');
+  await expect.poll(async () => (await where(page)).cur).toBe('flow-2');
+  await expect(page.locator('#pTxt')).toHaveText('GET /r2 comes in.');
+  await expect(page.locator('#pSel')).toHaveText('GET /r2 · from the code');
+  await expect(page.locator('#pTime')).toBeEmpty();
+  await expect(page.locator('#pSrc')).toContainText('From the code alone');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#pTxt')).toHaveText('send()');
+});

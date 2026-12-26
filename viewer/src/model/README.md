@@ -15,4 +15,5 @@ and never touches the page.
 | [`modules.js`](modules.js) | Modules: the folders the code lives in. On the System picture they are the repos, and on a folder's picture the circles of imports. |
 | [`names.js`](names.js) | The names that Claude gave: which one a box has, and whether to show it. |
 | [`tech.js`](tech.js) | What each part is built with, and which logo stands for it. |
+| [`walk-code.js`](walk-code.js) | A play-through made from the code alone: the way of a request through its flow. |
 | [`mermaid.js`](mermaid.js) | The current picture as Mermaid text. |
