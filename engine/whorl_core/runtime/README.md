@@ -10,6 +10,10 @@
 | [`total.py`](total.py) | Adds the spans up by the hour, and what was done for what |
 | [`spread.py`](spread.py) | Keeps how long something took each time in little room, for the percentiles |
 | [`kept.py`](kept.py) | Keeps the sums and reads them back |
+| [`measure.py`](measure.py) | Puts the numbers on the map, and keeps that for the page |
+| [`match.py`](match.py) | Finds the boxes that each thing is |
+| [`boxes.py`](boxes.py) | Knows every box that stands for a flow, a function, a call or a service |
+| [`calls.py`](calls.py) | Finds the call in the code that a query, a request or a piece of work came from |
 | [`tables.sql`](tables.sql) | The tables, with what each column means |
 
 A trace is what one request made an app do. It is made of spans, each with a name, a start, a length and attributes. `whorl ingest`
@@ -22,6 +26,18 @@ and what is in quotes. It can't know that a plain word is somebody's name, so an
 
 **The store is `.whorl/runtime/numbers.db`,** apart from `graph.db`. That one is made again whenever Whorl changes, and nothing in the
 code could bring these numbers back. For the same reason they never go in `graph.json`, which depends on the commit alone.
+
+**Matching** goes from what is certain to what follows from it. A request has the route it was for, and a job its queue, so each has its
+flow. A piece of code is the function of that name, or the one that gives a span that name; where several are called so, the one that the
+request leads to. A query, a call and a send are looked for below the function they were done for, by their SQL, their table, their
+address or their queue. **Where two places fit equally well, neither gets the number.** What has no box is named in
+`.whorl/ingest.log`.
+
+**The page gets `measured.json`,** made again with each map, since a commit can move everything. It names the map it was made for, and
+the page shows it with no other: a commit from last month on the timeline has no numbers. It counts the newest 24 hours, and only one
+environment: the one called production, or else the busiest.
+
+**Numbers never make a finding,** and change none.
 
 **Reading a file again** replaces what it gave for the same hours, so nothing counts twice. The hours before those stay. A file that
 grows can be read each day.

@@ -1,8 +1,11 @@
 """Make a repo's whole map: bring the store up to date, draw it, run the rules and write the files."""
 
+import sqlite3
+
 from ..rules.dismissed import read_dismissed
 from ..rules.run import check
 from ..rules.settings import read_settings
+from ..runtime.measure import measure
 from ..store.update import update
 from .graph import build_graph
 from .words import add_words
@@ -41,9 +44,13 @@ def make_map(root, tell):
     try:
         graph, findings = build_graph(db, root), check(db, wanted, dismissed)
         add_words(db, graph, findings)
+        if not graph["graphs"]:
+            raise NothingToMap("there is no TypeScript code here to map")
+        write_map(root / ".whorl", graph, findings)
+        try:
+            measure(root / ".whorl", db, graph)
+        except (OSError, sqlite3.Error) as e:  # the map is right without them
+            tell(f"the numbers from the traces can't be read, so the map shows none: {e}")
     finally:
         db.close()
-    if not graph["graphs"]:
-        raise NothingToMap("there is no TypeScript code here to map")
-    write_map(root / ".whorl", graph, findings)
     return graph, findings

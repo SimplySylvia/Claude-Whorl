@@ -15,7 +15,7 @@ import { S } from '../core/state.js';
 import { G, MEASURED, RT, SMSYS, SMW } from '../data/index.js';
 import { SEVERITIES, findingsAt, findingsBeneath, severityOf, wayTo } from '../model/findings.js';
 import { kids } from '../model/graph.js';
-import { healthOf } from '../model/health.js';
+import { healthOf, scoredBy } from '../model/health.js';
 import { saidName } from '../model/names.js';
 import { logoFor, techOf } from '../model/tech.js';
 import { kindBadge } from './boxes.js';
@@ -47,7 +47,7 @@ import { MONO, SANS, fitText, textWidth } from './text.js';
 function chipTip(t, cl, n, gr) {
   t = String(t).trim();
   if (/^hm/.test(cl))
-    return `Health ${t} of 100|From p95 against budget, error rate, queue lag and open findings in and beneath this box.`;
+    return `Health ${t} of 100|From ${scoredBy()} in and beneath this box.`;
   if (cl === 'kind') return `${t[0] + t.slice(1).toLowerCase()} box|What kind of code this box stands for.`;
   if (/^mchip/.test(cl))
     return `Module ${t}|${S.cur === 'system' ? 'The repo this service lives in.' : 'The folder this code lives in.'}`;
@@ -125,9 +125,10 @@ const MARK_CHIPS = { finding: { t: 'new', cl: 'nw' }, new: { t: 'new', cl: 'adde
 export function detailStrip(n, gr, x, y, wmax, mark) {
   let o = '',
     cx = x;
-  for (const chip of detailChips(n, gr, mark)) {
-    const isModule = chip.cl.startsWith('mchip'),
-      w = Math.round(textWidth(chip.t, `500 12px ${MONO}`) + (isModule ? 30 : 18));
+  for (let chip of detailChips(n, gr, mark)) {
+    const wide = text => Math.round(textWidth(text, `500 12px ${MONO}`) + (chip.cl.startsWith('mchip') ? 30 : 18));
+    if (chip.short && cx + wide(chip.t) > x + wmax) chip = { ...chip, t: chip.short };
+    const w = wide(chip.t);
     if (cx + w > x + wmax) break;
     o += detailChip(chip, cx, y, w, chipTip(chip.t, chip.cl, n, gr));
     cx += w + 7;
@@ -177,12 +178,13 @@ function detailChips(n, gr, mark) {
  * Returns
  * -------
  * Array<Object>
- *     Chips for its p95, its rate and its errors.
+ *     Chips for its p95, its rate and its errors. `short` is what a chip says where there is no room for all of it.
  */
 function runtimeChips(r) {
   const over = r.budget && r.p95 > r.budget,
     times = over ? ` · ${Math.round(r.p95 / r.budget)}×` : '';
-  const chips = [{ t: r.note && !r.rps ? r.note : `p95 ${formatMs(r.p95)}${times}`, cl: over ? 'bad' : '' }];
+  const chips = [r.note && !r.rps ? { t: r.note } : { t: `p95 ${formatMs(r.p95)}${times}`, short: formatMs(r.p95) }];
+  chips[0].cl = over ? 'bad' : '';
   if (r.rps) chips.push({ t: formatRate(r.rps), cl: '' });
   if (r.err >= 0.5) chips.push({ t: `${r.err}% err`, cl: r.err >= 2 ? 'bad' : 'warn' });
   return chips;

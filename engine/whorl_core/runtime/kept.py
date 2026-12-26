@@ -31,6 +31,8 @@ class Seen(NamedTuple):
         The same for 95 in 100.
     slowest_ms : float
         The longest it took.
+    spread : dict of int to int
+        How many took how long, in the groups of `spread.py`.
     """
 
     thing: Thing
@@ -40,6 +42,7 @@ class Seen(NamedTuple):
     p50: float
     p95: float
     slowest_ms: float
+    spread: dict
 
 
 @contextlib.contextmanager
@@ -113,7 +116,7 @@ def keep(db, name, source, totals):
     db.execute("DELETE FROM rt_things WHERE id NOT IN (SELECT thing FROM rt_numbers)")
 
 
-def seen(db, name=None):
+def seen(db, name=None, since=0):
     """
     List the things there are numbers for.
 
@@ -123,6 +126,8 @@ def seen(db, name=None):
         The store, from `runtime`.
     name : str, optional
         Only those of this file. By default, those of all.
+    since : int, optional
+        The oldest hour that counts, since 1970.
 
     Returns
     -------
@@ -132,8 +137,8 @@ def seen(db, name=None):
     added = {}
     rows = db.execute(
         "SELECT service, env, kind, how, t.name, detail, file, line, count, failed, total_ms, slowest_ms, spread"
-        " FROM rt_numbers n JOIN rt_things t ON t.id = n.thing WHERE ? IS NULL OR read = ? ORDER BY t.id, read, hour",
-        (name, name),
+        " FROM rt_numbers n JOIN rt_things t ON t.id = n.thing WHERE (? IS NULL OR read = ?) AND hour >= ? ORDER BY t.id, read, hour",
+        (name, name, since),
     )
     for row in rows:
         count, failed, total, slowest, spread = row[8:]
@@ -144,5 +149,44 @@ def seen(db, name=None):
     found = []
     for thing, (count, failed, total, slowest, spread) in added.items():
         half, most = (min(percentile(spread, share), slowest) for share in (0.5, 0.95))
-        found.append(Seen(thing, count, failed, total, half, most, slowest))
+        found.append(Seen(thing, count, failed, total, half, most, slowest, spread))
     return sorted(found, key=lambda one: (-one.total_ms, one.thing))
+
+
+def links(db, since=0):
+    """
+    List what was done for what.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store, from `runtime`.
+    since : int, optional
+        The oldest hour that counts, since 1970.
+
+    Returns
+    -------
+    dict of tuple of (things.Thing, things.Thing) to int
+        How often the second was done for the first.
+    """
+    things = {row[0]: Thing(*row[1:]) for row in db.execute("SELECT id, service, env, kind, how, name, detail, file, line FROM rt_things")}
+    rows = db.execute("SELECT from_thing, to_thing, sum(count) FROM rt_links WHERE hour >= ? GROUP BY from_thing, to_thing", (since,))
+    return {(things[one], things[other]): count for one, other, count in rows if one in things and other in things}
+
+
+def times(db):
+    """
+    Say which time the numbers are of.
+
+    Parameters
+    ----------
+    db : sqlite3.Connection
+        The store, from `runtime`.
+
+    Returns
+    -------
+    tuple of (int, int) or None
+        When the oldest and the newest span began, in milliseconds since 1970. None when nothing was read yet.
+    """
+    first, last = db.execute("SELECT min(first_ms), max(last_ms) FROM rt_reads").fetchone()
+    return None if last is None else (first, last)

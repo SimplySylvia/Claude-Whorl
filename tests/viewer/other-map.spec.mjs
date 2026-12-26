@@ -167,3 +167,18 @@ test('dismissing a finding on a repo of your own gives the line that keeps it', 
   await page.getByRole('button', { name: 'Restore' }).click();
   await expect.poll(copied).toBe('Using whorl, restore finding wh-1: it should no longer be dismissed.');
 });
+
+test('numbers without a latency budget are shown, and nothing says there is one', async ({ page }) => {
+  const runtime = {
+    source: 'OpenTelemetry', window: '24 h', edges: [],
+    metrics: [{ node: 'system#web', p95_ms: 22, calls_per_s: 4, error_pct: 0 }],
+  };
+  await openMap(page, { ...TINY, graph: { ...TINY.graph, runtime } });
+  await page.keyboard.press('2');
+  await expect(page.locator('.toast')).toHaveText('Runtime from OpenTelemetry · 24 h.');
+  await expect(box(page, 'web')).toContainText('22 ms');
+  await page.keyboard.press('t');
+  await expect(page.locator('#pHealth')).toContainText('score 0-100 from error rate and open findings');
+  await expect(page.locator('#pHealth')).toContainText('Hardly any errors, no open findings');
+  await expect(page.locator('#pHealth')).not.toContainText('budget');
+});

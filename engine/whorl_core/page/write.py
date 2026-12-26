@@ -6,6 +6,7 @@ import shutil
 from pathlib import Path
 
 from ..own_folder import make_own_folder
+from ..runtime.measure import with_runtime
 from .parts import compact, difference, hashes, pictures_of, rest_of
 from .stops import last_stop, new_stop, parts, remember, stops
 
@@ -40,6 +41,7 @@ def write_view(folder, graph, findings, at=None, commit=None):
     has the whole map, for a page that is being opened. ``newest.js`` is tiny, and an open page reads it four times a second. When
     it names a later stop, the page reads ``changes/<number>.js`` for each stop it hasn't seen.
     """
+    graph = with_runtime(folder, graph)
     view = make_own_folder(folder) / "view"
     page, changes = view / "index.html", view / "changes"
     changes.mkdir(parents=True, exist_ok=True)

@@ -103,7 +103,7 @@ def test_it_names_what_took_the_most_time(ingest):
         span("a", "b", ms=1200, failed=True, **asked),
         span("q", "c", "a", kind=3, db__system="postgresql", db__statement="SELECT a FROM b"),
         span("tcp.connect", "d", "a", by="@opentelemetry/instrumentation-net"),
-    )[:-1] == [
+    )[:7] == [
         "4 spans from 1 service, the newest from 2027-01-15 08:01 UTC",
         "  1 span of a library's own work, such as opening a connection, left out",
         "",

@@ -45,5 +45,5 @@ The commands are started by the user. Name the one that fits, and don't start it
 
 ## What it can't do yet
 
-It reads only TypeScript. The Runtime and Data views, `/whorl:ingest` and `/whorl:pr-diagram` aren't built. Findings can be
+It reads only TypeScript. The Data view and `/whorl:pr-diagram` aren't built. The Runtime view has numbers only after `/whorl:ingest`. Findings can be
 wrong: each says how. `docs/what-whorl-looks-for.md` in the plugin's folder describes every rule with an example.
