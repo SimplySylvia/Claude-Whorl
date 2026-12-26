@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 
 from ..entries import look as entries
+from ..entries.python import look as python_entries
 from ..flows import replies
 from ..machines import look as states
 
@@ -43,12 +44,32 @@ RULES = _find()
 
 LOOKS = {**{rule.id: rule.look for rule in RULES if rule.look}, states.NOTED_AS: states.look, entries.NOTED_AS: entries.look}
 LOOKS[replies.NOTED_AS] = replies.look
-"""What each rule does with a file while it is read, for the rules that need it. The States view and the flows need one too."""
+"""What each rule does with a TypeScript file while it is read, for the rules that need it. The States view and the flows need one too."""
 
-HERE = (Path(__file__).parent, Path(states.__file__).parent, Path(entries.__file__).parent, Path(replies.__file__).parent)
+PYTHON_LOOKS = {entries.NOTED_AS: python_entries.look}
+"""The same for a Python file."""
+
+HERE = tuple(Path(module).parent for module in (__file__, states.__file__, entries.__file__, python_entries.__file__, replies.__file__))
 """The folders whose code looks at files."""
 
 VERSION = hashlib.sha256(
     b"\0".join(file.read_bytes().replace(b"\r\n", b"\n") for folder in HERE for file in sorted(folder.glob("*.py")))
 ).hexdigest()[:8]
 """Changes when the code of the rules does, so that nothing an older one saw is used."""
+
+
+def looks_for(language):
+    """
+    Say what looks at a file of a language.
+
+    Parameters
+    ----------
+    language : str
+        As `source.files.language` gives it.
+
+    Returns
+    -------
+    dict of str to collections.abc.Callable
+        By the rule's id.
+    """
+    return PYTHON_LOOKS if language == "py" else LOOKS

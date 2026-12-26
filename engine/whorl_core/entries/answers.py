@@ -9,7 +9,7 @@ from .texts import Meanings
 SETTING = re.compile(r"^\$\{\w+\}(?=\w)")
 """A setting right in front of a part."""
 
-PARAMETER = re.compile(r":[\w]+(\{.*\})?\??|\[\w+\]|\{\w+\}")
+PARAMETER = re.compile(r":[\w]+(\{.*\})?\??|\[\w+\]|\{\w+(:\w+)?\}|<(\w+:)?\w+>")
 """How the frameworks write one part of a path that stands for many."""
 
 REST = re.compile(r"\[\[?\.\.\..*\]|\*.*|\{\*.*\}|\(\.\*\)")

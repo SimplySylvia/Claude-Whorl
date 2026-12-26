@@ -8,6 +8,7 @@ from .exports import METHODS, next_path
 from .look import NOTED_AS
 from .mounts import Mounts
 from .nest import Apps
+from .paths import joined
 from .texts import Meanings
 from .workers import Jobs
 
@@ -97,7 +98,7 @@ def entries(db):
     """
     noted = noted_in(db)
     values = {(clue.file, clue.data["variable"]): clue.leads for clue in noted.get("value", ())}
-    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values), *_answered(noted), *_started(noted, values)}
+    found = {*_exported(db, noted.get("export", ()), values), *_routed(noted, values), *_answered(noted), *_viewed(noted), *_started(noted, values)}
     return sorted(found, key=lambda entry: (KINDS.index(entry.kind), entry.path, entry.method, entry.file, entry.line))
 
 
@@ -188,6 +189,31 @@ def _routed(noted, values):
         for path in mounts.paths(on, clue.data["path"]):
             functions = _functions(runs, values), _functions(before, values)
             yield Entry("route", method, path, clue.file, clue.lines[0], clue.node, *functions)
+
+
+def _viewed(noted):
+    """
+    List the routes of Django whose view is a class.
+
+    Parameters
+    ----------
+    noted : dict of str to list of rules.clues.Kept
+        Everything noted, by what it is.
+
+    Yields
+    ------
+    Entry
+        One for each web method that the class has code for in this repo, or one for all of them when it has none.
+    """
+    mounts = Mounts(noted) if "view" in noted else None
+    for clue in noted.get("view", ()):
+        on, leads = mounts.split(clue)
+        own = [(answer, lead[1]) for answer, lead in zip(clue.data["answers"], leads, strict=True) if lead[0] == "function"]
+        for path in mounts.paths(on, clue.data["path"]) if on else ():
+            for (method, end), node in own:
+                yield Entry("route", method, joined(path, end), clue.file, clue.lines[0], clue.node, (node,))
+            if not own:
+                yield Entry("route", "ANY", path, clue.file, clue.lines[0], clue.node, ())
 
 
 def _answered(noted):

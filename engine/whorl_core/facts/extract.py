@@ -7,11 +7,11 @@ from .names import class_name, is_key, key_name, made_from, own_name
 from .needs import needs
 from .notes import read_note
 from .python.reader import read_python
-from .seen import Seen
+from .seen import Seen, look_with
 from .syntax import called, dotted, is_awaited, text, token_hash, unquoted, unwrapped
 from .variables import FUNCTIONS, Variables
 
-VERSION = 21
+VERSION = 22
 """Raise this when the same code would give different facts, so that nothing kept from before is used."""
 
 CLASSES = {"class_declaration", "abstract_class_declaration", "class"}
@@ -36,7 +36,7 @@ def extract(code, language, looks=None):
     language : str
         ``ts``, ``tsx`` or ``py``.
     looks : dict of str to collections.abc.Callable, optional
-        What rules look for in TypeScript, by the rule's id. Each gets a `seen.Seen` and yields a `seen.Clue` for what it sees.
+        What rules look for in this language, by the rule's id. Each gets a `seen.Seen` and yields a `seen.Clue` for what it sees.
 
     Returns
     -------
@@ -49,7 +49,7 @@ def extract(code, language, looks=None):
     """
     code = code.replace(b"\r\n", b"\n")
     if language == "py":
-        return read_python(code)
+        return read_python(code, looks or {})
     import tree_sitter
     import tree_sitter_typescript
 
@@ -192,13 +192,7 @@ class _Reader:
             The lines each is about.
         """
         loops = [(function, self.numbers[node.id], node) for function, node in self.loops]
-        seen = Seen(self.root, self.places, loops, self.calls, Variables(self.root))
-        clues, lines = [], []
-        for rule, look in looks.items():
-            for clue in look(seen):
-                clues.append({"rule": rule, "function": clue.function, "loop": clue.loop, "data": clue.data, "names": clue.names})
-                lines.append(list(clue.lines))
-        return clues, lines
+        return look_with(looks, Seen(self.root, self.places, loops, self.calls, Variables(self.root)))
 
     def _visit(self, node, function, prefix, loop):
         """
